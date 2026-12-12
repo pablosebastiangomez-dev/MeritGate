@@ -24,4 +24,6 @@ pub enum MeritGateError {
     InvalidInput = 9,
     /// Attendee is not currently in the Restricted tier and cannot be rehabilitated.
     AttendeeNotRestricted = 10,
+    /// Event has already been closed and no longer accepts check-ins or exclusions.
+    EventAlreadyClosed = 11,
 }

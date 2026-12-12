@@ -422,3 +422,73 @@ fn test_rehabilitate_attendee_resets_strikes_and_restores_eligibility() {
     let checkin = client.validate_checkin(&org, &902, &attendee);
     assert_eq!(checkin.tier_at_checkin, Tier::New);
 }
+
+#[test]
+fn test_close_event_blocks_checkin_and_emits_receipt() {
+    let (env, _admin, auditor, _treasury, _token_id, contract_id) = setup_test(100_000);
+    let client = MeritGateContractClient::new(&env, &contract_id);
+
+    let org = Address::generate(&env);
+    let other_org = Address::generate(&env);
+    let silver_attendee = Address::generate(&env);
+    let new_attendee = Address::generate(&env);
+    let late_silver_attendee = Address::generate(&env);
+
+    client.approve_organizer(&org, &true);
+    client.approve_organizer(&other_org, &false);
+    client.create_event(&org, &1001, &Tier::Silver, &false);
+
+    client.update_attendee_tier(
+        &auditor,
+        &silver_attendee,
+        &Tier::Silver,
+        &80,
+        &BytesN::from_array(&env, &[0x21; 32]),
+    );
+    client.update_attendee_tier(
+        &auditor,
+        &late_silver_attendee,
+        &Tier::Silver,
+        &82,
+        &BytesN::from_array(&env, &[0x22; 32]),
+    );
+
+    // Record 1 validated check-in and 1 excluded attempt before closing
+    client.validate_checkin(&org, &1001, &silver_attendee);
+    client.record_exclusion_attempt(&org, &1001, &new_attendee);
+
+    let zero_hash = BytesN::from_array(&env, &[0x00; 32]);
+    let closing_hash = BytesN::from_array(&env, &[0xFE; 32]);
+
+    // Zero closing hash rejected
+    let bad_hash = client.try_close_event(&org, &1001, &zero_hash);
+    assert_eq!(bad_hash, Err(Ok(MeritGateError::InvalidInput)));
+
+    // Non-owner organizer rejected
+    let hijack = client.try_close_event(&other_org, &1001, &closing_hash);
+    assert_eq!(hijack, Err(Ok(MeritGateError::Unauthorized)));
+
+    // Owner closes the event cleanly
+    let receipt = client.close_event(&org, &1001, &closing_hash);
+    assert_eq!(receipt.event_id, 1001);
+    assert_eq!(receipt.organizer, org);
+    assert_eq!(receipt.validated_checkins, 1);
+    assert_eq!(receipt.excluded_attempts, 1);
+    assert_eq!(receipt.fees_collected, 0);
+    assert_eq!(receipt.closing_hash, closing_hash);
+
+    let evt_state = client.get_event(&1001).unwrap();
+    assert!(evt_state.closed);
+
+    // Duplicate closure rejected
+    let dup_close = client.try_close_event(&org, &1001, &closing_hash);
+    assert_eq!(dup_close, Err(Ok(MeritGateError::EventAlreadyClosed)));
+
+    // Subsequent check-ins and exclusion recordings rejected after closure
+    assert!(!client.check_eligibility(&1001, &late_silver_attendee));
+    let late_checkin = client.try_validate_checkin(&org, &1001, &late_silver_attendee);
+    assert_eq!(late_checkin, Err(Ok(MeritGateError::EventAlreadyClosed)));
+
+    let late_excl = client.try_record_exclusion_attempt(&org, &1001, &new_attendee);
+    assert_eq!(late_excl, Err(Ok(MeritGateError::EventAlreadyClosed)));
+}

@@ -184,6 +184,7 @@ MeritGate increments the minor version (`1.1`, `1.2`, `1.3`, ...) for each featu
 - **`v1.9` — Organizer UI Cleanup & Built-In Help Center:** Removed provisional "Manually Approved" UI badge wording in favor of a clean `Verified Organizer` indicator, and added an interactive Help & Troubleshooting modal plus direct email support (`pablosebastian.gomez@bue.edu.ar`).
 - **`v1.10` — New On-Chain Function `record_exclusion_attempt` & 3-Strike Escalation:** Added `pub fn record_exclusion_attempt` in `contracts/merit_gate` (verifying attendee ineligibility, incrementing `EventRecord.excluded_attempts` and `AttendeeRecord.excluded_attempts`, automatically escalating repeat offenders `>= 3` to `Tier::Restricted` with `trust_score <= 25`, and emitting `CheckInExcludedEvent`), covered by unit test `test_record_exclusion_attempt_and_three_strike_escalation` (9/9 tests passing) and deployed + invoked live on Stellar Testnet.
 - **`v1.11` — New On-Chain Function `rehabilitate_attendee` (Multi-Actor Testnet Flow):** Added `pub fn rehabilitate_attendee` in `contracts/merit_gate` (auditor/admin-only rehabilitation of `Tier::Restricted` attendees back to `Tier::New` with `trust_score = 50`, strike counter reset, non-zero `audit_hash` enforcement, `AttendeeNotRestricted` error guard, and `AttendeeRehabilitatedEvent`), covered by unit test `test_rehabilitate_attendee_resets_strikes_and_restores_eligibility` (10/10 tests passing) and verified live on Stellar Testnet with separate `meritgate-admin`, `meritgate-organizer`, and `meritgate-attendee` accounts.
+- **`v1.12` — New On-Chain Function `close_event` & Event Lifecycle Freeze (Prepared for Next Daily Window):** Added `pub fn close_event` in `contracts/merit_gate` (organizer-authenticated closure anchoring a non-zero `closing_hash`, marking `EventRecord.closed = true`, blocking subsequent `validate_checkin` and `record_exclusion_attempt` calls with `EventAlreadyClosed`, emitting `EventClosedEvent`, and returning `EventClosureReceipt`), covered by unit test `test_close_event_blocks_checkin_and_emits_receipt` (11/11 tests passing, 0 warnings).
 
 ---
 
@@ -233,6 +234,13 @@ Verified on-chain output of `approve_organizer` (`early_adopter: true`):
   ```json
   {"attendee":"GAGNRMKT4ICBV34P3ELIPFON6775EVLJ2KEWXNWAUD4SLFWY6G677HCR","audit_hash":"abababababababababababababababababababababababababababababababab","new_tier":1,"new_trust_score":50,"previous_excluded_attempts":0,"rehabilitated_by":"GCZRT2JSG7JMFBLOLT4SWEBVQBO6DBWWUOPECO62N42J2PLXUXZZPBBO","timestamp":1797074862}
   ```
+
+#### 3. `close_event` (`v1.12` — Prepared for Next Daily Window)
+- **New Public Function:** `pub fn close_event(env, organizer, event_id, closing_hash) -> Result<EventClosureReceipt, MeritGateError>`
+- **WASM Hash (`v1.12`, 21,261 bytes):** `3125c7452c22fee9b5ca04e2920bf8fdcd87ba96c59033e82c72ab28d8d702aa`
+- **Contract ID (`v1.12`):** `TODO_V1_12_TESTNET_CONTRACT_ID`
+- **Live `close_event` TX Hash:** `TODO_CLOSE_EVENT_TESTNET_TX_HASH`
+- **Stellar Expert Verification URL:** `https://stellar.expert/explorer/testnet/tx/TODO_CLOSE_EVENT_TESTNET_TX_HASH`
 
 ---
 

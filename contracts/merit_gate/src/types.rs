@@ -54,6 +54,8 @@ pub struct EventRecord {
     pub excluded_attempts: u32,
     pub total_fees_collected: i128,
     pub created_at: u64,
+    pub closed: bool,
+    pub closed_at: u64,
 }
 
 #[contracttype]
@@ -89,6 +91,18 @@ pub struct RehabilitationReceipt {
     pub new_trust_score: u32,
     pub audit_hash: BytesN<32>,
     pub timestamp: u64,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct EventClosureReceipt {
+    pub event_id: u64,
+    pub organizer: Address,
+    pub validated_checkins: u32,
+    pub excluded_attempts: u32,
+    pub fees_collected: i128,
+    pub closing_hash: BytesN<32>,
+    pub closed_at: u64,
 }
 
 #[contracttype]

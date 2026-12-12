@@ -6,8 +6,8 @@ pub mod types;
 use errors::MeritGateError;
 use soroban_sdk::{contract, contractevent, contractimpl, token, Address, BytesN, Env};
 use types::{
-    AttendeeRecord, CheckInReceipt, ContractConfig, DataKey, EventRecord, ExclusionReceipt,
-    OrganizerProfile, RehabilitationReceipt, Tier,
+    AttendeeRecord, CheckInReceipt, ContractConfig, DataKey, EventClosureReceipt, EventRecord,
+    ExclusionReceipt, OrganizerProfile, RehabilitationReceipt, Tier,
 };
 
 pub const EARLY_ADOPTER_FREE_EVENTS: u32 = 5;
@@ -82,6 +82,18 @@ pub struct AttendeeRehabilitatedEvent {
     pub new_tier: Tier,
     pub new_trust_score: u32,
     pub audit_hash: BytesN<32>,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct EventClosedEvent {
+    #[topic]
+    pub event_id: u64,
+    pub organizer: Address,
+    pub validated_checkins: u32,
+    pub excluded_attempts: u32,
+    pub fees_collected: i128,
+    pub closing_hash: BytesN<32>,
 }
 
 #[contract]
@@ -228,6 +240,8 @@ impl MeritGateContract {
             excluded_attempts: 0,
             total_fees_collected: 0,
             created_at: env.ledger().timestamp(),
+            closed: false,
+            closed_at: 0,
         };
 
         env.storage()
@@ -329,6 +343,10 @@ impl MeritGateContract {
             return Err(MeritGateError::Unauthorized);
         }
 
+        if event.closed {
+            return Err(MeritGateError::EventAlreadyClosed);
+        }
+
         let checkin_key = DataKey::CheckIn(event_id, attendee.clone());
         if env.storage().persistent().has(&checkin_key) {
             return Err(MeritGateError::AlreadyCheckedIn);
@@ -417,6 +435,10 @@ impl MeritGateContract {
 
         if event.organizer != organizer {
             return Err(MeritGateError::Unauthorized);
+        }
+
+        if event.closed {
+            return Err(MeritGateError::EventAlreadyClosed);
         }
 
         let mut attendee_record = Self::load_or_default_attendee(&env, &attendee);
@@ -531,6 +553,64 @@ impl MeritGateContract {
         })
     }
 
+    /// Formally closes an active event, freezing check-ins and exclusion recording,
+    /// anchoring a non-zero 32-byte `closing_hash` on-chain, emitting `EventClosedEvent`,
+    /// and returning an immutable `EventClosureReceipt`.
+    pub fn close_event(
+        env: Env,
+        organizer: Address,
+        event_id: u64,
+        closing_hash: BytesN<32>,
+    ) -> Result<EventClosureReceipt, MeritGateError> {
+        organizer.require_auth();
+
+        if closing_hash == BytesN::from_array(&env, &[0u8; 32]) {
+            return Err(MeritGateError::InvalidInput);
+        }
+
+        let mut event: EventRecord = env
+            .storage()
+            .persistent()
+            .get(&DataKey::Event(event_id))
+            .ok_or(MeritGateError::EventNotFound)?;
+
+        if event.organizer != organizer {
+            return Err(MeritGateError::Unauthorized);
+        }
+
+        if event.closed {
+            return Err(MeritGateError::EventAlreadyClosed);
+        }
+
+        let closed_at = env.ledger().timestamp();
+        event.closed = true;
+        event.closed_at = closed_at;
+
+        env.storage()
+            .persistent()
+            .set(&DataKey::Event(event_id), &event);
+
+        EventClosedEvent {
+            event_id,
+            organizer: organizer.clone(),
+            validated_checkins: event.validated_checkins,
+            excluded_attempts: event.excluded_attempts,
+            fees_collected: event.total_fees_collected,
+            closing_hash: closing_hash.clone(),
+        }
+        .publish(&env);
+
+        Ok(EventClosureReceipt {
+            event_id,
+            organizer,
+            validated_checkins: event.validated_checkins,
+            excluded_attempts: event.excluded_attempts,
+            fees_collected: event.total_fees_collected,
+            closing_hash,
+            closed_at,
+        })
+    }
+
     /// Updates the micro-fee per validated check-in for newly created fee-active events.
     pub fn set_fee_per_checkin(env: Env, new_fee: i128) -> Result<(), MeritGateError> {
         let mut config = Self::read_config(&env);
@@ -562,6 +642,10 @@ impl MeritGateContract {
             .persistent()
             .get(&DataKey::Event(event_id))
             .ok_or(MeritGateError::EventNotFound)?;
+
+        if event.closed {
+            return Ok(false);
+        }
 
         let attendee_record = Self::load_or_default_attendee(&env, &attendee);
         if attendee_record.tier == Tier::Restricted {
