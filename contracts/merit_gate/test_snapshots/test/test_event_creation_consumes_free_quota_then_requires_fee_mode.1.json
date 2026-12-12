@@ -955,22 +955,37 @@
           "v0": {
             "topics": [
               {
-                "symbol": "evt_new"
+                "symbol": "event_created_event"
               },
               {
                 "u64": "4"
               }
             ],
             "data": {
-              "vec": [
+              "map": [
                 {
-                  "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOLZM"
+                  "key": {
+                    "symbol": "fee_per_checkin"
+                  },
+                  "val": {
+                    "i128": "250000"
+                  }
                 },
                 {
-                  "bool": false
+                  "key": {
+                    "symbol": "is_free_event"
+                  },
+                  "val": {
+                    "bool": false
+                  }
                 },
                 {
-                  "i128": "250000"
+                  "key": {
+                    "symbol": "organizer"
+                  },
+                  "val": {
+                    "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOLZM"
+                  }
                 }
               ]
             }

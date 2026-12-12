@@ -1,0 +1,91 @@
+name: MeritGate CI — Soroban, AI Auditor & Frontend
+
+on:
+  push:
+    branches: ['main']
+  pull_request:
+    branches: ['main']
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  soroban-contract:
+    name: Soroban Smart Contract (Rust Unit Tests & WASM Build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: contracts/merit_gate
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain & wasm32v1-none target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32v1-none
+          components: clippy
+
+      - name: Cache Cargo registry & build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: contracts/merit_gate -> target
+
+      - name: Run Soroban unit & security tests
+        run: cargo test --lib --locked
+
+      - name: Run Clippy lints (deny warnings)
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Build release Soroban WASM artifact
+        run: cargo build --target wasm32v1-none --release
+
+  ai-review-auditor:
+    name: AI Review Auditor Service (TypeScript & Guardrail Tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/ai-review-auditor
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: services/ai-review-auditor/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Compile TypeScript & execute unit tests
+        run: npm test
+
+  frontend-verification:
+    name: Editorial Ledger Frontend (Typecheck & Production Build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Strict TypeScript check
+        run: npm run lint
+
+      - name: Production Vite bundle
+        run: npm run build

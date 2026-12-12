@@ -503,19 +503,29 @@
           "v0": {
             "topics": [
               {
-                "symbol": "org_appr"
+                "symbol": "organizer_approved_event"
               },
               {
                 "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARQG5"
               }
             ],
             "data": {
-              "vec": [
+              "map": [
                 {
-                  "bool": false
+                  "key": {
+                    "symbol": "early_adopter"
+                  },
+                  "val": {
+                    "bool": false
+                  }
                 },
                 {
-                  "u32": 3
+                  "key": {
+                    "symbol": "free_events_granted"
+                  },
+                  "val": {
+                    "u32": 3
+                  }
                 }
               ]
             }

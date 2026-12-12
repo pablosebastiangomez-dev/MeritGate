@@ -55,14 +55,13 @@ fn test_manual_organizer_approval_early_adopter_vs_standard_quota() {
 
 #[test]
 fn test_event_creation_consumes_free_quota_then_requires_fee_mode() {
-    let fee: i128 = 250_000; // 0.025 XLM/USDC in 7-decimal stroops
+    let fee: i128 = 250_000;
     let (env, _admin, _auditor, _treasury, _token_id, contract_id) = setup_test(fee);
     let client = MeritGateContractClient::new(&env, &contract_id);
 
     let org = Address::generate(&env);
     client.approve_organizer(&org, &false); // 3 free events
 
-    // Events 1..=3 consume free quota and have 0 fee
     for event_id in 1..=3u64 {
         let evt = client.create_event(&org, &event_id, &Tier::New, &false);
         assert!(evt.is_free_event);
@@ -148,17 +147,14 @@ fn test_fee_settlement_after_free_quota_exhaustion() {
     let org = Address::generate(&env);
     client.approve_organizer(&org, &false); // 3 free events
 
-    // Mint fee tokens to organizer for fee-active settlement
     let sac_admin = StellarAssetClient::new(&env, &token_id);
     sac_admin.mint(&org, &2_000_000);
     let token_client = TokenClient::new(&env, &token_id);
 
-    // Exhaust 3 free events
     client.create_event(&org, &1, &Tier::New, &false);
     client.create_event(&org, &2, &Tier::New, &false);
     client.create_event(&org, &3, &Tier::New, &false);
 
-    // 4th event is fee-active
     let paid_evt = client.create_event(&org, &4, &Tier::New, &true);
     assert!(!paid_evt.is_free_event);
     assert_eq!(paid_evt.fee_per_checkin, fee);
@@ -173,7 +169,6 @@ fn test_fee_settlement_after_free_quota_exhaustion() {
         &BytesN::from_array(&env, &[0xAA; 32]),
     );
 
-    // Validate 2 attendees -> 2 * fee transferred from organizer to treasury
     let r1 = client.validate_checkin(&org, &4, &attendee_a);
     let r2 = client.validate_checkin(&org, &4, &attendee_b);
 
@@ -206,4 +201,115 @@ fn test_unauthorized_tier_update_and_unapproved_organizer_rejected() {
 
     let unapproved_evt = client.try_create_event(&random_caller, &999, &Tier::New, &false);
     assert_eq!(unapproved_evt, Err(Ok(MeritGateError::OrganizerNotApproved)));
+}
+
+#[test]
+fn test_revoked_organizer_and_cross_organizer_hijack_blocked() {
+    let (env, _admin, _auditor, _treasury, _token_id, contract_id) = setup_test(100_000);
+    let client = MeritGateContractClient::new(&env, &contract_id);
+
+    let org_a = Address::generate(&env);
+    let org_b = Address::generate(&env);
+    let attendee = Address::generate(&env);
+
+    client.approve_organizer(&org_a, &true);
+    client.approve_organizer(&org_b, &false);
+    client.create_event(&org_a, &500, &Tier::New, &false);
+
+    // Organizer B cannot validate check-ins for Organizer A's event
+    let hijack = client.try_validate_checkin(&org_b, &500, &attendee);
+    assert_eq!(hijack, Err(Ok(MeritGateError::Unauthorized)));
+
+    // Once Organizer A is revoked, they cannot create new events or validate check-ins
+    let revoked = client.revoke_organizer(&org_a);
+    assert!(!revoked.approved);
+
+    let create_after_revoke = client.try_create_event(&org_a, &501, &Tier::New, &false);
+    assert_eq!(
+        create_after_revoke,
+        Err(Ok(MeritGateError::OrganizerNotApproved))
+    );
+
+    let checkin_after_revoke = client.try_validate_checkin(&org_a, &500, &attendee);
+    assert_eq!(
+        checkin_after_revoke,
+        Err(Ok(MeritGateError::OrganizerNotApproved))
+    );
+}
+
+#[test]
+fn test_input_validation_and_duplicate_event_id_rejected() {
+    let (env, _admin, auditor, _treasury, _token_id, contract_id) = setup_test(100_000);
+    let client = MeritGateContractClient::new(&env, &contract_id);
+
+    let org = Address::generate(&env);
+    let attendee = Address::generate(&env);
+    client.approve_organizer(&org, &true);
+
+    // Cannot create event with Restricted as min_tier
+    let bad_tier = client.try_create_event(&org, &700, &Tier::Restricted, &false);
+    assert_eq!(bad_tier, Err(Ok(MeritGateError::InvalidInput)));
+
+    // Duplicate event ID rejected
+    client.create_event(&org, &701, &Tier::New, &false);
+    let dup_evt = client.try_create_event(&org, &701, &Tier::New, &false);
+    assert_eq!(dup_evt, Err(Ok(MeritGateError::EventAlreadyExists)));
+
+    // Trust score > 100 rejected
+    let bad_score = client.try_update_attendee_tier(
+        &auditor,
+        &attendee,
+        &Tier::Gold,
+        &101,
+        &BytesN::from_array(&env, &[0x77; 32]),
+    );
+    assert_eq!(bad_score, Err(Ok(MeritGateError::InvalidInput)));
+
+    // Negative fee rejected
+    let bad_fee = client.try_set_fee_per_checkin(&-1);
+    assert_eq!(bad_fee, Err(Ok(MeritGateError::InvalidInput)));
+}
+
+#[test]
+fn test_auditor_rotation_and_fee_update_isolation() {
+    let (env, _admin, old_auditor, _treasury, _token_id, contract_id) = setup_test(200_000);
+    let client = MeritGateContractClient::new(&env, &contract_id);
+
+    let new_auditor = Address::generate(&env);
+    let attendee = Address::generate(&env);
+    client.set_auditor(&new_auditor);
+
+    // Old auditor can no longer update tiers
+    let old_call = client.try_update_attendee_tier(
+        &old_auditor,
+        &attendee,
+        &Tier::Gold,
+        &90,
+        &BytesN::from_array(&env, &[0x88; 32]),
+    );
+    assert_eq!(old_call, Err(Ok(MeritGateError::Unauthorized)));
+
+    // New auditor succeeds
+    let ok_call = client.update_attendee_tier(
+        &new_auditor,
+        &attendee,
+        &Tier::Gold,
+        &90,
+        &BytesN::from_array(&env, &[0x88; 32]),
+    );
+    assert_eq!(ok_call.tier, Tier::Gold);
+
+    // Fee update applies only to newly created fee-active events
+    let org = Address::generate(&env);
+    client.approve_organizer(&org, &false); // 3 free
+    client.create_event(&org, &1, &Tier::New, &false);
+    client.create_event(&org, &2, &Tier::New, &false);
+    client.create_event(&org, &3, &Tier::New, &false);
+    let evt_old_fee = client.create_event(&org, &4, &Tier::New, &true);
+    assert_eq!(evt_old_fee.fee_per_checkin, 200_000);
+
+    client.set_fee_per_checkin(&350_000);
+    let evt_new_fee = client.create_event(&org, &5, &Tier::New, &true);
+    assert_eq!(evt_new_fee.fee_per_checkin, 350_000);
+    assert_eq!(client.get_event(&4).unwrap().fee_per_checkin, 200_000);
 }

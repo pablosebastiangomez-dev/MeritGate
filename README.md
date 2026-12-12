@@ -1,128 +1,218 @@
 # MeritGate
 
-**Verifiable event reputation, curated organizer gating, and AI-audited check-in ledger built on Stellar Soroban.**
+**Verifiable Event Reputation Protocol, Curated Organizer Gating & AI-Audited Check-In Ledger on Stellar Soroban**
+
+[![MeritGate CI](https://github.com/pablosebastiangomez-dev/MeritGate/actions/workflows/ci.yml/badge.svg)](https://github.com/pablosebastiangomez-dev/MeritGate/actions/workflows/ci.yml)
+[![Deploy Pages](https://github.com/pablosebastiangomez-dev/MeritGate/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/pablosebastiangomez-dev/MeritGate/actions/workflows/deploy-pages.yml)
 
 Repository: `https://github.com/pablosebastiangomez-dev/MeritGate`
 
 ---
 
-## Core Product & Financial Rules
+## 1. Executive Summary
 
-1. **Verifiable Reputation Tiers:** Attendees accumulate portable reputation across curated events and are assigned one of four canonical tiers: `Gold`, `Silver`, `New`, or `Restricted`. Attendees marked `Restricted` or below an event's minimum tier threshold are automatically excluded at check-in.
-2. **Curated Organizers (`5 -> 3` Free Event Quota):** Every organizer passes manual platform approval before hosting events. Early-adopter organizers receive **5 free events**; subsequent standard organizers receive **3 free events**.
-3. **Pay-Per-Validated-Attendee Fee:** While an organizer's free event quota is `> 0`, creating an event consumes `1` free event and validated check-ins incur `0` fee. Once free quota reaches `0`, events run in fee-active mode where each validated check-in settles a configurable micro-fee on Stellar Soroban.
-4. **AI Review Auditing & Explainability:** Post-event organizer reviews run through deterministic anti-bias checks + AI scoring to filter emotive or affinity noise, synthesize an explainable trust summary, and commit tier updates on-chain with a deterministic 32-byte SHA-256 `audit_hash`.
+**MeritGate** is a Stellar Soroban protocol and editorial verification suite that enables curated event organizers to enforce portable, on-chain attendee reputation gating while monetizing validated attendance through a transparent pay-per-validated-attendee fee model.
 
----
-
-## Version History & Feature Releases
-
-MeritGate increments the minor version (`1.1`, `1.2`, `1.3`, ...) for each new feature shipped:
-
-### `v1.1` — Curated Organizer Approval & `5 -> 3` Free Event Quota
-- Implemented Stellar Soroban contract (`contracts/merit_gate`) with atomic `__constructor` initialization.
-- Added admin-gated `approve_organizer` and `revoke_organizer` granting **5 free events** to early-adopter organizers and **3 free events** to standard organizers.
-- Added `create_event` consuming `1` free event while quota `> 0` (`0` check-in fee) and enforcing `allow_fee_mode` (`FeeModeRequired`) once quota reaches `0`.
-
-### `v1.2` — Reputation Tiers, Check-In Gating & Pay-Per-Validated-Attendee Fees
-- Added on-chain attendee reputation tiers (`Restricted`, `New`, `Silver`, `Gold`) and `update_attendee_tier` anchored with a 32-byte `audit_hash`.
-- Implemented `validate_checkin` rejecting `Restricted` (`AttendeeRestricted`) and under-threshold (`TierBelowThreshold`) attendees, blocking duplicate check-ins, and settling micro-fees via Stellar Asset Contract (`token::Client`) to treasury in fee-active mode.
-- Verified all core flows with 5 Soroban unit tests (`cargo test --lib`).
-
-### `v1.3` — AI Review Auditor Service & Anti-Bias Guardrails
-- Built server-side TypeScript evaluation service (`services/ai-review-auditor`) with Zod input validation, emotive/affinity bias dampening, prompt-injection detection (`<untrusted_review>` isolation), and deterministic 64-char SHA-256 `auditHashHex` generation.
-- Added lightweight HTTP API (`/api/reviews/evaluate`, `/health`) and Node test suite (`npm test`).
-
-### `v1.4` — Editorial Ledger Frontend & Supabase RLS Schema
-- Built responsive React + Vite + TypeScript + Tailwind CSS frontend on a warm paper (`#F7F5F0`) precision-ledger aesthetic with three views:
-  1. **Organizer Console** — manual approval badge, `5 -> 3` quota / fee-active mode indicator, tier gating selector, interactive check-in roster, and post-event AI audit panel.
-  2. **Attendee Pass** — tier badge, trust index, AI-synthesized trust summary, upcoming event `Eligible` vs `Restricted` checks, and verified event history.
-  3. **Verification Ledger** — KPI metrics, activity filter tabs (`All activity`, `Check-ins`, `Tier updates`, `Fees`), and desktop/mobile ledger views.
-- Added PostgreSQL schema and Row-Level Security (RLS) migration (`supabase/migrations/0001_meritgate_schema.sql`).
-
-### `v1.5` — GitHub Pages Automated Deployment
-- Added GitHub Actions workflow (`.github/workflows/deploy-pages.yml`) to build and deploy `frontend/` to GitHub Pages on every push to `main`.
+This document is structured as a **technical and security audit specification** covering protocol invariants, Soroban smart contract architecture, authorization boundaries, threat modeling, off-chain AI review guardrails, database Row-Level Security (RLS), and Continuous Integration (CI) verification.
 
 ---
 
-## Repository Structure
+## 2. Core Protocol & Financial Invariants
 
-```text
-MeritGate/
-├── AGENTS.md                         # Canonical MeritGate agent & engineering rules
-├── .github/workflows/
-│   └── deploy-pages.yml              # Automated GitHub Pages build & deploy
-├── contracts/
-│   └── merit_gate/                   # Rust + Stellar Soroban smart contract & unit tests
-│       ├── Cargo.toml
-│       └── src/
-│           ├── lib.rs                # Approval (5/3), event creation, tier updates, check-in & fees
-│           ├── types.rs              # Tier enum, OrganizerProfile, EventRecord, AttendeeRecord
-│           ├── errors.rs             # Typed Soroban contract errors
-│           └── test.rs               # Unit tests covering all quota, gating, and fee flows
-├── frontend/                         # React + Vite + TypeScript + Tailwind editorial ledger UI
-│   ├── .env.example                  # Public Testnet RPC, Contract ID, Supabase & Auditor URLs
-│   └── src/
-│       ├── components/
-│       │   ├── OrganizerConsole.tsx  # Approval badge, 5->3 quota, tier filter, check-in, AI review
-│       │   ├── AttendeePass.tsx      # Tier, trust index, AI summary, eligibility & history
-│       │   ├── VerificationLedger.tsx# Metrics, activity filters, verifiable hash/fee ledger
-│       │   └── TierBadge.tsx
-│       ├── lib/
-│       │   ├── sorobanClient.ts      # Stellar Soroban Testnet adapter (with TODO markers)
-│       │   └── reviewAuditor.ts      # Deterministic + AI review evaluation preview
-│       └── types/meritgate.ts
-├── services/
-│   └── ai-review-auditor/            # Server-side TypeScript AI review evaluation service
-│       ├── .env.example              # Server-side LLM & Supabase service-role config
-│       └── src/
-│           ├── evaluator.ts          # Zod validation, bias/prompt-injection guardrails, SHA-256 hash
-│           ├── server.ts             # Lightweight HTTP API (/api/reviews/evaluate, /health)
-│           └── evaluator.test.ts     # Node test suite
-└── supabase/
-    └── migrations/
-        └── 0001_meritgate_schema.sql # PostgreSQL schema + Row-Level Security (RLS) policies
+| Invariant | Specification | Enforcement Layer |
+| :--- | :--- | :--- |
+| **Canonical Reputation Tiers** | Four ordered states: `Restricted (0) < New (1) < Silver (2) < Gold (3)`. Unregistered addresses default to `New` (`trust_score = 50`). | Soroban (`Tier` enum) |
+| **Automatic Check-In Exclusion** | Any attendee marked `Restricted` or with `tier.rank() < event.min_tier.rank()` is deterministically rejected on-chain. | Soroban (`validate_checkin`) |
+| **Manual Organizer Curation** | Organizers cannot create events or validate check-ins without explicit admin approval. Revocation immediately halts both capabilities. | Soroban (`approve_organizer`, `revoke_organizer`) |
+| **5 → 3 Free Event Quota** | Early-adopter organizers receive `5` free events; standard organizers receive `3` free events. Creating an event decrements remaining quota by `1` with `0` check-in fee. | Soroban (`create_event`) |
+| **Pay-Per-Validated-Attendee Fee** | Once `free_events_remaining == 0`, event creation requires explicit `allow_fee_mode = true`. Each validated check-in atomically transfers `event.fee_per_checkin` via Stellar Asset Contract (SAC) to the protocol treasury. | Soroban (`token::Client::transfer`) |
+| **Deterministic AI Audit Anchoring** | Post-event organizer reviews pass through Zod validation, anti-bias dampening, and prompt-injection isolation before committing a 32-byte SHA-256 `audit_hash` alongside the updated tier. | AI Review Auditor + Soroban (`update_attendee_tier`) |
+
+---
+
+## 3. System Architecture
+
+```mermaid
+flowchart LR
+    subgraph Client["Frontend (React + TypeScript + Vite)"]
+        OC["Organizer Console"]
+        AP["Attendee Pass"]
+        VL["Verification Ledger"]
+        WK["Stellar Wallet (Freighter / Wallets Kit)"]
+    end
+
+    subgraph Soroban["Stellar Soroban Network"]
+        MG["MeritGateContract (Rust / no_std)"]
+        SAC["Stellar Asset Contract (Fee Token)"]
+        TR["Protocol Treasury"]
+    end
+
+    subgraph OffChain["Off-Chain Services & Persistence"]
+        AI["AI Review Auditor Service (Zod + Bias/Prompt Guardrails + SHA-256)"]
+        SB["Supabase PostgreSQL (Strict RLS Policies)"]
+    end
+
+    OC --> WK
+    WK -->|"Signed TX: create_event / validate_checkin"| MG
+    MG -->|"Fee-Active Settlement (transfer)"| SAC
+    SAC --> TR
+    OC -->|"Post-Event Review"| AI
+    AI -->|"audit_hash (BytesN<32>) + Tier Update"| MG
+    AI -->|"Sanitized Audit Payload"| SB
+    MG -.->|"Indexed Events & Receipts"| SB
+    SB --> AP
+    SB --> VL
 ```
 
 ---
 
-## Quick Start
+## 4. Soroban Smart Contract Specification (`contracts/merit_gate`)
 
-### 1. Frontend (React + Vite + TypeScript)
-```bash
-cd frontend
-cp .env.example .env
-npm install
-npm run dev
-```
+- **SDK & Runtime:** `soroban-sdk = "25.0.1"`, `#![no_std]`, Rust Edition 2021, compiled to `wasm32v1-none` with `opt-level = "z"`, `lto = true`, `overflow-checks = true`, and `panic = "abort"`.
+- **Atomic Initialization:** Uses Soroban Protocol 22+ `__constructor(admin, auditor, treasury, fee_token, fee_per_checkin)` to eliminate front-running between deployment and initialization.
 
-### 2. AI Review Auditor Service
-```bash
-cd services/ai-review-auditor
-cp .env.example .env
-npm install
-npm test
-npm run start
-```
+### 4.1 Storage Layout
 
-### 3. Stellar Soroban Smart Contract
+| Key (`DataKey`) | Storage Tier | Value Type | Purpose |
+| :--- | :--- | :--- | :--- |
+| `DataKey::Config` | `Instance` | `ContractConfig` | Protocol `admin`, `auditor`, `treasury`, `fee_token` SAC address, and `fee_per_checkin`. |
+| `DataKey::Organizer(Address)` | `Persistent` | `OrganizerProfile` | Approval status, `early_adopter` flag, `free_events_granted` (`5` or `3`), `free_events_remaining`, `events_created`. |
+| `DataKey::Event(u64)` | `Persistent` | `EventRecord` | Event owner, `min_tier`, `is_free_event`, locked `fee_per_checkin`, `validated_checkins`, `total_fees_collected`. |
+| `DataKey::Attendee(Address)` | `Persistent` | `AttendeeRecord` | Canonical `tier`, `trust_score` (`0..=100`), `last_audit_hash: BytesN<32>`, `validated_checkins`, `updated_at`. |
+| `DataKey::CheckIn(u64, Address)` | `Persistent` | `CheckInReceipt` | Immutable receipt preventing duplicate check-ins and proving fee settlement. |
+
+### 4.2 Authorization & Access Control Matrix
+
+| Entrypoint | Required Signer (`require_auth`) | Additional Guards |
+| :--- | :--- | :--- |
+| `__constructor` | Deployer (atomic) | `fee_per_checkin >= 0` |
+| `approve_organizer` | `config.admin` | Sets `5` (early adopter) or `3` (standard) free events |
+| `revoke_organizer` | `config.admin` | Organizer must exist; sets `approved = false` |
+| `set_fee_per_checkin` | `config.admin` | `new_fee >= 0`; applies only to future fee-active events |
+| `set_auditor` | `config.admin` | Rotates authorized AI auditor address |
+| `create_event` | `organizer` | Organizer `approved == true`; `min_tier != Restricted`; unique `event_id`; requires `allow_fee_mode == true` when quota `== 0` |
+| `update_attendee_tier` | `caller` (`auditor` or `admin`) | `trust_score <= 100`; commits `BytesN<32>` `audit_hash` |
+| `validate_checkin` | `organizer` | Organizer `approved == true`; `event.organizer == organizer`; no duplicate check-in; attendee not `Restricted` and `tier >= min_tier`; transfers SAC fee if fee-active |
+| `check_eligibility` / getters | Read-only (none) | Pure state queries |
+
+### 4.3 Canonical Error Codes (`MeritGateError`)
+
+| Code | Variant | Trigger Condition |
+| :---: | :--- | :--- |
+| `1` | `Unauthorized` | Caller lacks `admin`/`auditor` role or attempts cross-organizer check-in hijacking |
+| `2` | `OrganizerNotApproved` | Unregistered or revoked organizer attempts `create_event` or `validate_checkin` |
+| `3` | `EventAlreadyExists` | Duplicate `event_id` submitted to `create_event` |
+| `4` | `EventNotFound` | Unknown `event_id` queried or validated |
+| `5` | `FeeModeRequired` | Free quota exhausted (`0`) and `allow_fee_mode` is `false` |
+| `6` | `AttendeeRestricted` | Attendee holds `Tier::Restricted` |
+| `7` | `TierBelowThreshold` | Attendee tier rank is strictly below `event.min_tier` |
+| `8` | `AlreadyCheckedIn` | Duplicate `(event_id, attendee)` check-in attempt |
+| `9` | `InvalidInput` | Negative fee, `trust_score > 100`, or `min_tier == Tier::Restricted` |
+
+### 4.4 Typed Contract Events (`#[contractevent]`)
+
+All state mutations emit typed Soroban contract events (zero deprecated `events().publish` warnings):
+- `OrganizerApprovedEvent { organizer, early_adopter, free_events_granted }`
+- `OrganizerRevokedEvent { organizer }`
+- `EventCreatedEvent { event_id, organizer, is_free_event, fee_per_checkin }`
+- `TierUpdatedEvent { attendee, new_tier, trust_score, audit_hash }`
+- `CheckInValidatedEvent { event_id, attendee, tier, fee_paid }`
+
+---
+
+## 5. Security Architecture & Threat Model
+
+| Risk Vector | Mitigation Implemented |
+| :--- | :--- |
+| **Private Key Custody (OWASP A02/A05)** | Zero private keys, secret seeds, or mnemonics exist in source code, browser storage, or Supabase. Client signing is delegated to Stellar wallets (Freighter / Stellar Wallets Kit). |
+| **Frontend Secret Exposure (OWASP A05)** | LLM API keys and Supabase service-role keys are strictly server-side (`services/ai-review-auditor/.env`) and never prefixed with `VITE_`. |
+| **Cross-Organizer Hijacking** | `validate_checkin` enforces both `organizer.require_auth()` and `event.organizer == organizer` plus active approval status. |
+| **Fee Manipulation Mid-Event** | `event.fee_per_checkin` is locked at event creation; `set_fee_per_checkin` affects only subsequent fee-active events. |
+| **Arithmetic Overflow** | Release Cargo profile enforces `overflow-checks = true` alongside `panic = "abort"`. |
+| **Prompt Injection & Review Bias (OWASP A03)** | `services/ai-review-auditor` validates payloads with Zod (`^G[A-Z2-7]{55}$` Stellar key check), strips control characters, detects injection patterns (`ignore previous instructions`, `system prompt`), isolates untrusted review text in `<untrusted_review>` tags, and dampens emotive/affinity bias deterministically. |
+| **Broken Access Control in DB (OWASP A01)** | Every table in `supabase/migrations/0001_meritgate_schema.sql` enforces Row-Level Security (RLS) with least-privilege `SELECT`/`INSERT` policies. |
+
+---
+
+## 6. Technology Stack & Repository Topology
+
+| Layer | Technologies | Path |
+| :--- | :--- | :--- |
+| **Smart Contract** | Rust (`no_std`), `soroban-sdk 25.0.1`, `wasm32v1-none` | `contracts/merit_gate/` |
+| **Frontend** | React 18, TypeScript 5.7 (strict), Vite 6, Tailwind CSS 3, Lucide | `frontend/` |
+| **AI Review Auditor** | Node.js 22, TypeScript (`NodeNext`), Zod 3, `node:crypto` SHA-256, `node:test` | `services/ai-review-auditor/` |
+| **Database** | PostgreSQL / Supabase Migrations with Row-Level Security (RLS) | `supabase/migrations/` |
+| **CI / CD** | GitHub Actions (`ci.yml` + `deploy-pages.yml`) | `.github/workflows/` |
+
+---
+
+## 7. Continuous Integration & Verification Suite
+
+Every push and pull request to `main` executes **three independent CI jobs** in `.github/workflows/ci.yml`:
+
+1. **`soroban-contract`**:
+   - `cargo test --lib --locked` — executes all **8 Soroban unit & security tests**:
+     - `test_manual_organizer_approval_early_adopter_vs_standard_quota`
+     - `test_event_creation_consumes_free_quota_then_requires_fee_mode`
+     - `test_tier_updates_with_audit_hash_and_checkin_gating`
+     - `test_fee_settlement_after_free_quota_exhaustion`
+     - `test_unauthorized_tier_update_and_unapproved_organizer_rejected`
+     - `test_revoked_organizer_and_cross_organizer_hijack_blocked`
+     - `test_input_validation_and_duplicate_event_id_rejected`
+     - `test_auditor_rotation_and_fee_update_isolation`
+   - `cargo clippy --all-targets -- -D warnings` — enforces zero compiler/lint warnings.
+   - `cargo build --target wasm32v1-none --release` — verifies production Soroban WASM compilation.
+2. **`ai-review-auditor`**:
+   - `npm test` (`tsc && node --test dist/evaluator.test.js`) — verifies strict TypeScript compilation, Zod Stellar key validation, deterministic 64-char SHA-256 `auditHashHex`, emotive bias dampening, prompt-injection detection, and `Restricted` incident caps.
+3. **`frontend-verification`**:
+   - `npm run lint` (`tsc --noEmit`) & `npm run build` (`tsc -b && vite build`) — verifies zero TypeScript errors and clean production bundle output.
+
+---
+
+## 8. Version History & Release Log
+
+MeritGate increments the minor version (`1.1`, `1.2`, `1.3`, ...) for each feature milestone:
+
+- **`v1.1` — Curated Organizer Approval & `5 -> 3` Free Event Quota:** Implemented `MeritGateContract` atomic `__constructor`, `approve_organizer` (`5` free events for early adopters, `3` for standard), `revoke_organizer`, and quota-aware `create_event`.
+- **`v1.2` — Reputation Tiers, Check-In Gating & Pay-Per-Validated-Attendee Fees:** Added `Tier` (`Restricted`, `New`, `Silver`, `Gold`), `update_attendee_tier` with `BytesN<32>` `audit_hash`, and `validate_checkin` with threshold enforcement, duplicate protection, and SAC token fee settlement.
+- **`v1.3` — AI Review Auditor Service & Anti-Bias Guardrails:** Added server-side TypeScript evaluation service (`services/ai-review-auditor`) with Zod validation, bias/prompt-injection filters, deterministic SHA-256 audit hashing, HTTP API, and unit tests.
+- **`v1.4` — Editorial Precision-Ledger Frontend & Supabase RLS Schema:** Built responsive 3-view UI (`Organizer Console`, `Attendee Pass`, `Verification Ledger`) on `#F7F5F0` editorial palette and PostgreSQL schema (`0001_meritgate_schema.sql`) with strict RLS policies.
+- **`v1.5` — GitHub Pages Automated Deployment:** Added `.github/workflows/deploy-pages.yml` and conditional Vite `base` path for automated Pages publication.
+- **`v1.6` — Audit Hardening, Typed Contract Events & Full Multi-Stack CI:** Upgraded contract events to `#[contractevent]` (zero warnings), expanded Soroban security test suite to 8 tests (revocation, cross-organizer hijack, input bounds, auditor rotation, fee isolation), and added `.github/workflows/ci.yml` covering Rust/WASM, Clippy, AI Auditor, and Frontend builds.
+
+---
+
+## 9. Local Verification & Stellar Testnet Deployment
+
+### Local Commands
 ```bash
+# 1. Soroban Smart Contract Unit & Security Tests
 cd contracts/merit_gate
 cargo test --lib
+
+# 2. AI Review Auditor Service Tests
+cd services/ai-review-auditor
+cp .env.example .env
+npm ci && npm test
+
+# 3. Frontend Typecheck & Production Build
+cd frontend
+cp .env.example .env
+npm ci && npm run lint && npm run build
 ```
 
-To build for Stellar Testnet deployment:
+### Stellar Testnet Deployment Checklist
 ```bash
+# Build optimized WASM contract
+cd contracts/merit_gate
 stellar contract build
-# TODO: Deploy with __constructor(admin, auditor, treasury, fee_token, fee_per_checkin)
-# and copy the resulting contract ID into frontend/.env and services/ai-review-auditor/.env
+
+# TODO: Deploy to Stellar Testnet with atomic __constructor arguments:
+#   --admin <ADMIN_PUBLIC_KEY>
+#   --auditor <AI_AUDITOR_PUBLIC_KEY>
+#   --treasury <TREASURY_PUBLIC_KEY>
+#   --fee_token <SAC_TOKEN_CONTRACT_ID>
+#   --fee_per_checkin <FEE_IN_STROOPS>
+# Then populate VITE_MERITGATE_CONTRACT_ID in frontend/.env
+# and MERITGATE_CONTRACT_ID in services/ai-review-auditor/.env
 ```
-
----
-
-## Security Posture
-
-- **Zero Private Key Custody:** No private keys, secret seeds, or mnemonics are stored in source code, browser storage, or Supabase.
-- **Secret Isolation:** LLM API keys and Supabase service-role credentials live exclusively in `services/ai-review-auditor/.env` (never prefixed with `VITE_`).
-- **Prompt Injection & Bias Guardrails:** Organizer review text is validated with Zod, sanitized, and isolated inside `<untrusted_review>` delimiters before LLM synthesis.
-- **Row-Level Security:** All Supabase tables enforce RLS policies in `supabase/migrations/0001_meritgate_schema.sql`.

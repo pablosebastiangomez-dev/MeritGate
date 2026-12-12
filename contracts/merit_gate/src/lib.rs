@@ -4,7 +4,7 @@ pub mod errors;
 pub mod types;
 
 use errors::MeritGateError;
-use soroban_sdk::{contract, contractimpl, symbol_short, token, Address, BytesN, Env};
+use soroban_sdk::{contract, contractevent, contractimpl, token, Address, BytesN, Env};
 use types::{
     AttendeeRecord, CheckInReceipt, ContractConfig, DataKey, EventRecord, OrganizerProfile, Tier,
 };
@@ -13,12 +13,58 @@ pub const EARLY_ADOPTER_FREE_EVENTS: u32 = 5;
 pub const STANDARD_FREE_EVENTS: u32 = 3;
 pub const DEFAULT_NEW_TRUST_SCORE: u32 = 50;
 
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct OrganizerApprovedEvent {
+    #[topic]
+    pub organizer: Address,
+    pub early_adopter: bool,
+    pub free_events_granted: u32,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct OrganizerRevokedEvent {
+    #[topic]
+    pub organizer: Address,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct EventCreatedEvent {
+    #[topic]
+    pub event_id: u64,
+    pub organizer: Address,
+    pub is_free_event: bool,
+    pub fee_per_checkin: i128,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct TierUpdatedEvent {
+    #[topic]
+    pub attendee: Address,
+    pub new_tier: Tier,
+    pub trust_score: u32,
+    pub audit_hash: BytesN<32>,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct CheckInValidatedEvent {
+    #[topic]
+    pub event_id: u64,
+    pub attendee: Address,
+    pub tier: Tier,
+    pub fee_paid: i128,
+}
+
 #[contract]
 pub struct MeritGateContract;
 
 #[contractimpl]
 impl MeritGateContract {
-    /// Atomic constructor run at contract deployment (Soroban Protocol 22+).
+    /// Atomic constructor executed at contract deployment (Soroban Protocol 22+).
     pub fn __constructor(
         env: Env,
         admin: Address,
@@ -70,8 +116,12 @@ impl MeritGateContract {
             .persistent()
             .set(&DataKey::Organizer(organizer.clone()), &profile);
 
-        env.events()
-            .publish((symbol_short!("org_appr"), organizer), (early_adopter, granted));
+        OrganizerApprovedEvent {
+            organizer,
+            early_adopter,
+            free_events_granted: granted,
+        }
+        .publish(&env);
 
         Ok(profile)
     }
@@ -92,8 +142,7 @@ impl MeritGateContract {
             .persistent()
             .set(&DataKey::Organizer(organizer.clone()), &profile);
 
-        env.events()
-            .publish((symbol_short!("org_revk"), organizer), false);
+        OrganizerRevokedEvent { organizer }.publish(&env);
 
         Ok(profile)
     }
@@ -159,10 +208,13 @@ impl MeritGateContract {
             .persistent()
             .set(&DataKey::Event(event_id), &record);
 
-        env.events().publish(
-            (symbol_short!("evt_new"), event_id),
-            (organizer, is_free_event, fee_per_checkin),
-        );
+        EventCreatedEvent {
+            event_id,
+            organizer,
+            is_free_event,
+            fee_per_checkin,
+        }
+        .publish(&env);
 
         Ok(record)
     }
@@ -207,10 +259,13 @@ impl MeritGateContract {
             .persistent()
             .set(&DataKey::Attendee(attendee.clone()), &updated);
 
-        env.events().publish(
-            (symbol_short!("tier_upd"), attendee),
-            (new_tier, trust_score, audit_hash),
-        );
+        TierUpdatedEvent {
+            attendee,
+            new_tier,
+            trust_score,
+            audit_hash,
+        }
+        .publish(&env);
 
         Ok(updated)
     }
@@ -292,10 +347,13 @@ impl MeritGateContract {
             .set(&DataKey::Attendee(attendee.clone()), &attendee_record);
         env.storage().persistent().set(&checkin_key, &receipt);
 
-        env.events().publish(
-            (symbol_short!("chk_ok"), event_id),
-            (attendee, attendee_record.tier, fee_paid),
-        );
+        CheckInValidatedEvent {
+            event_id,
+            attendee,
+            tier: attendee_record.tier,
+            fee_paid,
+        }
+        .publish(&env);
 
         Ok(receipt)
     }
