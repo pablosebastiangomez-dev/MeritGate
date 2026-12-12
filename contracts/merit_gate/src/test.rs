@@ -1,0 +1,209 @@
+#![cfg(test)]
+
+use super::*;
+use soroban_sdk::{
+    testutils::Address as _,
+    token::{Client as TokenClient, StellarAssetClient},
+    Address, BytesN, Env,
+};
+
+fn setup_test(fee_per_checkin: i128) -> (Env, Address, Address, Address, Address, Address) {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let admin = Address::generate(&env);
+    let auditor = Address::generate(&env);
+    let treasury = Address::generate(&env);
+    let token_admin = Address::generate(&env);
+    let sac = env.register_stellar_asset_contract_v2(token_admin);
+    let token_id = sac.address();
+
+    let contract_id = env.register(
+        MeritGateContract,
+        (
+            admin.clone(),
+            auditor.clone(),
+            treasury.clone(),
+            token_id.clone(),
+            fee_per_checkin,
+        ),
+    );
+
+    (env, admin, auditor, treasury, token_id, contract_id)
+}
+
+#[test]
+fn test_manual_organizer_approval_early_adopter_vs_standard_quota() {
+    let (env, _admin, _auditor, _treasury, _token_id, contract_id) = setup_test(500_000);
+    let client = MeritGateContractClient::new(&env, &contract_id);
+
+    let early_org = Address::generate(&env);
+    let standard_org = Address::generate(&env);
+
+    let early_profile = client.approve_organizer(&early_org, &true);
+    assert!(early_profile.approved);
+    assert!(early_profile.early_adopter);
+    assert_eq!(early_profile.free_events_granted, 5);
+    assert_eq!(early_profile.free_events_remaining, 5);
+
+    let std_profile = client.approve_organizer(&standard_org, &false);
+    assert!(std_profile.approved);
+    assert!(!std_profile.early_adopter);
+    assert_eq!(std_profile.free_events_granted, 3);
+    assert_eq!(std_profile.free_events_remaining, 3);
+}
+
+#[test]
+fn test_event_creation_consumes_free_quota_then_requires_fee_mode() {
+    let fee: i128 = 250_000; // 0.025 XLM/USDC in 7-decimal stroops
+    let (env, _admin, _auditor, _treasury, _token_id, contract_id) = setup_test(fee);
+    let client = MeritGateContractClient::new(&env, &contract_id);
+
+    let org = Address::generate(&env);
+    client.approve_organizer(&org, &false); // 3 free events
+
+    // Events 1..=3 consume free quota and have 0 fee
+    for event_id in 1..=3u64 {
+        let evt = client.create_event(&org, &event_id, &Tier::New, &false);
+        assert!(evt.is_free_event);
+        assert_eq!(evt.fee_per_checkin, 0);
+    }
+
+    let profile = client.get_organizer(&org).unwrap();
+    assert_eq!(profile.free_events_remaining, 0);
+    assert_eq!(profile.events_created, 3);
+
+    // Event 4 without allow_fee_mode must fail with FeeModeRequired
+    let res = client.try_create_event(&org, &4, &Tier::New, &false);
+    assert_eq!(res, Err(Ok(MeritGateError::FeeModeRequired)));
+
+    // Event 4 with allow_fee_mode == true succeeds in fee-active mode
+    let paid_evt = client.create_event(&org, &4, &Tier::Silver, &true);
+    assert!(!paid_evt.is_free_event);
+    assert_eq!(paid_evt.fee_per_checkin, fee);
+}
+
+#[test]
+fn test_tier_updates_with_audit_hash_and_checkin_gating() {
+    let (env, _admin, auditor, _treasury, _token_id, contract_id) = setup_test(100_000);
+    let client = MeritGateContractClient::new(&env, &contract_id);
+
+    let org = Address::generate(&env);
+    client.approve_organizer(&org, &true); // 5 free events
+    client.create_event(&org, &101, &Tier::Silver, &false);
+
+    let restricted_user = Address::generate(&env);
+    let new_user = Address::generate(&env);
+    let silver_user = Address::generate(&env);
+    let gold_user = Address::generate(&env);
+
+    let hash_restricted = BytesN::from_array(&env, &[0x11; 32]);
+    let hash_silver = BytesN::from_array(&env, &[0x22; 32]);
+    let hash_gold = BytesN::from_array(&env, &[0x33; 32]);
+
+    let rec_r = client.update_attendee_tier(
+        &auditor,
+        &restricted_user,
+        &Tier::Restricted,
+        &18,
+        &hash_restricted,
+    );
+    assert_eq!(rec_r.tier, Tier::Restricted);
+    assert_eq!(rec_r.last_audit_hash, hash_restricted);
+
+    client.update_attendee_tier(&auditor, &silver_user, &Tier::Silver, &76, &hash_silver);
+    client.update_attendee_tier(&auditor, &gold_user, &Tier::Gold, &94, &hash_gold);
+
+    // Restricted attendee is rejected
+    assert!(!client.check_eligibility(&101, &restricted_user));
+    let res_restricted = client.try_validate_checkin(&org, &101, &restricted_user);
+    assert_eq!(res_restricted, Err(Ok(MeritGateError::AttendeeRestricted)));
+
+    // Default New attendee is below Silver threshold -> rejected
+    assert!(!client.check_eligibility(&101, &new_user));
+    let res_new = client.try_validate_checkin(&org, &101, &new_user);
+    assert_eq!(res_new, Err(Ok(MeritGateError::TierBelowThreshold)));
+
+    // Silver and Gold attendees pass with 0 fee (free event)
+    assert!(client.check_eligibility(&101, &silver_user));
+    let receipt_s = client.validate_checkin(&org, &101, &silver_user);
+    assert_eq!(receipt_s.fee_paid, 0);
+    assert_eq!(receipt_s.tier_at_checkin, Tier::Silver);
+
+    let receipt_g = client.validate_checkin(&org, &101, &gold_user);
+    assert_eq!(receipt_g.fee_paid, 0);
+    assert_eq!(receipt_g.tier_at_checkin, Tier::Gold);
+
+    // Duplicate check-in is rejected
+    let dup = client.try_validate_checkin(&org, &101, &gold_user);
+    assert_eq!(dup, Err(Ok(MeritGateError::AlreadyCheckedIn)));
+}
+
+#[test]
+fn test_fee_settlement_after_free_quota_exhaustion() {
+    let fee: i128 = 500_000;
+    let (env, _admin, auditor, treasury, token_id, contract_id) = setup_test(fee);
+    let client = MeritGateContractClient::new(&env, &contract_id);
+
+    let org = Address::generate(&env);
+    client.approve_organizer(&org, &false); // 3 free events
+
+    // Mint fee tokens to organizer for fee-active settlement
+    let sac_admin = StellarAssetClient::new(&env, &token_id);
+    sac_admin.mint(&org, &2_000_000);
+    let token_client = TokenClient::new(&env, &token_id);
+
+    // Exhaust 3 free events
+    client.create_event(&org, &1, &Tier::New, &false);
+    client.create_event(&org, &2, &Tier::New, &false);
+    client.create_event(&org, &3, &Tier::New, &false);
+
+    // 4th event is fee-active
+    let paid_evt = client.create_event(&org, &4, &Tier::New, &true);
+    assert!(!paid_evt.is_free_event);
+    assert_eq!(paid_evt.fee_per_checkin, fee);
+
+    let attendee_a = Address::generate(&env);
+    let attendee_b = Address::generate(&env);
+    client.update_attendee_tier(
+        &auditor,
+        &attendee_a,
+        &Tier::Gold,
+        &92,
+        &BytesN::from_array(&env, &[0xAA; 32]),
+    );
+
+    // Validate 2 attendees -> 2 * fee transferred from organizer to treasury
+    let r1 = client.validate_checkin(&org, &4, &attendee_a);
+    let r2 = client.validate_checkin(&org, &4, &attendee_b);
+
+    assert_eq!(r1.fee_paid, fee);
+    assert_eq!(r2.fee_paid, fee);
+    assert_eq!(token_client.balance(&treasury), fee * 2);
+    assert_eq!(token_client.balance(&org), 2_000_000 - fee * 2);
+
+    let evt_state = client.get_event(&4).unwrap();
+    assert_eq!(evt_state.validated_checkins, 2);
+    assert_eq!(evt_state.total_fees_collected, fee * 2);
+}
+
+#[test]
+fn test_unauthorized_tier_update_and_unapproved_organizer_rejected() {
+    let (env, _admin, _auditor, _treasury, _token_id, contract_id) = setup_test(100_000);
+    let client = MeritGateContractClient::new(&env, &contract_id);
+
+    let random_caller = Address::generate(&env);
+    let attendee = Address::generate(&env);
+
+    let unauth = client.try_update_attendee_tier(
+        &random_caller,
+        &attendee,
+        &Tier::Gold,
+        &95,
+        &BytesN::from_array(&env, &[0x55; 32]),
+    );
+    assert_eq!(unauth, Err(Ok(MeritGateError::Unauthorized)));
+
+    let unapproved_evt = client.try_create_event(&random_caller, &999, &Tier::New, &false);
+    assert_eq!(unapproved_evt, Err(Ok(MeritGateError::OrganizerNotApproved)));
+}

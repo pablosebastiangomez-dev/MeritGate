@@ -1,0 +1,11 @@
+---
+description: MeritGate project rules for Stellar Soroban smart contracts, AI review auditing, and editorial ledger UI
+globs: ["**/*"]
+alwaysApply: true
+---
+
+# MeritGate Rules
+
+- **Domain:** MeritGate (`pablosebastiangomez-dev/MeritGate`) — verifiable event reputation (`Gold`, `Silver`, `New`, `Restricted`), manually approved organizers (`5` free events for early adopters, `3` for standard), pay-per-validated-attendee Soroban micro-fees after free quota exhaustion, and deterministic + AI-audited post-event reviews committed with an on-chain `audit_hash`.
+- **UI Aesthetic:** Editorial precision ledger on `#F7F5F0` warm paper surface, crisp `1px` borders, expressive editorial headings, sans-serif body, monospace hashes/addresses/quotas/tiers.
+- **Security:** Never hardcode secret keys or seeds; never expose server API keys with `VITE_`; enforce Supabase RLS; isolate untrusted review text in AI prompts.

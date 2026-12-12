@@ -1,0 +1,386 @@
+#![no_std]
+
+pub mod errors;
+pub mod types;
+
+use errors::MeritGateError;
+use soroban_sdk::{contract, contractimpl, symbol_short, token, Address, BytesN, Env};
+use types::{
+    AttendeeRecord, CheckInReceipt, ContractConfig, DataKey, EventRecord, OrganizerProfile, Tier,
+};
+
+pub const EARLY_ADOPTER_FREE_EVENTS: u32 = 5;
+pub const STANDARD_FREE_EVENTS: u32 = 3;
+pub const DEFAULT_NEW_TRUST_SCORE: u32 = 50;
+
+#[contract]
+pub struct MeritGateContract;
+
+#[contractimpl]
+impl MeritGateContract {
+    /// Atomic constructor run at contract deployment (Soroban Protocol 22+).
+    pub fn __constructor(
+        env: Env,
+        admin: Address,
+        auditor: Address,
+        treasury: Address,
+        fee_token: Address,
+        fee_per_checkin: i128,
+    ) -> Result<(), MeritGateError> {
+        if fee_per_checkin < 0 {
+            return Err(MeritGateError::InvalidInput);
+        }
+
+        let config = ContractConfig {
+            admin,
+            auditor,
+            treasury,
+            fee_token,
+            fee_per_checkin,
+        };
+        env.storage().instance().set(&DataKey::Config, &config);
+        Ok(())
+    }
+
+    /// Manually approves an organizer.
+    /// Early-adopter organizers receive 5 free events; standard organizers receive 3 free events.
+    pub fn approve_organizer(
+        env: Env,
+        organizer: Address,
+        early_adopter: bool,
+    ) -> Result<OrganizerProfile, MeritGateError> {
+        let config = Self::read_config(&env);
+        config.admin.require_auth();
+
+        let granted = if early_adopter {
+            EARLY_ADOPTER_FREE_EVENTS
+        } else {
+            STANDARD_FREE_EVENTS
+        };
+
+        let profile = OrganizerProfile {
+            approved: true,
+            early_adopter,
+            free_events_granted: granted,
+            free_events_remaining: granted,
+            events_created: 0,
+        };
+
+        env.storage()
+            .persistent()
+            .set(&DataKey::Organizer(organizer.clone()), &profile);
+
+        env.events()
+            .publish((symbol_short!("org_appr"), organizer), (early_adopter, granted));
+
+        Ok(profile)
+    }
+
+    /// Revokes an organizer's approval so they can no longer create events or validate check-ins.
+    pub fn revoke_organizer(env: Env, organizer: Address) -> Result<OrganizerProfile, MeritGateError> {
+        let config = Self::read_config(&env);
+        config.admin.require_auth();
+
+        let mut profile: OrganizerProfile = env
+            .storage()
+            .persistent()
+            .get(&DataKey::Organizer(organizer.clone()))
+            .ok_or(MeritGateError::OrganizerNotApproved)?;
+
+        profile.approved = false;
+        env.storage()
+            .persistent()
+            .set(&DataKey::Organizer(organizer.clone()), &profile);
+
+        env.events()
+            .publish((symbol_short!("org_revk"), organizer), false);
+
+        Ok(profile)
+    }
+
+    /// Creates an event for a manually approved organizer.
+    /// Consumes 1 free event when quota > 0 (0 check-in fee).
+    /// When quota == 0, `allow_fee_mode` must be true to activate pay-per-validated-attendee fees.
+    pub fn create_event(
+        env: Env,
+        organizer: Address,
+        event_id: u64,
+        min_tier: Tier,
+        allow_fee_mode: bool,
+    ) -> Result<EventRecord, MeritGateError> {
+        organizer.require_auth();
+
+        if min_tier == Tier::Restricted {
+            return Err(MeritGateError::InvalidInput);
+        }
+
+        if env.storage().persistent().has(&DataKey::Event(event_id)) {
+            return Err(MeritGateError::EventAlreadyExists);
+        }
+
+        let mut profile: OrganizerProfile = env
+            .storage()
+            .persistent()
+            .get(&DataKey::Organizer(organizer.clone()))
+            .ok_or(MeritGateError::OrganizerNotApproved)?;
+
+        if !profile.approved {
+            return Err(MeritGateError::OrganizerNotApproved);
+        }
+
+        let config = Self::read_config(&env);
+        let (is_free_event, fee_per_checkin) = if profile.free_events_remaining > 0 {
+            profile.free_events_remaining -= 1;
+            (true, 0)
+        } else {
+            if !allow_fee_mode {
+                return Err(MeritGateError::FeeModeRequired);
+            }
+            (false, config.fee_per_checkin)
+        };
+
+        profile.events_created += 1;
+        env.storage()
+            .persistent()
+            .set(&DataKey::Organizer(organizer.clone()), &profile);
+
+        let record = EventRecord {
+            event_id,
+            organizer: organizer.clone(),
+            min_tier,
+            is_free_event,
+            fee_per_checkin,
+            validated_checkins: 0,
+            total_fees_collected: 0,
+            created_at: env.ledger().timestamp(),
+        };
+
+        env.storage()
+            .persistent()
+            .set(&DataKey::Event(event_id), &record);
+
+        env.events().publish(
+            (symbol_short!("evt_new"), event_id),
+            (organizer, is_free_event, fee_per_checkin),
+        );
+
+        Ok(record)
+    }
+
+    /// Updates an attendee's reputation tier and trust score along with the deterministic AI audit hash.
+    /// Callable only by the configured `auditor` or `admin`.
+    pub fn update_attendee_tier(
+        env: Env,
+        caller: Address,
+        attendee: Address,
+        new_tier: Tier,
+        trust_score: u32,
+        audit_hash: BytesN<32>,
+    ) -> Result<AttendeeRecord, MeritGateError> {
+        caller.require_auth();
+
+        let config = Self::read_config(&env);
+        if caller != config.auditor && caller != config.admin {
+            return Err(MeritGateError::Unauthorized);
+        }
+
+        if trust_score > 100 {
+            return Err(MeritGateError::InvalidInput);
+        }
+
+        let existing: Option<AttendeeRecord> = env
+            .storage()
+            .persistent()
+            .get(&DataKey::Attendee(attendee.clone()));
+
+        let validated_checkins = existing.map(|r| r.validated_checkins).unwrap_or(0);
+
+        let updated = AttendeeRecord {
+            tier: new_tier,
+            trust_score,
+            last_audit_hash: audit_hash.clone(),
+            validated_checkins,
+            updated_at: env.ledger().timestamp(),
+        };
+
+        env.storage()
+            .persistent()
+            .set(&DataKey::Attendee(attendee.clone()), &updated);
+
+        env.events().publish(
+            (symbol_short!("tier_upd"), attendee),
+            (new_tier, trust_score, audit_hash),
+        );
+
+        Ok(updated)
+    }
+
+    /// Validates an attendee check-in for an event.
+    /// Rejects Restricted attendees and attendees below the event's minimum tier.
+    /// Settles `event.fee_per_checkin` to the protocol treasury when the event is in fee-active mode.
+    pub fn validate_checkin(
+        env: Env,
+        organizer: Address,
+        event_id: u64,
+        attendee: Address,
+    ) -> Result<CheckInReceipt, MeritGateError> {
+        organizer.require_auth();
+
+        let profile: OrganizerProfile = env
+            .storage()
+            .persistent()
+            .get(&DataKey::Organizer(organizer.clone()))
+            .ok_or(MeritGateError::OrganizerNotApproved)?;
+
+        if !profile.approved {
+            return Err(MeritGateError::OrganizerNotApproved);
+        }
+
+        let mut event: EventRecord = env
+            .storage()
+            .persistent()
+            .get(&DataKey::Event(event_id))
+            .ok_or(MeritGateError::EventNotFound)?;
+
+        if event.organizer != organizer {
+            return Err(MeritGateError::Unauthorized);
+        }
+
+        let checkin_key = DataKey::CheckIn(event_id, attendee.clone());
+        if env.storage().persistent().has(&checkin_key) {
+            return Err(MeritGateError::AlreadyCheckedIn);
+        }
+
+        let mut attendee_record = Self::load_or_default_attendee(&env, &attendee);
+
+        if attendee_record.tier == Tier::Restricted {
+            return Err(MeritGateError::AttendeeRestricted);
+        }
+
+        if attendee_record.tier.rank() < event.min_tier.rank() {
+            return Err(MeritGateError::TierBelowThreshold);
+        }
+
+        let config = Self::read_config(&env);
+        let fee_paid = if !event.is_free_event && event.fee_per_checkin > 0 {
+            let token_client = token::Client::new(&env, &config.fee_token);
+            token_client.transfer(&organizer, &config.treasury, &event.fee_per_checkin);
+            event.fee_per_checkin
+        } else {
+            0
+        };
+
+        let timestamp = env.ledger().timestamp();
+        let receipt = CheckInReceipt {
+            event_id,
+            attendee: attendee.clone(),
+            organizer: organizer.clone(),
+            tier_at_checkin: attendee_record.tier,
+            fee_paid,
+            timestamp,
+        };
+
+        event.validated_checkins += 1;
+        event.total_fees_collected += fee_paid;
+        attendee_record.validated_checkins += 1;
+
+        env.storage()
+            .persistent()
+            .set(&DataKey::Event(event_id), &event);
+        env.storage()
+            .persistent()
+            .set(&DataKey::Attendee(attendee.clone()), &attendee_record);
+        env.storage().persistent().set(&checkin_key, &receipt);
+
+        env.events().publish(
+            (symbol_short!("chk_ok"), event_id),
+            (attendee, attendee_record.tier, fee_paid),
+        );
+
+        Ok(receipt)
+    }
+
+    /// Updates the micro-fee per validated check-in for newly created fee-active events.
+    pub fn set_fee_per_checkin(env: Env, new_fee: i128) -> Result<(), MeritGateError> {
+        let mut config = Self::read_config(&env);
+        config.admin.require_auth();
+
+        if new_fee < 0 {
+            return Err(MeritGateError::InvalidInput);
+        }
+
+        config.fee_per_checkin = new_fee;
+        env.storage().instance().set(&DataKey::Config, &config);
+        Ok(())
+    }
+
+    /// Rotates the authorized AI auditor address.
+    pub fn set_auditor(env: Env, new_auditor: Address) -> Result<(), MeritGateError> {
+        let mut config = Self::read_config(&env);
+        config.admin.require_auth();
+
+        config.auditor = new_auditor;
+        env.storage().instance().set(&DataKey::Config, &config);
+        Ok(())
+    }
+
+    /// Read-only eligibility check for UI and off-chain pre-validation.
+    pub fn check_eligibility(env: Env, event_id: u64, attendee: Address) -> Result<bool, MeritGateError> {
+        let event: EventRecord = env
+            .storage()
+            .persistent()
+            .get(&DataKey::Event(event_id))
+            .ok_or(MeritGateError::EventNotFound)?;
+
+        let attendee_record = Self::load_or_default_attendee(&env, &attendee);
+        if attendee_record.tier == Tier::Restricted {
+            return Ok(false);
+        }
+        Ok(attendee_record.tier.rank() >= event.min_tier.rank())
+    }
+
+    pub fn get_config(env: Env) -> ContractConfig {
+        Self::read_config(&env)
+    }
+
+    pub fn get_organizer(env: Env, organizer: Address) -> Option<OrganizerProfile> {
+        env.storage().persistent().get(&DataKey::Organizer(organizer))
+    }
+
+    pub fn get_event(env: Env, event_id: u64) -> Option<EventRecord> {
+        env.storage().persistent().get(&DataKey::Event(event_id))
+    }
+
+    pub fn get_attendee(env: Env, attendee: Address) -> AttendeeRecord {
+        Self::load_or_default_attendee(&env, &attendee)
+    }
+
+    pub fn get_checkin(env: Env, event_id: u64, attendee: Address) -> Option<CheckInReceipt> {
+        env.storage()
+            .persistent()
+            .get(&DataKey::CheckIn(event_id, attendee))
+    }
+
+    fn read_config(env: &Env) -> ContractConfig {
+        env.storage()
+            .instance()
+            .get(&DataKey::Config)
+            .expect("MeritGate contract not initialized")
+    }
+
+    fn load_or_default_attendee(env: &Env, attendee: &Address) -> AttendeeRecord {
+        env.storage()
+            .persistent()
+            .get(&DataKey::Attendee(attendee.clone()))
+            .unwrap_or(AttendeeRecord {
+                tier: Tier::New,
+                trust_score: DEFAULT_NEW_TRUST_SCORE,
+                last_audit_hash: BytesN::from_array(env, &[0u8; 32]),
+                validated_checkins: 0,
+                updated_at: 0,
+            })
+    }
+}
+
+#[cfg(test)]
+mod test;

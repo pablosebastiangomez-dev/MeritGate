@@ -1,0 +1,225 @@
+import { Calendar, CheckCircle2, FileCheck2, ShieldAlert, Sparkles } from 'lucide-react';
+import type { AttendeeProfile, UpcomingEvent } from '../types/meritgate';
+import { TIER_RANK } from '../types/meritgate';
+import { formatShortAddress, formatShortHash } from '../lib/sorobanClient';
+import { TierBadge } from './TierBadge';
+
+interface AttendeePassProps {
+  attendees: AttendeeProfile[];
+  selectedAttendeeId: string;
+  onSelectAttendee: (id: string) => void;
+  upcomingEvents: UpcomingEvent[];
+}
+
+export function AttendeePass({
+  attendees,
+  selectedAttendeeId,
+  onSelectAttendee,
+  upcomingEvents,
+}: AttendeePassProps) {
+  const attendee = attendees.find((a) => a.id === selectedAttendeeId) ?? attendees[0];
+
+  return (
+    <div className="space-y-6">
+      {/* Persona Switcher for Inspecting All 4 Tiers */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted">
+            Portable Verifiable Credential · Stellar Soroban
+          </span>
+          <h1 className="font-editorial text-2xl sm:text-3xl font-medium">Attendee Pass</h1>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {attendees.map((a) => {
+            const active = a.id === attendee.id;
+            return (
+              <button
+                key={a.id}
+                type="button"
+                onClick={() => onSelectAttendee(a.id)}
+                className={`border px-2.5 py-1 font-mono text-[11px] transition ${
+                  active
+                    ? 'border-ink-primary bg-ink-primary text-paper'
+                    : 'border-hairline bg-surface text-ink-secondary hover:border-ink-primary'
+                }`}
+              >
+                {a.displayName.split(' ')[0]} · {a.tier}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Primary Pass Card + AI Trust Summary */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <section className="ledger-card p-6 lg:col-span-5 flex flex-col justify-between gap-6">
+          <div className="space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-muted">
+                  MERITGATE PASS HOLDER
+                </span>
+                <h2 className="mt-1 font-editorial text-2xl font-medium text-ink-primary">
+                  {attendee.displayName}
+                </h2>
+                <p className="mt-0.5 font-mono text-xs text-ink-muted">
+                  {formatShortAddress(attendee.walletAddress)}
+                </p>
+              </div>
+              <TierBadge tier={attendee.tier} size="md" />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 border-y border-hairline py-4">
+              <div>
+                <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted">
+                  Trust Index
+                </span>
+                <p className="mt-1 font-editorial text-4xl font-medium leading-none text-ink-primary">
+                  {attendee.trustScore}
+                  <span className="font-mono text-sm text-ink-muted"> /100</span>
+                </p>
+              </div>
+              <div className="border-l border-hairline pl-4">
+                <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted">
+                  Validated Events
+                </span>
+                <p className="mt-1 font-editorial text-4xl font-medium leading-none text-ink-primary">
+                  {attendee.validatedCheckins}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-1.5 bg-paper border border-hairline p-3 font-mono text-[11px]">
+            <div className="flex items-center justify-between text-ink-muted">
+              <span>LATEST AUDIT HASH</span>
+              <span>{attendee.lastAuditDate}</span>
+            </div>
+            <p className="break-all text-ink-primary">{formatShortHash(attendee.lastAuditHash)}</p>
+          </div>
+        </section>
+
+        {/* AI-Synthesized Trust Summary */}
+        <section className="ledger-card p-6 lg:col-span-7 flex flex-col justify-between gap-5">
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-ink-primary" />
+              <h3 className="font-editorial text-xl font-medium">AI-Synthesized Trust Summary</h3>
+            </div>
+            <p className="text-sm leading-relaxed text-ink-primary">{attendee.aiSummary}</p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-hairline pt-4">
+            <div className="border border-hairline bg-paper p-3">
+              <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
+                Bias Filter
+              </span>
+              <p className="mt-1 font-mono text-xs text-ink-primary">Active · Weighted</p>
+            </div>
+            <div className="border border-hairline bg-paper p-3">
+              <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
+                On-Chain Proof
+              </span>
+              <p className="mt-1 font-mono text-xs text-ink-primary">SHA-256 Anchored</p>
+            </div>
+            <div className="border border-hairline bg-paper p-3">
+              <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
+                Gate Status
+              </span>
+              <p className="mt-1 font-mono text-xs text-ink-primary">
+                {attendee.tier === 'Restricted' ? 'Excluded' : `Admitted ≤ ${attendee.tier}`}
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* Upcoming Events Eligibility + Verified History */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <section className="ledger-card lg:col-span-6">
+          <div className="flex items-center justify-between border-b border-hairline px-5 py-4">
+            <div className="flex items-center gap-2">
+              <Calendar className="h-4 w-4 text-ink-primary" />
+              <h3 className="font-editorial text-xl font-medium">Upcoming Curated Events</h3>
+            </div>
+            <span className="font-mono text-[11px] text-ink-muted">LIVE TIER CHECK</span>
+          </div>
+
+          <div className="divide-y divide-hairline">
+            {upcomingEvents.map((evt) => {
+              const eligible =
+                attendee.tier !== 'Restricted' &&
+                TIER_RANK[attendee.tier] >= TIER_RANK[evt.minTier];
+
+              return (
+                <div
+                  key={evt.id}
+                  className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div>
+                    <p className="text-sm font-medium text-ink-primary">{evt.title}</p>
+                    <p className="mt-0.5 text-xs text-ink-secondary">
+                      {evt.organizerName} · {evt.location}
+                    </p>
+                    <p className="mt-1 font-mono text-[11px] text-ink-muted">
+                      {evt.date} · REQUIRES {evt.minTier.toUpperCase()}+
+                    </p>
+                  </div>
+
+                  {eligible ? (
+                    <span className="inline-flex items-center gap-1.5 self-start sm:self-center border border-[#A7CFC0] bg-[#E8F3EE] px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.06em] text-[#1C5542]">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      Eligible
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 self-start sm:self-center border border-[#DFB0B0] bg-[#FBEAEA] px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.06em] text-[#8A2222]">
+                      <ShieldAlert className="h-3.5 w-3.5" />
+                      Restricted
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="ledger-card lg:col-span-6">
+          <div className="flex items-center justify-between border-b border-hairline px-5 py-4">
+            <div className="flex items-center gap-2">
+              <FileCheck2 className="h-4 w-4 text-ink-primary" />
+              <h3 className="font-editorial text-xl font-medium">Verified Event History</h3>
+            </div>
+            <span className="font-mono text-[11px] text-ink-muted">
+              {attendee.eventHistory.length} RECORDS
+            </span>
+          </div>
+
+          <div className="divide-y divide-hairline">
+            {attendee.eventHistory.map((item) => (
+              <div key={item.id} className="px-5 py-4 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-medium text-ink-primary">{item.eventTitle}</p>
+                  <span
+                    className={`border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] ${
+                      item.outcome === 'Validated'
+                        ? 'border-[#A7CFC0] bg-[#E8F3EE] text-[#1C5542]'
+                        : 'border-[#DFB0B0] bg-[#FBEAEA] text-[#8A2222]'
+                    }`}
+                  >
+                    {item.outcome}
+                  </span>
+                </div>
+                <p className="text-xs text-ink-secondary">
+                  {item.organizerName} · {item.date}
+                </p>
+                <p className="font-mono text-[11px] text-ink-muted">
+                  TX {formatShortHash(item.txHash)}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

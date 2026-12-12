@@ -1,0 +1,87 @@
+use soroban_sdk::{contracttype, Address, BytesN};
+
+/// Canonical attendee reputation tiers ordered from lowest to highest privilege.
+#[contracttype]
+#[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
+#[repr(u32)]
+pub enum Tier {
+    Restricted = 0,
+    New = 1,
+    Silver = 2,
+    Gold = 3,
+}
+
+impl Tier {
+    pub fn rank(self) -> u32 {
+        match self {
+            Tier::Restricted => 0,
+            Tier::New => 1,
+            Tier::Silver => 2,
+            Tier::Gold => 3,
+        }
+    }
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ContractConfig {
+    pub admin: Address,
+    pub auditor: Address,
+    pub treasury: Address,
+    pub fee_token: Address,
+    pub fee_per_checkin: i128,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct OrganizerProfile {
+    pub approved: bool,
+    pub early_adopter: bool,
+    pub free_events_granted: u32,
+    pub free_events_remaining: u32,
+    pub events_created: u32,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct EventRecord {
+    pub event_id: u64,
+    pub organizer: Address,
+    pub min_tier: Tier,
+    pub is_free_event: bool,
+    pub fee_per_checkin: i128,
+    pub validated_checkins: u32,
+    pub total_fees_collected: i128,
+    pub created_at: u64,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct AttendeeRecord {
+    pub tier: Tier,
+    pub trust_score: u32,
+    pub last_audit_hash: BytesN<32>,
+    pub validated_checkins: u32,
+    pub updated_at: u64,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct CheckInReceipt {
+    pub event_id: u64,
+    pub attendee: Address,
+    pub organizer: Address,
+    pub tier_at_checkin: Tier,
+    pub fee_paid: i128,
+    pub timestamp: u64,
+}
+
+#[contracttype]
+#[derive(Clone)]
+pub enum DataKey {
+    Config,
+    Organizer(Address),
+    Event(u64),
+    Attendee(Address),
+    CheckIn(u64, Address),
+}
