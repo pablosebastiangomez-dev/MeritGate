@@ -179,6 +179,26 @@ MeritGate increments the minor version (`1.1`, `1.2`, `1.3`, ...) for each featu
 - **`v1.4` — Editorial Precision-Ledger Frontend & Supabase RLS Schema:** Built responsive 3-view UI (`Organizer Console`, `Attendee Pass`, `Verification Ledger`) on `#F7F5F0` editorial palette and PostgreSQL schema (`0001_meritgate_schema.sql`) with strict RLS policies.
 - **`v1.5` — GitHub Pages Automated Deployment:** Added `.github/workflows/deploy-pages.yml` and conditional Vite `base` path for automated Pages publication.
 - **`v1.6` — Audit Hardening, Typed Contract Events & Full Multi-Stack CI:** Upgraded contract events to `#[contractevent]` (zero warnings), expanded Soroban security test suite to 8 tests (revocation, cross-organizer hijack, input bounds, auditor rotation, fee isolation), and added `.github/workflows/ci.yml` covering Rust/WASM, Clippy, AI Auditor, and Frontend builds.
+- **`v1.7` — Live Stellar Testnet Deployment & On-Chain Verification:** Compiled optimized Soroban WASM (`15,679 bytes`), deployed `MeritGateContract` atomically on Stellar Testnet, and executed a verified on-chain `approve_organizer` transaction emitting `OrganizerApprovedEvent`.
+
+---
+
+## Stellar Testnet Verification
+
+The `MeritGateContract` WASM (`15,679 bytes` optimized, `wasm32v1-none`) is deployed and verified live on **Stellar Testnet (`Test SDF Network ; September 2015`)**:
+
+| Artifact / Action | Value | Explorer Verification |
+| :--- | :--- | :--- |
+| **Contract ID** | `CD25DDXJCYBF72GGIKAE55R6OGIRQ77RGJKUBYU6N3TEYMJYZI7LNFTZ` | [Stellar Lab Contract](https://lab.stellar.org/r/testnet/contract/CD25DDXJCYBF72GGIKAE55R6OGIRQ77RGJKUBYU6N3TEYMJYZI7LNFTZ) |
+| **WASM Hash** | `3cc983edfe385ecd9d2650736c4332b0f2e79a35bbee5fb6e2dd513ca2d2035e` | — |
+| **Fee Token (Native XLM SAC)** | `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` | — |
+| **Contract Deploy TX Hash** | `e7c6ad0614443c6f2c655f264b1f0f72f68ad4985814b428cba9be06c7e462ed` | https://stellar.expert/explorer/testnet/tx/e7c6ad0614443c6f2c655f264b1f0f72f68ad4985814b428cba9be06c7e462ed |
+| **Live `approve_organizer` TX Hash** | `ddb32c665256374737fc2ce6b4ab3c6d3beb3332d4c587c2073a7687fa71ea04` | https://stellar.expert/explorer/testnet/tx/ddb32c665256374737fc2ce6b4ab3c6d3beb3332d4c587c2073a7687fa71ea04 |
+
+Verified on-chain output of `approve_organizer` (`early_adopter: true`):
+```json
+{"approved":true,"early_adopter":true,"events_created":0,"free_events_granted":5,"free_events_remaining":5}
+```
 
 ---
 
