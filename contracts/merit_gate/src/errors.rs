@@ -22,4 +22,6 @@ pub enum MeritGateError {
     AlreadyCheckedIn = 8,
     /// Invalid parameter value (e.g., negative fee, trust score > 100, Restricted min_tier).
     InvalidInput = 9,
+    /// Attendee is not currently in the Restricted tier and cannot be rehabilitated.
+    AttendeeNotRestricted = 10,
 }

@@ -7,7 +7,7 @@ use errors::MeritGateError;
 use soroban_sdk::{contract, contractevent, contractimpl, token, Address, BytesN, Env};
 use types::{
     AttendeeRecord, CheckInReceipt, ContractConfig, DataKey, EventRecord, ExclusionReceipt,
-    OrganizerProfile, Tier,
+    OrganizerProfile, RehabilitationReceipt, Tier,
 };
 
 pub const EARLY_ADOPTER_FREE_EVENTS: u32 = 5;
@@ -71,6 +71,17 @@ pub struct CheckInExcludedEvent {
     pub tier_at_attempt: Tier,
     pub total_excluded_attempts: u32,
     pub escalated_to_restricted: bool,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct AttendeeRehabilitatedEvent {
+    #[topic]
+    pub attendee: Address,
+    pub previous_excluded_attempts: u32,
+    pub new_tier: Tier,
+    pub new_trust_score: u32,
+    pub audit_hash: BytesN<32>,
 }
 
 #[contract]
@@ -457,6 +468,65 @@ impl MeritGateContract {
             tier_at_attempt,
             total_excluded_attempts: attendee_record.excluded_attempts,
             escalated_to_restricted,
+            timestamp,
+        })
+    }
+
+    /// Rehabilitates a `Restricted` attendee back to `Tier::New` (`trust_score = 50`)
+    /// after an off-chain AI/human audit review, resetting accumulated exclusion strikes
+    /// and anchoring the non-zero 32-byte `audit_hash` on-chain.
+    /// Callable only by the configured `auditor` or `admin`.
+    pub fn rehabilitate_attendee(
+        env: Env,
+        caller: Address,
+        attendee: Address,
+        audit_hash: BytesN<32>,
+    ) -> Result<RehabilitationReceipt, MeritGateError> {
+        caller.require_auth();
+
+        let config = Self::read_config(&env);
+        if caller != config.auditor && caller != config.admin {
+            return Err(MeritGateError::Unauthorized);
+        }
+
+        if audit_hash == BytesN::from_array(&env, &[0u8; 32]) {
+            return Err(MeritGateError::InvalidInput);
+        }
+
+        let mut attendee_record = Self::load_or_default_attendee(&env, &attendee);
+        if attendee_record.tier != Tier::Restricted {
+            return Err(MeritGateError::AttendeeNotRestricted);
+        }
+
+        let previous_excluded_attempts = attendee_record.excluded_attempts;
+        let timestamp = env.ledger().timestamp();
+
+        attendee_record.tier = Tier::New;
+        attendee_record.trust_score = DEFAULT_NEW_TRUST_SCORE;
+        attendee_record.excluded_attempts = 0;
+        attendee_record.last_audit_hash = audit_hash.clone();
+        attendee_record.updated_at = timestamp;
+
+        env.storage()
+            .persistent()
+            .set(&DataKey::Attendee(attendee.clone()), &attendee_record);
+
+        AttendeeRehabilitatedEvent {
+            attendee: attendee.clone(),
+            previous_excluded_attempts,
+            new_tier: Tier::New,
+            new_trust_score: DEFAULT_NEW_TRUST_SCORE,
+            audit_hash: audit_hash.clone(),
+        }
+        .publish(&env);
+
+        Ok(RehabilitationReceipt {
+            attendee,
+            rehabilitated_by: caller,
+            previous_excluded_attempts,
+            new_tier: Tier::New,
+            new_trust_score: DEFAULT_NEW_TRUST_SCORE,
+            audit_hash,
             timestamp,
         })
     }

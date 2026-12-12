@@ -368,3 +368,57 @@ fn test_record_exclusion_attempt_and_three_strike_escalation() {
     let evt = client.get_event(&801).unwrap();
     assert_eq!(evt.excluded_attempts, 3);
 }
+
+#[test]
+fn test_rehabilitate_attendee_resets_strikes_and_restores_eligibility() {
+    let (env, _admin, auditor, _treasury, _token_id, contract_id) = setup_test(100_000);
+    let client = MeritGateContractClient::new(&env, &contract_id);
+
+    let org = Address::generate(&env);
+    let random_caller = Address::generate(&env);
+    let attendee = Address::generate(&env);
+
+    client.approve_organizer(&org, &true);
+    client.create_event(&org, &901, &Tier::Silver, &false);
+    client.create_event(&org, &902, &Tier::New, &false);
+
+    // Trigger 3 strikes to escalate attendee to Restricted
+    client.record_exclusion_attempt(&org, &901, &attendee);
+    client.record_exclusion_attempt(&org, &901, &attendee);
+    let strike3 = client.record_exclusion_attempt(&org, &901, &attendee);
+    assert!(strike3.escalated_to_restricted);
+    assert!(!client.check_eligibility(&902, &attendee));
+
+    let valid_hash = BytesN::from_array(&env, &[0xAB; 32]);
+    let zero_hash = BytesN::from_array(&env, &[0x00; 32]);
+
+    // Unauthorized caller rejected
+    let unauth = client.try_rehabilitate_attendee(&random_caller, &attendee, &valid_hash);
+    assert_eq!(unauth, Err(Ok(MeritGateError::Unauthorized)));
+
+    // Zero audit hash rejected
+    let bad_hash = client.try_rehabilitate_attendee(&auditor, &attendee, &zero_hash);
+    assert_eq!(bad_hash, Err(Ok(MeritGateError::InvalidInput)));
+
+    // Rehabilitate Restricted attendee -> Tier::New, trust_score = 50, strikes = 0
+    let receipt = client.rehabilitate_attendee(&auditor, &attendee, &valid_hash);
+    assert_eq!(receipt.previous_excluded_attempts, 3);
+    assert_eq!(receipt.new_tier, Tier::New);
+    assert_eq!(receipt.new_trust_score, DEFAULT_NEW_TRUST_SCORE);
+    assert_eq!(receipt.audit_hash, valid_hash);
+
+    let restored = client.get_attendee(&attendee);
+    assert_eq!(restored.tier, Tier::New);
+    assert_eq!(restored.trust_score, DEFAULT_NEW_TRUST_SCORE);
+    assert_eq!(restored.excluded_attempts, 0);
+    assert_eq!(restored.last_audit_hash, valid_hash);
+
+    // Cannot rehabilitate again while already in Tier::New
+    let not_restricted = client.try_rehabilitate_attendee(&auditor, &attendee, &valid_hash);
+    assert_eq!(not_restricted, Err(Ok(MeritGateError::AttendeeNotRestricted)));
+
+    // Attendee is now eligible again for New-gated event 902
+    assert!(client.check_eligibility(&902, &attendee));
+    let checkin = client.validate_checkin(&org, &902, &attendee);
+    assert_eq!(checkin.tier_at_checkin, Tier::New);
+}

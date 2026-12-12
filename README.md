@@ -183,6 +183,7 @@ MeritGate increments the minor version (`1.1`, `1.2`, `1.3`, ...) for each featu
 - **`v1.8` — Vercel Production Frontend Deployment:** Added `frontend/vercel.json` with SPA routing and deployed the MeritGate editorial frontend to Vercel production wired to the live Stellar Testnet `Contract ID`.
 - **`v1.9` — Organizer UI Cleanup & Built-In Help Center:** Removed provisional "Manually Approved" UI badge wording in favor of a clean `Verified Organizer` indicator, and added an interactive Help & Troubleshooting modal plus direct email support (`pablosebastian.gomez@bue.edu.ar`).
 - **`v1.10` — New On-Chain Function `record_exclusion_attempt` & 3-Strike Escalation:** Added `pub fn record_exclusion_attempt` in `contracts/merit_gate` (verifying attendee ineligibility, incrementing `EventRecord.excluded_attempts` and `AttendeeRecord.excluded_attempts`, automatically escalating repeat offenders `>= 3` to `Tier::Restricted` with `trust_score <= 25`, and emitting `CheckInExcludedEvent`), covered by unit test `test_record_exclusion_attempt_and_three_strike_escalation` (9/9 tests passing) and deployed + invoked live on Stellar Testnet.
+- **`v1.11` — New On-Chain Function `rehabilitate_attendee` (Multi-Actor Testnet Flow):** Added `pub fn rehabilitate_attendee` in `contracts/merit_gate` (auditor/admin-only rehabilitation of `Tier::Restricted` attendees back to `Tier::New` with `trust_score = 50`, strike counter reset, non-zero `audit_hash` enforcement, `AttendeeNotRestricted` error guard, and `AttendeeRehabilitatedEvent`), covered by unit test `test_rehabilitate_attendee_resets_strikes_and_restores_eligibility` (10/10 tests passing) and verified live on Stellar Testnet with separate `meritgate-admin`, `meritgate-organizer`, and `meritgate-attendee` accounts.
 
 ---
 
@@ -216,6 +217,21 @@ Verified on-chain output of `approve_organizer` (`early_adopter: true`):
 - **Verified On-Chain Event & Receipt:**
   ```json
   {"attendee":"GCZRT2JSG7JMFBLOLT4SWEBVQBO6DBWWUOPECO62N42J2PLXUXZZPBBO","escalated_to_restricted":false,"event_id":1,"organizer":"GCZRT2JSG7JMFBLOLT4SWEBVQBO6DBWWUOPECO62N42J2PLXUXZZPBBO","tier_at_attempt":1,"timestamp":1797074227,"total_excluded_attempts":1}
+  ```
+
+#### 2. `rehabilitate_attendee` (`v1.11` — Multi-Actor Testnet Verification)
+- **New Public Function:** `pub fn rehabilitate_attendee(env, caller, attendee, audit_hash) -> Result<RehabilitationReceipt, MeritGateError>`
+- **Contract ID (`v1.11` WASM `c8da7a3b...22143f`, 19,378 bytes):** `CAYNXF2G42XABEF6NUQNICUGL6X3ORTSJWEKAK5OOCNEEY72TMQ2BH3Y`
+- **Deploy TX Hash:** `a913616c6bf21cf91aded3f583ad59c32c880a0f73b4989e941a183131e8343b` ([Stellar Expert](https://stellar.expert/explorer/testnet/tx/a913616c6bf21cf91aded3f583ad59c32c880a0f73b4989e941a183131e8343b))
+- **Separate Testnet Accounts Used:**
+  - `meritgate-admin`: `GCZRT2JSG7JMFBLOLT4SWEBVQBO6DBWWUOPECO62N42J2PLXUXZZPBBO`
+  - `meritgate-organizer`: `GC3NERVWXH7RJ63JDX62ASTBR3UYCNMRYIKSEI7Y36MDRBSXTY73CLRW`
+  - `meritgate-attendee`: `GAGNRMKT4ICBV34P3ELIPFON6775EVLJ2KEWXNWAUD4SLFWY6G677HCR`
+- **Live `rehabilitate_attendee` TX Hash:** `801947825c62ca8de5463473a754436e0ec1050e953f50ee764ffcfa46a37272`
+- **Stellar Expert Verification URL:** https://stellar.expert/explorer/testnet/tx/801947825c62ca8de5463473a754436e0ec1050e953f50ee764ffcfa46a37272
+- **Verified On-Chain Event & Receipt:**
+  ```json
+  {"attendee":"GAGNRMKT4ICBV34P3ELIPFON6775EVLJ2KEWXNWAUD4SLFWY6G677HCR","audit_hash":"abababababababababababababababababababababababababababababababab","new_tier":1,"new_trust_score":50,"previous_excluded_attempts":0,"rehabilitated_by":"GCZRT2JSG7JMFBLOLT4SWEBVQBO6DBWWUOPECO62N42J2PLXUXZZPBBO","timestamp":1797074862}
   ```
 
 ---

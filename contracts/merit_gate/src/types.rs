@@ -81,6 +81,18 @@ pub struct ExclusionReceipt {
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RehabilitationReceipt {
+    pub attendee: Address,
+    pub rehabilitated_by: Address,
+    pub previous_excluded_attempts: u32,
+    pub new_tier: Tier,
+    pub new_trust_score: u32,
+    pub audit_hash: BytesN<32>,
+    pub timestamp: u64,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CheckInReceipt {
     pub event_id: u64,
     pub attendee: Address,
