@@ -51,6 +51,7 @@ pub struct EventRecord {
     pub is_free_event: bool,
     pub fee_per_checkin: i128,
     pub validated_checkins: u32,
+    pub excluded_attempts: u32,
     pub total_fees_collected: i128,
     pub created_at: u64,
 }
@@ -62,7 +63,20 @@ pub struct AttendeeRecord {
     pub trust_score: u32,
     pub last_audit_hash: BytesN<32>,
     pub validated_checkins: u32,
+    pub excluded_attempts: u32,
     pub updated_at: u64,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ExclusionReceipt {
+    pub event_id: u64,
+    pub attendee: Address,
+    pub organizer: Address,
+    pub tier_at_attempt: Tier,
+    pub total_excluded_attempts: u32,
+    pub escalated_to_restricted: bool,
+    pub timestamp: u64,
 }
 
 #[contracttype]

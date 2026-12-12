@@ -182,6 +182,7 @@ MeritGate increments the minor version (`1.1`, `1.2`, `1.3`, ...) for each featu
 - **`v1.7` — Live Stellar Testnet Deployment & On-Chain Verification:** Compiled optimized Soroban WASM (`15,679 bytes`), deployed `MeritGateContract` atomically on Stellar Testnet, and executed a verified on-chain `approve_organizer` transaction emitting `OrganizerApprovedEvent`.
 - **`v1.8` — Vercel Production Frontend Deployment:** Added `frontend/vercel.json` with SPA routing and deployed the MeritGate editorial frontend to Vercel production wired to the live Stellar Testnet `Contract ID`.
 - **`v1.9` — Organizer UI Cleanup & Built-In Help Center:** Removed provisional "Manually Approved" UI badge wording in favor of a clean `Verified Organizer` indicator, and added an interactive Help & Troubleshooting modal plus direct email support (`pablosebastian.gomez@bue.edu.ar`).
+- **`v1.10` — New On-Chain Function `record_exclusion_attempt` & 3-Strike Escalation:** Added `pub fn record_exclusion_attempt` in `contracts/merit_gate` (verifying attendee ineligibility, incrementing `EventRecord.excluded_attempts` and `AttendeeRecord.excluded_attempts`, automatically escalating repeat offenders `>= 3` to `Tier::Restricted` with `trust_score <= 25`, and emitting `CheckInExcludedEvent`), covered by unit test `test_record_exclusion_attempt_and_three_strike_escalation` (9/9 tests passing) and deployed + invoked live on Stellar Testnet.
 
 ---
 
@@ -204,6 +205,18 @@ Verified on-chain output of `approve_organizer` (`early_adopter: true`):
 ```json
 {"approved":true,"early_adopter":true,"events_created":0,"free_events_granted":5,"free_events_remaining":5}
 ```
+
+### Stellar Testnet Verification — New Functions
+
+- **New Public Function:** `pub fn record_exclusion_attempt(env, organizer, event_id, attendee) -> Result<ExclusionReceipt, MeritGateError>`
+- **Contract ID (`v1.10` WASM `f0b2f0be...7a2b4be`, 17,724 bytes):** `CDEMD2LGRAGBEY35CBPS6ILPMDTLNAFC2MUPFFV5HTQ6DMDDJBAYX6A6`
+- **Deploy TX Hash:** `9193ccbb13a40f9089a1dc7e38772ed37cb47351387076c20146803b3ba8e491` ([Stellar Expert](https://stellar.expert/explorer/testnet/tx/9193ccbb13a40f9089a1dc7e38772ed37cb47351387076c20146803b3ba8e491))
+- **Live `record_exclusion_attempt` TX Hash:** `147d0c5dad6aa339c7cfeec974066137e0bf9660ebb7e7e77508466ece28e396`
+- **Stellar Expert Verification URL:** https://stellar.expert/explorer/testnet/tx/147d0c5dad6aa339c7cfeec974066137e0bf9660ebb7e7e77508466ece28e396
+- **Verified On-Chain Event & Receipt:**
+  ```json
+  {"attendee":"GCZRT2JSG7JMFBLOLT4SWEBVQBO6DBWWUOPECO62N42J2PLXUXZZPBBO","escalated_to_restricted":false,"event_id":1,"organizer":"GCZRT2JSG7JMFBLOLT4SWEBVQBO6DBWWUOPECO62N42J2PLXUXZZPBBO","tier_at_attempt":1,"timestamp":1797074227,"total_excluded_attempts":1}
+  ```
 
 ---
 

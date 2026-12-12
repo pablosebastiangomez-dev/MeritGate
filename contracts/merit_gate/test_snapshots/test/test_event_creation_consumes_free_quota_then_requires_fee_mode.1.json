@@ -271,6 +271,14 @@
                   },
                   {
                     "key": {
+                      "symbol": "excluded_attempts"
+                    },
+                    "val": {
+                      "u32": 0
+                    }
+                  },
+                  {
+                    "key": {
                       "symbol": "fee_per_checkin"
                     },
                     "val": {
@@ -359,6 +367,14 @@
                     },
                     "val": {
                       "u64": "2"
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "excluded_attempts"
+                    },
+                    "val": {
+                      "u32": 0
                     }
                   },
                   {
@@ -455,6 +471,14 @@
                   },
                   {
                     "key": {
+                      "symbol": "excluded_attempts"
+                    },
+                    "val": {
+                      "u32": 0
+                    }
+                  },
+                  {
+                    "key": {
                       "symbol": "fee_per_checkin"
                     },
                     "val": {
@@ -543,6 +567,14 @@
                     },
                     "val": {
                       "u64": "4"
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "excluded_attempts"
+                    },
+                    "val": {
+                      "u32": 0
                     }
                   },
                   {

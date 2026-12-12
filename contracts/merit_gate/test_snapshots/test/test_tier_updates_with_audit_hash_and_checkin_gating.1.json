@@ -378,6 +378,14 @@
                 "map": [
                   {
                     "key": {
+                      "symbol": "excluded_attempts"
+                    },
+                    "val": {
+                      "u32": 0
+                    }
+                  },
+                  {
+                    "key": {
                       "symbol": "last_audit_hash"
                     },
                     "val": {
@@ -446,6 +454,14 @@
                 "map": [
                   {
                     "key": {
+                      "symbol": "excluded_attempts"
+                    },
+                    "val": {
+                      "u32": 0
+                    }
+                  },
+                  {
+                    "key": {
                       "symbol": "last_audit_hash"
                     },
                     "val": {
@@ -512,6 +528,14 @@
               "durability": "persistent",
               "val": {
                 "map": [
+                  {
+                    "key": {
+                      "symbol": "excluded_attempts"
+                    },
+                    "val": {
+                      "u32": 0
+                    }
+                  },
                   {
                     "key": {
                       "symbol": "last_audit_hash"
@@ -752,6 +776,14 @@
                     },
                     "val": {
                       "u64": "101"
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "excluded_attempts"
+                    },
+                    "val": {
+                      "u32": 0
                     }
                   },
                   {

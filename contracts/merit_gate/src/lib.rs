@@ -6,12 +6,15 @@ pub mod types;
 use errors::MeritGateError;
 use soroban_sdk::{contract, contractevent, contractimpl, token, Address, BytesN, Env};
 use types::{
-    AttendeeRecord, CheckInReceipt, ContractConfig, DataKey, EventRecord, OrganizerProfile, Tier,
+    AttendeeRecord, CheckInReceipt, ContractConfig, DataKey, EventRecord, ExclusionReceipt,
+    OrganizerProfile, Tier,
 };
 
 pub const EARLY_ADOPTER_FREE_EVENTS: u32 = 5;
 pub const STANDARD_FREE_EVENTS: u32 = 3;
 pub const DEFAULT_NEW_TRUST_SCORE: u32 = 50;
+pub const EXCLUSION_ESCALATION_THRESHOLD: u32 = 3;
+pub const ESCALATED_TRUST_SCORE_CAP: u32 = 25;
 
 #[contractevent]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -57,6 +60,17 @@ pub struct CheckInValidatedEvent {
     pub attendee: Address,
     pub tier: Tier,
     pub fee_paid: i128,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct CheckInExcludedEvent {
+    #[topic]
+    pub event_id: u64,
+    pub attendee: Address,
+    pub tier_at_attempt: Tier,
+    pub total_excluded_attempts: u32,
+    pub escalated_to_restricted: bool,
 }
 
 #[contract]
@@ -200,6 +214,7 @@ impl MeritGateContract {
             is_free_event,
             fee_per_checkin,
             validated_checkins: 0,
+            excluded_attempts: 0,
             total_fees_collected: 0,
             created_at: env.ledger().timestamp(),
         };
@@ -245,13 +260,15 @@ impl MeritGateContract {
             .persistent()
             .get(&DataKey::Attendee(attendee.clone()));
 
-        let validated_checkins = existing.map(|r| r.validated_checkins).unwrap_or(0);
+        let validated_checkins = existing.as_ref().map(|r| r.validated_checkins).unwrap_or(0);
+        let excluded_attempts = existing.as_ref().map(|r| r.excluded_attempts).unwrap_or(0);
 
         let updated = AttendeeRecord {
             tier: new_tier,
             trust_score,
             last_audit_hash: audit_hash.clone(),
             validated_checkins,
+            excluded_attempts,
             updated_at: env.ledger().timestamp(),
         };
 
@@ -358,6 +375,92 @@ impl MeritGateContract {
         Ok(receipt)
     }
 
+    /// Records a verified on-chain check-in exclusion attempt for an ineligible attendee
+    /// (either `Restricted` or below the event's `min_tier`).
+    /// Rejects calls for eligible attendees (`InvalidInput`) to prevent false exclusion abuse.
+    /// Automatically escalates repeat offenders (`excluded_attempts >= 3`) to `Tier::Restricted`
+    /// with a capped trust score (`<= 25`).
+    pub fn record_exclusion_attempt(
+        env: Env,
+        organizer: Address,
+        event_id: u64,
+        attendee: Address,
+    ) -> Result<ExclusionReceipt, MeritGateError> {
+        organizer.require_auth();
+
+        let profile: OrganizerProfile = env
+            .storage()
+            .persistent()
+            .get(&DataKey::Organizer(organizer.clone()))
+            .ok_or(MeritGateError::OrganizerNotApproved)?;
+
+        if !profile.approved {
+            return Err(MeritGateError::OrganizerNotApproved);
+        }
+
+        let mut event: EventRecord = env
+            .storage()
+            .persistent()
+            .get(&DataKey::Event(event_id))
+            .ok_or(MeritGateError::EventNotFound)?;
+
+        if event.organizer != organizer {
+            return Err(MeritGateError::Unauthorized);
+        }
+
+        let mut attendee_record = Self::load_or_default_attendee(&env, &attendee);
+        let tier_at_attempt = attendee_record.tier;
+
+        // Enforce invariant: only genuinely ineligible attendees may be recorded as excluded.
+        let is_ineligible =
+            tier_at_attempt == Tier::Restricted || tier_at_attempt.rank() < event.min_tier.rank();
+        if !is_ineligible {
+            return Err(MeritGateError::InvalidInput);
+        }
+
+        event.excluded_attempts += 1;
+        attendee_record.excluded_attempts += 1;
+
+        let timestamp = env.ledger().timestamp();
+        let mut escalated_to_restricted = false;
+        if attendee_record.excluded_attempts >= EXCLUSION_ESCALATION_THRESHOLD
+            && attendee_record.tier != Tier::Restricted
+        {
+            attendee_record.tier = Tier::Restricted;
+            if attendee_record.trust_score > ESCALATED_TRUST_SCORE_CAP {
+                attendee_record.trust_score = ESCALATED_TRUST_SCORE_CAP;
+            }
+            attendee_record.updated_at = timestamp;
+            escalated_to_restricted = true;
+        }
+
+        env.storage()
+            .persistent()
+            .set(&DataKey::Event(event_id), &event);
+        env.storage()
+            .persistent()
+            .set(&DataKey::Attendee(attendee.clone()), &attendee_record);
+
+        CheckInExcludedEvent {
+            event_id,
+            attendee: attendee.clone(),
+            tier_at_attempt,
+            total_excluded_attempts: attendee_record.excluded_attempts,
+            escalated_to_restricted,
+        }
+        .publish(&env);
+
+        Ok(ExclusionReceipt {
+            event_id,
+            attendee,
+            organizer,
+            tier_at_attempt,
+            total_excluded_attempts: attendee_record.excluded_attempts,
+            escalated_to_restricted,
+            timestamp,
+        })
+    }
+
     /// Updates the micro-fee per validated check-in for newly created fee-active events.
     pub fn set_fee_per_checkin(env: Env, new_fee: i128) -> Result<(), MeritGateError> {
         let mut config = Self::read_config(&env);
@@ -435,6 +538,7 @@ impl MeritGateContract {
                 trust_score: DEFAULT_NEW_TRUST_SCORE,
                 last_audit_hash: BytesN::from_array(env, &[0u8; 32]),
                 validated_checkins: 0,
+                excluded_attempts: 0,
                 updated_at: 0,
             })
     }

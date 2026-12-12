@@ -269,6 +269,14 @@
                   },
                   {
                     "key": {
+                      "symbol": "excluded_attempts"
+                    },
+                    "val": {
+                      "u32": 0
+                    }
+                  },
+                  {
+                    "key": {
                       "symbol": "fee_per_checkin"
                     },
                     "val": {

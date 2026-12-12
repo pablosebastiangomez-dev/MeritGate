@@ -313,3 +313,58 @@ fn test_auditor_rotation_and_fee_update_isolation() {
     assert_eq!(evt_new_fee.fee_per_checkin, 350_000);
     assert_eq!(client.get_event(&4).unwrap().fee_per_checkin, 200_000);
 }
+
+#[test]
+fn test_record_exclusion_attempt_and_three_strike_escalation() {
+    let (env, _admin, auditor, _treasury, _token_id, contract_id) = setup_test(100_000);
+    let client = MeritGateContractClient::new(&env, &contract_id);
+
+    let org = Address::generate(&env);
+    let other_org = Address::generate(&env);
+    client.approve_organizer(&org, &true);
+    client.approve_organizer(&other_org, &false);
+
+    // Event requires Silver+
+    client.create_event(&org, &801, &Tier::Silver, &false);
+
+    let eligible_gold = Address::generate(&env);
+    let repeat_new_user = Address::generate(&env);
+    client.update_attendee_tier(
+        &auditor,
+        &eligible_gold,
+        &Tier::Gold,
+        &93,
+        &BytesN::from_array(&env, &[0xCC; 32]),
+    );
+
+    // Eligible attendee cannot be falsely recorded as excluded
+    let false_excl = client.try_record_exclusion_attempt(&org, &801, &eligible_gold);
+    assert_eq!(false_excl, Err(Ok(MeritGateError::InvalidInput)));
+
+    // Cross-organizer hijack blocked
+    let hijack = client.try_record_exclusion_attempt(&other_org, &801, &repeat_new_user);
+    assert_eq!(hijack, Err(Ok(MeritGateError::Unauthorized)));
+
+    // Strike 1 & 2: recorded without escalation yet
+    let s1 = client.record_exclusion_attempt(&org, &801, &repeat_new_user);
+    assert_eq!(s1.tier_at_attempt, Tier::New);
+    assert_eq!(s1.total_excluded_attempts, 1);
+    assert!(!s1.escalated_to_restricted);
+
+    let s2 = client.record_exclusion_attempt(&org, &801, &repeat_new_user);
+    assert_eq!(s2.total_excluded_attempts, 2);
+    assert!(!s2.escalated_to_restricted);
+    assert_eq!(client.get_attendee(&repeat_new_user).tier, Tier::New);
+
+    // Strike 3: auto-escalates to Restricted with trust_score capped <= 25
+    let s3 = client.record_exclusion_attempt(&org, &801, &repeat_new_user);
+    assert_eq!(s3.total_excluded_attempts, 3);
+    assert!(s3.escalated_to_restricted);
+
+    let updated_attendee = client.get_attendee(&repeat_new_user);
+    assert_eq!(updated_attendee.tier, Tier::Restricted);
+    assert!(updated_attendee.trust_score <= ESCALATED_TRUST_SCORE_CAP);
+
+    let evt = client.get_event(&801).unwrap();
+    assert_eq!(evt.excluded_attempts, 3);
+}

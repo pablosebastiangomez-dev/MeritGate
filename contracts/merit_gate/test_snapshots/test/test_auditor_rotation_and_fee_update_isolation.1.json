@@ -392,6 +392,14 @@
                 "map": [
                   {
                     "key": {
+                      "symbol": "excluded_attempts"
+                    },
+                    "val": {
+                      "u32": 0
+                    }
+                  },
+                  {
+                    "key": {
                       "symbol": "last_audit_hash"
                     },
                     "val": {
@@ -472,6 +480,14 @@
                     },
                     "val": {
                       "u64": "1"
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "excluded_attempts"
+                    },
+                    "val": {
+                      "u32": 0
                     }
                   },
                   {
@@ -568,6 +584,14 @@
                   },
                   {
                     "key": {
+                      "symbol": "excluded_attempts"
+                    },
+                    "val": {
+                      "u32": 0
+                    }
+                  },
+                  {
+                    "key": {
                       "symbol": "fee_per_checkin"
                     },
                     "val": {
@@ -656,6 +680,14 @@
                     },
                     "val": {
                       "u64": "3"
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "excluded_attempts"
+                    },
+                    "val": {
+                      "u32": 0
                     }
                   },
                   {
@@ -752,6 +784,14 @@
                   },
                   {
                     "key": {
+                      "symbol": "excluded_attempts"
+                    },
+                    "val": {
+                      "u32": 0
+                    }
+                  },
+                  {
+                    "key": {
                       "symbol": "fee_per_checkin"
                     },
                     "val": {
@@ -840,6 +880,14 @@
                     },
                     "val": {
                       "u64": "5"
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "excluded_attempts"
+                    },
+                    "val": {
+                      "u32": 0
                     }
                   },
                   {
