@@ -181,6 +181,7 @@ MeritGate increments the minor version (`1.1`, `1.2`, `1.3`, ...) for each featu
 - **`v1.6` — Audit Hardening, Typed Contract Events & Full Multi-Stack CI:** Upgraded contract events to `#[contractevent]` (zero warnings), expanded Soroban security test suite to 8 tests (revocation, cross-organizer hijack, input bounds, auditor rotation, fee isolation), and added `.github/workflows/ci.yml` covering Rust/WASM, Clippy, AI Auditor, and Frontend builds.
 - **`v1.7` — Live Stellar Testnet Deployment & On-Chain Verification:** Compiled optimized Soroban WASM (`15,679 bytes`), deployed `MeritGateContract` atomically on Stellar Testnet, and executed a verified on-chain `approve_organizer` transaction emitting `OrganizerApprovedEvent`.
 - **`v1.8` — Vercel Production Frontend Deployment:** Added `frontend/vercel.json` with SPA routing and deployed the MeritGate editorial frontend to Vercel production wired to the live Stellar Testnet `Contract ID`.
+- **`v1.9` — Organizer UI Cleanup & Built-In Help Center:** Removed provisional "Manually Approved" UI badge wording in favor of a clean `Verified Organizer` indicator, and added an interactive Help & Troubleshooting modal plus direct email support (`pablosebastian.gomez@bue.edu.ar`).
 
 ---
 

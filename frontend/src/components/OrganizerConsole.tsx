@@ -111,7 +111,7 @@ export function OrganizerConsole({
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 border border-[#A7CFC0] bg-[#E8F3EE] px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[#1C5542]">
                 <ShieldCheck className="h-3.5 w-3.5" />
-                Manually Approved Organizer
+                Verified Organizer
               </span>
               <span className="border border-hairline bg-paper px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-secondary">
                 {organizer.earlyAdopter ? 'Early Adopter · 5 Free' : 'Standard Cohort · 3 Free'}
@@ -122,7 +122,7 @@ export function OrganizerConsole({
               {organizer.name}
             </h1>
             <p className="font-mono text-xs text-ink-muted">
-              WALLET {formatShortAddress(organizer.walletAddress)} · APPROVED {organizer.approvedDate}
+              WALLET {formatShortAddress(organizer.walletAddress)}
             </p>
           </div>
 

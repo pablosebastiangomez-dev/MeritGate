@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookOpenCheck, IdCard, LayoutDashboard } from 'lucide-react';
+import { BookOpenCheck, HelpCircle, IdCard, LayoutDashboard, Mail } from 'lucide-react';
 import {
   INITIAL_ATTENDEES,
   INITIAL_LEDGER,
@@ -18,6 +18,7 @@ import { buildSimulatedTxHash, isLiveSorobanConfigured, SOROBAN_CONFIG } from '.
 import { OrganizerConsole } from './components/OrganizerConsole';
 import { AttendeePass } from './components/AttendeePass';
 import { VerificationLedger } from './components/VerificationLedger';
+import { HelpSupportModal, SUPPORT_EMAIL } from './components/HelpSupportModal';
 
 type ActiveView = 'organizer' | 'attendee' | 'ledger';
 
@@ -35,6 +36,7 @@ export function App() {
   const [ledger, setLedger] = useState<LedgerEntry[]>(INITIAL_LEDGER);
   const [minTier, setMinTier] = useState<Exclude<ReputationTier, 'Restricted'>>('New');
   const [eventNumber, setEventNumber] = useState<number>(12);
+  const [helpOpen, setHelpOpen] = useState<boolean>(false);
 
   const currentEventTitle = `Soroban Security Roundtable #${eventNumber}`;
 
@@ -223,8 +225,16 @@ export function App() {
             })}
           </nav>
 
-          {/* Network Mode Indicator */}
+          {/* Network Mode & Help Trigger */}
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setHelpOpen(true)}
+              className="inline-flex items-center gap-1.5 border border-hairline bg-surface px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-primary transition hover:border-ink-primary hover:bg-paper"
+            >
+              <HelpCircle className="h-3.5 w-3.5" />
+              Help
+            </button>
             <span className="inline-flex items-center gap-1.5 border border-hairline bg-surface px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-secondary">
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
@@ -264,6 +274,34 @@ export function App() {
 
         {activeView === 'ledger' && <VerificationLedger entries={ledger} />}
       </main>
+
+      {/* Editorial Support Footer */}
+      <footer className="mx-auto mt-8 max-w-6xl px-4 sm:px-6">
+        <div className="flex flex-col gap-2 border-t border-hairline pt-4 text-xs text-ink-secondary sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
+              MeritGate · Stellar Soroban
+            </span>
+            <button
+              type="button"
+              onClick={() => setHelpOpen(true)}
+              className="inline-flex items-center gap-1 font-mono text-[11px] text-ink-primary underline underline-offset-4 hover:text-ink-secondary"
+            >
+              <HelpCircle className="h-3 w-3" />
+              Troubleshooting &amp; Help
+            </button>
+          </div>
+          <a
+            href={`mailto:${SUPPORT_EMAIL}?subject=MeritGate%20Support`}
+            className="inline-flex items-center gap-1.5 font-mono text-[11px] text-ink-primary hover:underline underline-offset-4"
+          >
+            <Mail className="h-3.5 w-3.5 text-ink-muted" />
+            {SUPPORT_EMAIL}
+          </a>
+        </div>
+      </footer>
+
+      <HelpSupportModal open={helpOpen} onClose={() => setHelpOpen(false)} />
 
       {/* Mobile Bottom Navigation */}
       <nav
