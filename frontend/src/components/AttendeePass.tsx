@@ -1,7 +1,13 @@
 import { Calendar, CheckCircle2, FileCheck2, ShieldAlert, Sparkles } from 'lucide-react';
 import type { AttendeeProfile, UpcomingEvent } from '../types/meritgate';
 import { TIER_RANK } from '../types/meritgate';
-import { formatShortAddress, formatShortHash } from '../lib/sorobanClient';
+import {
+  formatShortAddress,
+  formatShortHash,
+  type DataSourceMode,
+  type OnChainAttendeeRecord,
+  type OnChainEventRecord,
+} from '../lib/sorobanClient';
 import { TierBadge } from './TierBadge';
 
 interface AttendeePassProps {
@@ -9,6 +15,10 @@ interface AttendeePassProps {
   selectedAttendeeId: string;
   onSelectAttendee: (id: string) => void;
   upcomingEvents: UpcomingEvent[];
+  dataSource: DataSourceMode;
+  liveAttendee: OnChainAttendeeRecord | null;
+  liveEvent: OnChainEventRecord | null;
+  liveEligible: boolean | null;
 }
 
 export function AttendeePass({
@@ -16,6 +26,10 @@ export function AttendeePass({
   selectedAttendeeId,
   onSelectAttendee,
   upcomingEvents,
+  dataSource,
+  liveAttendee,
+  liveEvent,
+  liveEligible,
 }: AttendeePassProps) {
   const attendee = attendees.find((a) => a.id === selectedAttendeeId) ?? attendees[0];
 
@@ -49,6 +63,41 @@ export function AttendeePass({
           })}
         </div>
       </div>
+
+      {/* Live On-Chain Queried Attendee Banner (when Testnet RPC responds) */}
+      {dataSource === 'live_rpc' && liveAttendee && (
+        <section className="ledger-card bg-paper px-5 py-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#1C5542]">
+                  Live Testnet On-Chain State
+                </span>
+                <TierBadge tier={liveAttendee.tier} />
+                <span className="font-mono text-xs text-ink-primary">
+                  TRUST {liveAttendee.trustScore}/100
+                </span>
+              </div>
+              <p className="font-mono text-xs text-ink-muted">
+                {formatShortAddress(liveAttendee.address)} · {liveAttendee.validatedCheckins}{' '}
+                check-ins · {liveAttendee.excludedAttempts} excluded attempts · HASH{' '}
+                {formatShortHash(liveAttendee.lastAuditHash)}
+              </p>
+            </div>
+            {liveEvent && (
+              <span
+                className={`inline-flex items-center gap-1.5 self-start sm:self-center border px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.06em] ${
+                  liveEligible
+                    ? 'border-[#A7CFC0] bg-[#E8F3EE] text-[#1C5542]'
+                    : 'border-[#DFB0B0] bg-[#FBEAEA] text-[#8A2222]'
+                }`}
+              >
+                Event #{liveEvent.eventId}: {liveEligible ? 'Eligible' : liveEvent.closed ? 'Closed' : 'Restricted'}
+              </span>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Primary Pass Card + AI Trust Summary */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">

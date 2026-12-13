@@ -14,3 +14,4 @@ This file mirrors the root `AGENTS.md` for **MeritGate** (`https://github.com/pa
 - Enforce Supabase Row-Level Security (RLS) on all tables.
 - Isolate untrusted review text from LLM system instructions.
 - Maintain clean TypeScript types, modular React components, and passing Soroban unit tests.
+- Always run `git commit`, `git push -u origin main`, and deploy frontend updates to Vercel production (`vercel --cwd frontend --prod --yes`) after completing and verifying changes.

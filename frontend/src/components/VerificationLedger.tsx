@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import { ArrowUpRight, Coins, ShieldAlert, UserCheck } from 'lucide-react';
 import type { LedgerCategory, LedgerEntry } from '../types/meritgate';
-import { formatShortAddress, formatShortHash } from '../lib/sorobanClient';
+import {
+  formatShortAddress,
+  formatShortHash,
+  type DataSourceMode,
+  type OnChainEventRecord,
+} from '../lib/sorobanClient';
 
 type LedgerFilter = 'all' | LedgerCategory;
 
@@ -14,9 +19,15 @@ const FILTER_TABS: Array<{ id: LedgerFilter; label: string }> = [
 
 interface VerificationLedgerProps {
   entries: LedgerEntry[];
+  dataSource: DataSourceMode;
+  liveEvent: OnChainEventRecord | null;
 }
 
-export function VerificationLedger({ entries }: VerificationLedgerProps) {
+export function VerificationLedger({
+  entries,
+  dataSource,
+  liveEvent,
+}: VerificationLedgerProps) {
   const [filter, setFilter] = useState<LedgerFilter>('all');
 
   const validatedCount = entries.filter((e) => e.status === 'Validated').length;
@@ -43,9 +54,17 @@ export function VerificationLedger({ entries }: VerificationLedgerProps) {
     <div className="space-y-6">
       <div>
         <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-muted">
-          Immutable Audit Trail · Stellar Soroban
+          Immutable Audit Trail · Stellar Soroban ·{' '}
+          {dataSource === 'live_rpc' ? 'Live Testnet RPC' : 'Preview Mode'}
         </span>
         <h1 className="font-editorial text-2xl sm:text-3xl font-medium">Verification Ledger</h1>
+        {dataSource === 'live_rpc' && liveEvent && (
+          <p className="mt-1 font-mono text-xs text-ink-secondary">
+            ON-CHAIN EVENT #{liveEvent.eventId} ({liveEvent.closed ? 'CLOSED' : 'OPEN'}) ·{' '}
+            {liveEvent.validatedCheckins} VALIDATED · {liveEvent.excludedAttempts} EXCLUDED ·{' '}
+            {liveEvent.totalFeesCollectedXlm.toFixed(2)} XLM COLLECTED
+          </p>
+        )}
       </div>
 
       {/* KPI Metric Strip */}

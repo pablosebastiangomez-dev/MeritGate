@@ -194,6 +194,7 @@ MeritGate increments the minor version (`1.1`, `1.2`, `1.3`, ...) for each featu
 - **`v1.10` — New On-Chain Function `record_exclusion_attempt` & 3-Strike Escalation:** Added `pub fn record_exclusion_attempt` in `contracts/merit_gate` (verifying attendee ineligibility, incrementing `EventRecord.excluded_attempts` and `AttendeeRecord.excluded_attempts`, automatically escalating repeat offenders `>= 3` to `Tier::Restricted` with `trust_score <= 25`, and emitting `CheckInExcludedEvent`), covered by unit test `test_record_exclusion_attempt_and_three_strike_escalation` (9/9 tests passing) and deployed + invoked live on Stellar Testnet.
 - **`v1.11` — New On-Chain Function `rehabilitate_attendee` (Multi-Actor Testnet Flow):** Added `pub fn rehabilitate_attendee` in `contracts/merit_gate` (auditor/admin-only rehabilitation of `Tier::Restricted` attendees back to `Tier::New` with `trust_score = 50`, strike counter reset, non-zero `audit_hash` enforcement, `AttendeeNotRestricted` error guard, and `AttendeeRehabilitatedEvent`), covered by unit test `test_rehabilitate_attendee_resets_strikes_and_restores_eligibility` (10/10 tests passing) and verified live on Stellar Testnet with separate `meritgate-admin`, `meritgate-organizer`, and `meritgate-attendee` accounts.
 - **`v1.12` — New On-Chain Function `close_event` & Event Lifecycle Freeze (Live on Stellar Testnet):** Added `pub fn close_event` in `contracts/merit_gate` (organizer-authenticated closure anchoring a non-zero `closing_hash`, marking `EventRecord.closed = true`, blocking subsequent `validate_checkin` and `record_exclusion_attempt` calls with `EventAlreadyClosed`, emitting `EventClosedEvent`, and returning `EventClosureReceipt`), covered by unit test `test_close_event_blocks_checkin_and_emits_receipt` (11/11 tests passing, 0 warnings) and verified live on Stellar Testnet with separate `meritgate-admin` and `meritgate-organizer` accounts.
+- **`v1.13` — Live Soroban Testnet RPC Read Integration (Vercel-Ready):** Added `@stellar/stellar-sdk` read-only simulation client (`frontend/src/lib/sorobanClient.ts`), `useSorobanState` hook, and `TestnetStatusBar` across all three views (`Organizer Console`, `Attendee Pass`, `Verification Ledger`) with explicit `Live Testnet RPC` vs `Preview / Fallback` badging, copy/explorer contract links, manual refresh, and custom `G...` / Event ID inspection.
 
 ---
 
@@ -275,6 +276,20 @@ cd frontend
 cp .env.example .env
 npm ci && npm run lint && npm run build
 ```
+
+### Vercel Environment Variables (`frontend/`)
+
+Configure the following public variables in **Vercel → Project Settings → Environment Variables** (never expose private keys or LLM secrets with `VITE_`):
+
+| Variable | Recommended Testnet Value |
+| :--- | :--- |
+| `VITE_SOROBAN_RPC_URL` | `https://soroban-testnet.stellar.org` |
+| `VITE_STELLAR_NETWORK_PASSPHRASE` | `Test SDF Network ; September 2015` |
+| `VITE_SOROBAN_CONTRACT_ID` | `CCU4CROZUQEJS4CUGMCOOH5EFH5W6URSGYYJ7UBFVHB6HIG5RSLXRCWO` *(v1.12)* or `CAYNXF2G42XABEF6NUQNICUGL6X3ORTSJWEKAK5OOCNEEY72TMQ2BH3Y` *(v1.11)* |
+| `VITE_DEFAULT_ADMIN_ADDRESS` | `GCZRT2JSG7JMFBLOLT4SWEBVQBO6DBWWUOPECO62N42J2PLXUXZZPBBO` |
+| `VITE_DEFAULT_ORGANIZER_ADDRESS` | `GC3NERVWXH7RJ63JDX62ASTBR3UYCNMRYIKSEI7Y36MDRBSXTY73CLRW` |
+| `VITE_DEFAULT_ATTENDEE_ADDRESS` | `GAGNRMKT4ICBV34P3ELIPFON6775EVLJ2KEWXNWAUD4SLFWY6G677HCR` |
+| `VITE_DEFAULT_EVENT_ID` | `1` |
 
 ### Stellar Testnet Deployment Checklist
 ```bash

@@ -7,3 +7,4 @@ Follow `AGENTS.md` at the repository root. All architecture, Soroban smart contr
 - Curated organizers with manual approval and `5` (early adopter) -> `3` (standard) free events.
 - `0` fee per validated check-in during free events; configurable Stellar Soroban micro-fee per validated check-in once free quota is exhausted.
 - Deterministic + AI-evaluated post-event reviews with explainable trust summaries and SHA-256 `audit_hash` tier commits.
+- **Release Workflow:** After verifying builds/tests, ALWAYS run `git commit`, `git push -u origin main`, and deploy `frontend/` to Vercel production (`vercel --cwd frontend --prod --yes`).

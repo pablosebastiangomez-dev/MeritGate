@@ -39,6 +39,7 @@ Repository: `https://github.com/pablosebastiangomez-dev/MeritGate`
 - **Input Validation & Prompt Safety (OWASP A03):** Validate all inputs with strict schemas, sanitize review text, and isolate untrusted review content from system instructions in AI evaluation prompts.
 - **Supabase RLS (OWASP A01):** Enforce Row-Level Security on all Supabase tables.
 - **Verification:** Ensure TypeScript typechecks (`tsc`), frontend builds (`npm run build`), and Soroban contract tests (`cargo test`) pass cleanly.
+- **Release Workflow (Mandatory):** After completing and verifying changes, ALWAYS run `git add`, `git commit`, `git push -u origin main`, and deploy the updated frontend to Vercel production (`vercel --cwd frontend --prod --yes`) without waiting to be asked.
 
 ## 5. Available Project Skills
 Use the skills in `.agents/skills/`, `.cursor/skills/`, and `.gemini/skills/`:

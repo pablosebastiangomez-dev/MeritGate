@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BookOpenCheck, HelpCircle, IdCard, LayoutDashboard, Mail } from 'lucide-react';
 import {
   INITIAL_ATTENDEES,
@@ -14,11 +14,13 @@ import type {
   ReputationTier,
 } from './types/meritgate';
 import { TIER_RANK } from './types/meritgate';
-import { buildSimulatedTxHash, isLiveSorobanConfigured, SOROBAN_CONFIG } from './lib/sorobanClient';
+import { buildSimulatedTxHash, SOROBAN_CONFIG } from './lib/sorobanClient';
+import { useSorobanState } from './hooks/useSorobanState';
 import { OrganizerConsole } from './components/OrganizerConsole';
 import { AttendeePass } from './components/AttendeePass';
 import { VerificationLedger } from './components/VerificationLedger';
 import { HelpSupportModal, SUPPORT_EMAIL } from './components/HelpSupportModal';
+import { TestnetStatusBar } from './components/TestnetStatusBar';
 
 type ActiveView = 'organizer' | 'attendee' | 'ledger';
 
@@ -37,6 +39,28 @@ export function App() {
   const [minTier, setMinTier] = useState<Exclude<ReputationTier, 'Restricted'>>('New');
   const [eventNumber, setEventNumber] = useState<number>(12);
   const [helpOpen, setHelpOpen] = useState<boolean>(false);
+  const { query, snapshot, loading, refresh, updateQuery } = useSorobanState();
+
+  useEffect(() => {
+    if (snapshot.dataSource !== 'live_rpc') return;
+    if (snapshot.organizer) {
+      const liveOrg = snapshot.organizer;
+      setOrganizer((prev) => ({
+        ...prev,
+        walletAddress: liveOrg.address,
+        approved: liveOrg.approved,
+        earlyAdopter: liveOrg.earlyAdopter,
+        freeEventsGranted: liveOrg.freeEventsGranted,
+        freeEventsRemaining: liveOrg.freeEventsRemaining,
+        eventsCreated: liveOrg.eventsCreated,
+        feePerCheckinXlm: snapshot.config?.feePerCheckinXlm ?? prev.feePerCheckinXlm,
+      }));
+    }
+    if (snapshot.event && snapshot.event.minTier !== 'Restricted') {
+      setMinTier(snapshot.event.minTier);
+      setEventNumber(snapshot.event.eventId);
+    }
+  }, [snapshot]);
 
   const currentEventTitle = `Soroban Security Roundtable #${eventNumber}`;
 
@@ -238,10 +262,10 @@ export function App() {
             <span className="inline-flex items-center gap-1.5 border border-hairline bg-surface px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-secondary">
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
-                  isLiveSorobanConfigured() ? 'bg-[#2A7A5E]' : 'bg-[#B37D1B]'
+                  snapshot.dataSource === 'live_rpc' ? 'bg-[#2A7A5E]' : 'bg-[#B37D1B]'
                 }`}
               />
-              {isLiveSorobanConfigured() ? 'Testnet Live' : 'Ledger Preview'}
+              {snapshot.dataSource === 'live_rpc' ? 'Live Testnet RPC' : 'Preview / Fallback'}
             </span>
           </div>
         </div>
@@ -249,12 +273,22 @@ export function App() {
 
       {/* Main Content */}
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+        <TestnetStatusBar
+          snapshot={snapshot}
+          query={query}
+          loading={loading}
+          onRefresh={refresh}
+          onUpdateQuery={updateQuery}
+        />
+
         {activeView === 'organizer' && (
           <OrganizerConsole
             organizer={organizer}
             attendees={attendees}
             minTier={minTier}
             currentEventTitle={currentEventTitle}
+            dataSource={snapshot.dataSource}
+            liveEvent={snapshot.event}
             onChangeMinTier={setMinTier}
             onToggleOrganizerCohort={handleToggleOrganizerCohort}
             onCreateEvent={handleCreateEvent}
@@ -269,10 +303,20 @@ export function App() {
             selectedAttendeeId={selectedAttendeeId}
             onSelectAttendee={setSelectedAttendeeId}
             upcomingEvents={UPCOMING_EVENTS}
+            dataSource={snapshot.dataSource}
+            liveAttendee={snapshot.attendee}
+            liveEvent={snapshot.event}
+            liveEligible={snapshot.eligibleForEvent}
           />
         )}
 
-        {activeView === 'ledger' && <VerificationLedger entries={ledger} />}
+        {activeView === 'ledger' && (
+          <VerificationLedger
+            entries={ledger}
+            dataSource={snapshot.dataSource}
+            liveEvent={snapshot.event}
+          />
+        )}
       </main>
 
       {/* Editorial Support Footer */}

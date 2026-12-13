@@ -16,7 +16,12 @@ import type {
   ReputationTier,
 } from '../types/meritgate';
 import { TIER_RANK } from '../types/meritgate';
-import { formatShortAddress, formatShortHash } from '../lib/sorobanClient';
+import {
+  formatShortAddress,
+  formatShortHash,
+  type DataSourceMode,
+  type OnChainEventRecord,
+} from '../lib/sorobanClient';
 import { evaluatePostEventReview } from '../lib/reviewAuditor';
 import { TierBadge } from './TierBadge';
 
@@ -25,6 +30,8 @@ interface OrganizerConsoleProps {
   attendees: AttendeeProfile[];
   minTier: Exclude<ReputationTier, 'Restricted'>;
   currentEventTitle: string;
+  dataSource: DataSourceMode;
+  liveEvent: OnChainEventRecord | null;
   onChangeMinTier: (tier: Exclude<ReputationTier, 'Restricted'>) => void;
   onToggleOrganizerCohort: () => void;
   onCreateEvent: () => void;
@@ -46,6 +53,8 @@ export function OrganizerConsole({
   attendees,
   minTier,
   currentEventTitle,
+  dataSource,
+  liveEvent,
   onChangeMinTier,
   onToggleOrganizerCohort,
   onCreateEvent,
@@ -122,7 +131,11 @@ export function OrganizerConsole({
               {organizer.name}
             </h1>
             <p className="font-mono text-xs text-ink-muted">
-              WALLET {formatShortAddress(organizer.walletAddress)}
+              WALLET {formatShortAddress(organizer.walletAddress)} ·{' '}
+              {dataSource === 'live_rpc' ? 'SYNCED FROM STELLAR TESTNET' : 'PREVIEW STATE'}
+              {liveEvent
+                ? ` · ON-CHAIN EVENT #${liveEvent.eventId} (${liveEvent.closed ? 'CLOSED' : 'OPEN'})`
+                : ''}
             </p>
           </div>
 
