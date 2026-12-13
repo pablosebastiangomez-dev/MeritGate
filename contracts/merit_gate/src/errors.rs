@@ -26,4 +26,8 @@ pub enum MeritGateError {
     AttendeeNotRestricted = 10,
     /// Event has already been closed and no longer accepts check-ins or exclusions.
     EventAlreadyClosed = 11,
+    /// Event is covered by free quota or has no active validation fee to settle.
+    NoPendingFees = 12,
+    /// Fee settlement batch ID has already been settled for this event.
+    AlreadySettled = 13,
 }

@@ -836,6 +836,14 @@
                   },
                   {
                     "key": {
+                      "symbol": "settled_validation_units"
+                    },
+                    "val": {
+                      "u32": 0
+                    }
+                  },
+                  {
+                    "key": {
                       "symbol": "total_fees_collected"
                     },
                     "val": {

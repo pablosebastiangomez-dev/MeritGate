@@ -14,7 +14,7 @@ import type { ReputationTier } from '../types/meritgate';
 const DEFAULT_TESTNET_RPC = 'https://soroban-testnet.stellar.org';
 const DEFAULT_TESTNET_PASSPHRASE = 'Test SDF Network ; September 2015';
 const DEFAULT_TESTNET_CONTRACT_ID =
-  'CCU4CROZUQEJS4CUGMCOOH5EFH5W6URSGYYJ7UBFVHB6HIG5RSLXRCWO';
+  'CAPHTYZJT2J2YYDX6FJ2S5XQRH2LSBHCYLX5HVHMYKCEFO66RQXYC2Y2';
 const DEFAULT_ADMIN_ADDRESS =
   'GCZRT2JSG7JMFBLOLT4SWEBVQBO6DBWWUOPECO62N42J2PLXUXZZPBBO';
 const DEFAULT_ORGANIZER_ADDRESS =
@@ -46,7 +46,7 @@ export const SOROBAN_CONFIG = {
     import.meta.env.VITE_DEFAULT_ORGANIZER_ADDRESS || DEFAULT_ORGANIZER_ADDRESS,
   defaultAttendeeAddress:
     import.meta.env.VITE_DEFAULT_ATTENDEE_ADDRESS || DEFAULT_ATTENDEE_ADDRESS,
-  defaultEventId: Number(import.meta.env.VITE_DEFAULT_EVENT_ID || 1),
+  defaultEventId: Number(import.meta.env.VITE_DEFAULT_EVENT_ID || 4),
 } as const;
 
 export interface OnChainContractConfig {

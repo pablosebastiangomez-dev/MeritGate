@@ -540,6 +540,14 @@
                   },
                   {
                     "key": {
+                      "symbol": "settled_validation_units"
+                    },
+                    "val": {
+                      "u32": 0
+                    }
+                  },
+                  {
+                    "key": {
                       "symbol": "total_fees_collected"
                     },
                     "val": {
@@ -652,6 +660,14 @@
                     },
                     "val": {
                       "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATYON"
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "settled_validation_units"
+                    },
+                    "val": {
+                      "u32": 0
                     }
                   },
                   {
@@ -772,6 +788,14 @@
                   },
                   {
                     "key": {
+                      "symbol": "settled_validation_units"
+                    },
+                    "val": {
+                      "u32": 0
+                    }
+                  },
+                  {
+                    "key": {
                       "symbol": "total_fees_collected"
                     },
                     "val": {
@@ -888,6 +912,14 @@
                   },
                   {
                     "key": {
+                      "symbol": "settled_validation_units"
+                    },
+                    "val": {
+                      "u32": 0
+                    }
+                  },
+                  {
+                    "key": {
                       "symbol": "total_fees_collected"
                     },
                     "val": {
@@ -1000,6 +1032,14 @@
                     },
                     "val": {
                       "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATYON"
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "settled_validation_units"
+                    },
+                    "val": {
+                      "u32": 0
                     }
                   },
                   {

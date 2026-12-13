@@ -7,7 +7,7 @@ use errors::MeritGateError;
 use soroban_sdk::{contract, contractevent, contractimpl, token, Address, BytesN, Env};
 use types::{
     AttendeeRecord, CheckInReceipt, ContractConfig, DataKey, EventClosureReceipt, EventRecord,
-    ExclusionReceipt, OrganizerProfile, RehabilitationReceipt, Tier,
+    ExclusionReceipt, FeeSettlementReceipt, OrganizerProfile, RehabilitationReceipt, Tier,
 };
 
 pub const EARLY_ADOPTER_FREE_EVENTS: u32 = 5;
@@ -94,6 +94,18 @@ pub struct EventClosedEvent {
     pub excluded_attempts: u32,
     pub fees_collected: i128,
     pub closing_hash: BytesN<32>,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ValidationFeeSettledEvent {
+    #[topic]
+    pub event_id: u64,
+    pub settlement_id: u64,
+    pub organizer: Address,
+    pub treasury: Address,
+    pub validated_units: u32,
+    pub amount_paid: i128,
 }
 
 #[contract]
@@ -238,6 +250,7 @@ impl MeritGateContract {
             fee_per_checkin,
             validated_checkins: 0,
             excluded_attempts: 0,
+            settled_validation_units: 0,
             total_fees_collected: 0,
             created_at: env.ledger().timestamp(),
             closed: false,
@@ -609,6 +622,96 @@ impl MeritGateContract {
             closing_hash,
             closed_at,
         })
+    }
+
+    /// Settles pay-per-validated-attendee fees for a fee-active (post-free-quota) event
+    /// toward the protocol treasury via the configured Stellar Asset Contract (`fee_token`).
+    /// Prevents duplicate settlement per `(event_id, settlement_id)`, rejects free-quota events
+    /// (`NoPendingFees`), closed events (`EventAlreadyClosed`), and zero units (`InvalidInput`).
+    pub fn settle_validation_fee(
+        env: Env,
+        organizer: Address,
+        event_id: u64,
+        settlement_id: u64,
+        validated_units: u32,
+    ) -> Result<FeeSettlementReceipt, MeritGateError> {
+        organizer.require_auth();
+
+        if validated_units == 0 {
+            return Err(MeritGateError::InvalidInput);
+        }
+
+        let profile: OrganizerProfile = env
+            .storage()
+            .persistent()
+            .get(&DataKey::Organizer(organizer.clone()))
+            .ok_or(MeritGateError::OrganizerNotApproved)?;
+
+        if !profile.approved {
+            return Err(MeritGateError::OrganizerNotApproved);
+        }
+
+        let mut event: EventRecord = env
+            .storage()
+            .persistent()
+            .get(&DataKey::Event(event_id))
+            .ok_or(MeritGateError::EventNotFound)?;
+
+        if event.organizer != organizer {
+            return Err(MeritGateError::Unauthorized);
+        }
+
+        if event.closed {
+            return Err(MeritGateError::EventAlreadyClosed);
+        }
+
+        if event.is_free_event || event.fee_per_checkin <= 0 {
+            return Err(MeritGateError::NoPendingFees);
+        }
+
+        let settlement_key = DataKey::FeeSettlement(event_id, settlement_id);
+        if env.storage().persistent().has(&settlement_key) {
+            return Err(MeritGateError::AlreadySettled);
+        }
+
+        let amount_paid = (validated_units as i128)
+            .checked_mul(event.fee_per_checkin)
+            .ok_or(MeritGateError::InvalidInput)?;
+
+        let config = Self::read_config(&env);
+        let token_client = token::Client::new(&env, &config.fee_token);
+        token_client.transfer(&organizer, &config.treasury, &amount_paid);
+
+        let timestamp = env.ledger().timestamp();
+        event.settled_validation_units += validated_units;
+        event.total_fees_collected += amount_paid;
+
+        let receipt = FeeSettlementReceipt {
+            event_id,
+            settlement_id,
+            organizer: organizer.clone(),
+            treasury: config.treasury.clone(),
+            validated_units,
+            amount_paid,
+            timestamp,
+        };
+
+        env.storage()
+            .persistent()
+            .set(&DataKey::Event(event_id), &event);
+        env.storage().persistent().set(&settlement_key, &receipt);
+
+        ValidationFeeSettledEvent {
+            event_id,
+            settlement_id,
+            organizer,
+            treasury: config.treasury,
+            validated_units,
+            amount_paid,
+        }
+        .publish(&env);
+
+        Ok(receipt)
     }
 
     /// Updates the micro-fee per validated check-in for newly created fee-active events.

@@ -52,6 +52,7 @@ pub struct EventRecord {
     pub fee_per_checkin: i128,
     pub validated_checkins: u32,
     pub excluded_attempts: u32,
+    pub settled_validation_units: u32,
     pub total_fees_collected: i128,
     pub created_at: u64,
     pub closed: bool,
@@ -117,6 +118,18 @@ pub struct CheckInReceipt {
 }
 
 #[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct FeeSettlementReceipt {
+    pub event_id: u64,
+    pub settlement_id: u64,
+    pub organizer: Address,
+    pub treasury: Address,
+    pub validated_units: u32,
+    pub amount_paid: i128,
+    pub timestamp: u64,
+}
+
+#[contracttype]
 #[derive(Clone)]
 pub enum DataKey {
     Config,
@@ -124,4 +137,5 @@ pub enum DataKey {
     Event(u64),
     Attendee(Address),
     CheckIn(u64, Address),
+    FeeSettlement(u64, u64),
 }

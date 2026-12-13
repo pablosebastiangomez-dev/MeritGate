@@ -492,3 +492,62 @@ fn test_close_event_blocks_checkin_and_emits_receipt() {
     let late_excl = client.try_record_exclusion_attempt(&org, &1001, &new_attendee);
     assert_eq!(late_excl, Err(Ok(MeritGateError::EventAlreadyClosed)));
 }
+
+#[test]
+fn test_settle_validation_fee_post_quota_and_guards() {
+    let fee: i128 = 500_000;
+    let (env, _admin, _auditor, treasury, token_id, contract_id) = setup_test(fee);
+    let client = MeritGateContractClient::new(&env, &contract_id);
+
+    let org = Address::generate(&env);
+    let other_org = Address::generate(&env);
+    client.approve_organizer(&org, &false); // 3 free events
+    client.approve_organizer(&other_org, &false);
+
+    let sac_admin = StellarAssetClient::new(&env, &token_id);
+    sac_admin.mint(&org, &5_000_000);
+    let token_client = TokenClient::new(&env, &token_id);
+
+    // Exhaust 3 free events
+    client.create_event(&org, &1, &Tier::New, &false);
+    client.create_event(&org, &2, &Tier::New, &false);
+    client.create_event(&org, &3, &Tier::New, &false);
+
+    // Free event #1 has no active fee to settle
+    let free_err = client.try_settle_validation_fee(&org, &1, &10, &2);
+    assert_eq!(free_err, Err(Ok(MeritGateError::NoPendingFees)));
+
+    // Create fee-active event #4 after free quota exhaustion
+    client.create_event(&org, &4, &Tier::New, &true);
+
+    // Zero units rejected
+    let zero_err = client.try_settle_validation_fee(&org, &4, &1, &0);
+    assert_eq!(zero_err, Err(Ok(MeritGateError::InvalidInput)));
+
+    // Unauthorized organizer rejected
+    let unauth = client.try_settle_validation_fee(&other_org, &4, &1, &2);
+    assert_eq!(unauth, Err(Ok(MeritGateError::Unauthorized)));
+
+    // Settle 3 validation units (3 * 500_000 = 1_500_000 stroops)
+    let receipt = client.settle_validation_fee(&org, &4, &1, &3);
+    assert_eq!(receipt.event_id, 4);
+    assert_eq!(receipt.settlement_id, 1);
+    assert_eq!(receipt.validated_units, 3);
+    assert_eq!(receipt.amount_paid, 1_500_000);
+    assert_eq!(receipt.treasury, treasury);
+    assert_eq!(token_client.balance(&treasury), 1_500_000);
+    assert_eq!(token_client.balance(&org), 3_500_000);
+
+    let evt_state = client.get_event(&4).unwrap();
+    assert_eq!(evt_state.settled_validation_units, 3);
+    assert_eq!(evt_state.total_fees_collected, 1_500_000);
+
+    // Duplicate settlement_id rejected
+    let dup = client.try_settle_validation_fee(&org, &4, &1, &1);
+    assert_eq!(dup, Err(Ok(MeritGateError::AlreadySettled)));
+
+    // Closing event blocks any further fee settlement
+    client.close_event(&org, &4, &BytesN::from_array(&env, &[0xDD; 32]));
+    let closed_err = client.try_settle_validation_fee(&org, &4, &2, &1);
+    assert_eq!(closed_err, Err(Ok(MeritGateError::EventAlreadyClosed)));
+}

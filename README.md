@@ -157,7 +157,7 @@ All state mutations emit typed Soroban contract events (zero deprecated `events(
 Every push and pull request to `main` executes **three independent CI jobs** on `ubuntu-latest`:
 
 1. **`soroban-contract`**:
-   - `cargo test --manifest-path contracts/merit_gate/Cargo.toml --lib --locked` — executes all **11 Soroban unit & security tests**:
+   - `cargo test --manifest-path contracts/merit_gate/Cargo.toml --lib --locked` — executes all **12 Soroban unit & security tests**:
      - `test_manual_organizer_approval_early_adopter_vs_standard_quota`
      - `test_event_creation_consumes_free_quota_then_requires_fee_mode`
      - `test_tier_updates_with_audit_hash_and_checkin_gating`
@@ -169,6 +169,7 @@ Every push and pull request to `main` executes **three independent CI jobs** on 
      - `test_record_exclusion_attempt_and_three_strike_escalation`
      - `test_rehabilitate_attendee_resets_strikes_and_restores_eligibility`
      - `test_close_event_blocks_checkin_and_emits_receipt`
+     - `test_settle_validation_fee_post_quota_and_guards`
    - `cargo clippy --manifest-path contracts/merit_gate/Cargo.toml --lib --tests -- -D warnings` — enforces zero compiler/lint warnings.
    - `cargo build --manifest-path contracts/merit_gate/Cargo.toml --target wasm32v1-none --release` — verifies production Soroban WASM compilation.
 2. **`ai-review-auditor`**:
@@ -195,6 +196,7 @@ MeritGate increments the minor version (`1.1`, `1.2`, `1.3`, ...) for each featu
 - **`v1.11` — New On-Chain Function `rehabilitate_attendee` (Multi-Actor Testnet Flow):** Added `pub fn rehabilitate_attendee` in `contracts/merit_gate` (auditor/admin-only rehabilitation of `Tier::Restricted` attendees back to `Tier::New` with `trust_score = 50`, strike counter reset, non-zero `audit_hash` enforcement, `AttendeeNotRestricted` error guard, and `AttendeeRehabilitatedEvent`), covered by unit test `test_rehabilitate_attendee_resets_strikes_and_restores_eligibility` (10/10 tests passing) and verified live on Stellar Testnet with separate `meritgate-admin`, `meritgate-organizer`, and `meritgate-attendee` accounts.
 - **`v1.12` — New On-Chain Function `close_event` & Event Lifecycle Freeze (Live on Stellar Testnet):** Added `pub fn close_event` in `contracts/merit_gate` (organizer-authenticated closure anchoring a non-zero `closing_hash`, marking `EventRecord.closed = true`, blocking subsequent `validate_checkin` and `record_exclusion_attempt` calls with `EventAlreadyClosed`, emitting `EventClosedEvent`, and returning `EventClosureReceipt`), covered by unit test `test_close_event_blocks_checkin_and_emits_receipt` (11/11 tests passing, 0 warnings) and verified live on Stellar Testnet with separate `meritgate-admin` and `meritgate-organizer` accounts.
 - **`v1.13` — Live Soroban Testnet RPC Read Integration (Vercel-Ready):** Added `@stellar/stellar-sdk` read-only simulation client (`frontend/src/lib/sorobanClient.ts`), `useSorobanState` hook, and `TestnetStatusBar` across all three views (`Organizer Console`, `Attendee Pass`, `Verification Ledger`) with explicit `Live Testnet RPC` vs `Preview / Fallback` badging, copy/explorer contract links, manual refresh, and custom `G...` / Event ID inspection.
+- **`v1.14` — New On-Chain Function `settle_validation_fee` (Live SAC XLM Transfer on Testnet):** Added `pub fn settle_validation_fee(env, organizer, event_id, settlement_id, validated_units)` in `contracts/merit_gate` (post-free-quota SAC token transfer to treasury, `NoPendingFees` / `AlreadySettled` / `EventAlreadyClosed` guards, `FeeSettlementReceipt`, and `ValidationFeeSettledEvent`), covered by `test_settle_validation_fee_post_quota_and_guards` (12/12 tests passing, 0 Clippy warnings) and verified live on Stellar Testnet with real XLM transfer.
 
 ---
 
@@ -256,6 +258,17 @@ Verified on-chain output of `approve_organizer` (`early_adopter: true`):
   {"closed_at":1797076432,"closing_hash":"fefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefe","event_id":1,"excluded_attempts":0,"fees_collected":"0","organizer":"GC3NERVWXH7RJ63JDX62ASTBR3UYCNMRYIKSEI7Y36MDRBSXTY73CLRW","validated_checkins":0}
   ```
 
+#### 4. `settle_validation_fee` (`v1.14` — Multi-Actor Testnet SAC Transfer Verification)
+- **New Public Function:** `pub fn settle_validation_fee(env, organizer, event_id, settlement_id, validated_units) -> Result<FeeSettlementReceipt, MeritGateError>`
+- **Contract ID (`v1.14` WASM `11f12d26...4bf19c2a`, 24,523 bytes):** `CAPHTYZJT2J2YYDX6FJ2S5XQRH2LSBHCYLX5HVHMYKCEFO66RQXYC2Y2`
+- **Deploy TX Hash:** `63120251eb501a5677e7f421062282690ec7b4519365eb01a26c8af5fb914878` ([Stellar Expert](https://stellar.expert/explorer/testnet/tx/63120251eb501a5677e7f421062282690ec7b4519365eb01a26c8af5fb914878))
+- **Live `settle_validation_fee` TX Hash:** `b8caa175934c404612ec0bc0eddee57a51c7f8e83243ac6b9088ba69f8064a4f`
+- **Stellar Expert Verification URL:** https://stellar.expert/explorer/testnet/tx/b8caa175934c404612ec0bc0eddee57a51c7f8e83243ac6b9088ba69f8064a4f
+- **Verified On-Chain SAC Transfer & Receipt (`1,000,000 stroops` = `0.10 XLM`):**
+  ```json
+  {"amount_paid":"1000000","event_id":4,"organizer":"GC3NERVWXH7RJ63JDX62ASTBR3UYCNMRYIKSEI7Y36MDRBSXTY73CLRW","settlement_id":1,"timestamp":1797167152,"treasury":"GCZRT2JSG7JMFBLOLT4SWEBVQBO6DBWWUOPECO62N42J2PLXUXZZPBBO","validated_units":2}
+  ```
+
 ---
 
 ## 9. Local Verification & Stellar Testnet Deployment
@@ -285,7 +298,7 @@ Configure the following public variables in **Vercel → Project Settings → En
 | :--- | :--- |
 | `VITE_SOROBAN_RPC_URL` | `https://soroban-testnet.stellar.org` |
 | `VITE_STELLAR_NETWORK_PASSPHRASE` | `Test SDF Network ; September 2015` |
-| `VITE_SOROBAN_CONTRACT_ID` | `CCU4CROZUQEJS4CUGMCOOH5EFH5W6URSGYYJ7UBFVHB6HIG5RSLXRCWO` *(v1.12)* or `CAYNXF2G42XABEF6NUQNICUGL6X3ORTSJWEKAK5OOCNEEY72TMQ2BH3Y` *(v1.11)* |
+| `VITE_SOROBAN_CONTRACT_ID` | `CAPHTYZJT2J2YYDX6FJ2S5XQRH2LSBHCYLX5HVHMYKCEFO66RQXYC2Y2` *(v1.14)* or `CCU4CROZUQEJS4CUGMCOOH5EFH5W6URSGYYJ7UBFVHB6HIG5RSLXRCWO` *(v1.12)* |
 | `VITE_DEFAULT_ADMIN_ADDRESS` | `GCZRT2JSG7JMFBLOLT4SWEBVQBO6DBWWUOPECO62N42J2PLXUXZZPBBO` |
 | `VITE_DEFAULT_ORGANIZER_ADDRESS` | `GC3NERVWXH7RJ63JDX62ASTBR3UYCNMRYIKSEI7Y36MDRBSXTY73CLRW` |
 | `VITE_DEFAULT_ATTENDEE_ADDRESS` | `GAGNRMKT4ICBV34P3ELIPFON6775EVLJ2KEWXNWAUD4SLFWY6G677HCR` |
