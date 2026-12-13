@@ -39,7 +39,8 @@ export function App() {
   const [minTier, setMinTier] = useState<Exclude<ReputationTier, 'Restricted'>>('New');
   const [eventNumber, setEventNumber] = useState<number>(12);
   const [helpOpen, setHelpOpen] = useState<boolean>(false);
-  const { query, snapshot, loading, refresh, updateQuery } = useSorobanState();
+  const { query, snapshot, loading, isCustomContract, refresh, updateQuery, resetContract } =
+    useSorobanState();
 
   useEffect(() => {
     if (snapshot.dataSource !== 'live_rpc') return;
@@ -277,8 +278,10 @@ export function App() {
           snapshot={snapshot}
           query={query}
           loading={loading}
+          isCustomContract={isCustomContract}
           onRefresh={refresh}
           onUpdateQuery={updateQuery}
+          onResetContract={resetContract}
         />
 
         {activeView === 'organizer' && (

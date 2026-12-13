@@ -1,15 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Check,
   Copy,
   ExternalLink,
   RefreshCw,
+  RotateCcw,
   Search,
   SlidersHorizontal,
 } from 'lucide-react';
 import {
+  KNOWN_TESTNET_CONTRACTS,
   formatShortAddress,
   getContractExplorerUrl,
+  isValidContractId,
   isValidStellarPublicKey,
   type LiveSorobanSnapshot,
 } from '../lib/sorobanClient';
@@ -19,23 +22,33 @@ interface TestnetStatusBarProps {
   snapshot: LiveSorobanSnapshot;
   query: SorobanQueryParams;
   loading: boolean;
+  isCustomContract: boolean;
   onRefresh: () => void;
   onUpdateQuery: (next: Partial<SorobanQueryParams>) => void;
+  onResetContract: () => void;
 }
 
 export function TestnetStatusBar({
   snapshot,
   query,
   loading,
+  isCustomContract,
   onRefresh,
   onUpdateQuery,
+  onResetContract,
 }: TestnetStatusBarProps) {
   const [copied, setCopied] = useState<boolean>(false);
   const [inspectorOpen, setInspectorOpen] = useState<boolean>(false);
+  const [contractInput, setContractInput] = useState<string>(query.contractId);
   const [orgInput, setOrgInput] = useState<string>(query.organizerAddress);
   const [attInput, setAttInput] = useState<string>(query.attendeeAddress);
   const [eventInput, setEventInput] = useState<string>(String(query.eventId));
   const [validationError, setValidationError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setContractInput(query.contractId);
+    setEventInput(String(query.eventId));
+  }, [query.contractId, query.eventId]);
 
   const isLive = snapshot.dataSource === 'live_rpc';
 
@@ -51,10 +64,15 @@ export function TestnetStatusBar({
 
   const handleApplyQuery = (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedContract = contractInput.trim();
     const trimmedOrg = orgInput.trim();
     const trimmedAtt = attInput.trim();
     const parsedEventId = Number(eventInput);
 
+    if (!isValidContractId(trimmedContract)) {
+      setValidationError('Contract ID must be a valid 56-character Stellar C... contract address.');
+      return;
+    }
     if (!isValidStellarPublicKey(trimmedOrg)) {
       setValidationError('Organizer address must be a valid 56-character Stellar G... public key.');
       return;
@@ -70,11 +88,19 @@ export function TestnetStatusBar({
 
     setValidationError(null);
     onUpdateQuery({
+      contractId: trimmedContract,
       organizerAddress: trimmedOrg,
       attendeeAddress: trimmedAtt,
       eventId: parsedEventId,
     });
     setInspectorOpen(false);
+  };
+
+  const handleSelectPreset = (contractId: string, defaultEventId: number) => {
+    setValidationError(null);
+    setContractInput(contractId);
+    setEventInput(String(defaultEventId));
+    onUpdateQuery({ contractId, eventId: defaultEventId });
   };
 
   const formattedSync = snapshot.lastSyncedAt
@@ -104,6 +130,11 @@ export function TestnetStatusBar({
           <div className="flex items-center gap-1.5 border border-hairline bg-paper px-2.5 py-0.5 font-mono text-[11px] text-ink-primary">
             <span className="text-ink-muted">CONTRACT</span>
             <span>{formatShortAddress(snapshot.contractId)}</span>
+            {isCustomContract && (
+              <span className="border border-[#D9BE7B] bg-[#FBF3DF] px-1 text-[9px] uppercase text-[#7A5410]">
+                Custom
+              </span>
+            )}
             <button
               type="button"
               onClick={handleCopyContract}
@@ -132,15 +163,27 @@ export function TestnetStatusBar({
           </span>
         </div>
 
-        {/* Right: Query Toggle + Refresh */}
+        {/* Right: Reset + Query Toggle + Refresh */}
         <div className="flex flex-wrap items-center gap-2">
+          {isCustomContract && (
+            <button
+              type="button"
+              onClick={onResetContract}
+              className="inline-flex items-center gap-1.5 border border-[#D9BE7B] bg-[#FBF3DF] px-2.5 py-1 font-mono text-[11px] text-[#7A5410] transition hover:border-ink-primary"
+              title="Reset to default v1.15 Testnet contract"
+            >
+              <RotateCcw className="h-3 w-3" />
+              Reset v1.15
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setInspectorOpen((v) => !v)}
             className="inline-flex items-center gap-1.5 border border-hairline bg-paper px-2.5 py-1 font-mono text-[11px] text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
           >
             <SlidersHorizontal className="h-3 w-3" />
-            {inspectorOpen ? 'Hide Query' : 'Inspect G... / Event'}
+            {inspectorOpen ? 'Hide Inspector' : 'Switch C... / G... / Event'}
           </button>
 
           <button
@@ -164,54 +207,91 @@ export function TestnetStatusBar({
       {inspectorOpen && (
         <form
           onSubmit={handleApplyQuery}
-          className="mt-3 grid grid-cols-1 gap-3 border-t border-hairline pt-3 md:grid-cols-12"
+          className="mt-3 space-y-3 border-t border-hairline pt-3"
         >
-          <div className="md:col-span-5">
-            <label className="block font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
-              Organizer Address (G...)
-            </label>
-            <input
-              type="text"
-              value={orgInput}
-              onChange={(e) => setOrgInput(e.target.value)}
-              className="mt-1 w-full border border-hairline bg-paper px-2.5 py-1.5 font-mono text-xs text-ink-primary focus:border-ink-primary focus:outline-none"
-            />
+          {/* Preset Contract Switcher (persisted in localStorage, zero redeploy needed) */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted mr-1">
+              Testnet Deployments:
+            </span>
+            {KNOWN_TESTNET_CONTRACTS.map((preset) => {
+              const active = query.contractId === preset.contractId;
+              return (
+                <button
+                  key={preset.contractId}
+                  type="button"
+                  onClick={() => handleSelectPreset(preset.contractId, preset.defaultEventId)}
+                  className={`border px-2 py-0.5 font-mono text-[10px] transition ${
+                    active
+                      ? 'border-ink-primary bg-ink-primary text-paper'
+                      : 'border-hairline bg-paper text-ink-secondary hover:border-ink-primary'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
           </div>
-          <div className="md:col-span-5">
-            <label className="block font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
-              Attendee Address (G...)
-            </label>
-            <input
-              type="text"
-              value={attInput}
-              onChange={(e) => setAttInput(e.target.value)}
-              className="mt-1 w-full border border-hairline bg-paper px-2.5 py-1.5 font-mono text-xs text-ink-primary focus:border-ink-primary focus:outline-none"
-            />
-          </div>
-          <div className="md:col-span-2 flex flex-col justify-between">
-            <label className="block font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
-              Event ID
-            </label>
-            <div className="mt-1 flex gap-1.5">
+
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
+            <div className="md:col-span-4">
+              <label className="block font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
+                Contract ID (C...) · Saved Locally
+              </label>
               <input
-                type="number"
-                min={1}
-                value={eventInput}
-                onChange={(e) => setEventInput(e.target.value)}
-                className="w-full border border-hairline bg-paper px-2 py-1.5 font-mono text-xs text-ink-primary focus:border-ink-primary focus:outline-none"
+                type="text"
+                value={contractInput}
+                onChange={(e) => setContractInput(e.target.value)}
+                className="mt-1 w-full border border-hairline bg-paper px-2.5 py-1.5 font-mono text-xs text-ink-primary focus:border-ink-primary focus:outline-none"
               />
-              <button
-                type="submit"
-                className="inline-flex items-center justify-center border border-ink-primary bg-ink-primary px-2.5 py-1.5 font-mono text-xs text-paper hover:bg-ink-secondary"
-                title="Query Stellar Testnet RPC"
-              >
-                <Search className="h-3.5 w-3.5" />
-              </button>
+            </div>
+            <div className="md:col-span-3">
+              <label className="block font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
+                Organizer Address (G...)
+              </label>
+              <input
+                type="text"
+                value={orgInput}
+                onChange={(e) => setOrgInput(e.target.value)}
+                className="mt-1 w-full border border-hairline bg-paper px-2.5 py-1.5 font-mono text-xs text-ink-primary focus:border-ink-primary focus:outline-none"
+              />
+            </div>
+            <div className="md:col-span-3">
+              <label className="block font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
+                Attendee Address (G...)
+              </label>
+              <input
+                type="text"
+                value={attInput}
+                onChange={(e) => setAttInput(e.target.value)}
+                className="mt-1 w-full border border-hairline bg-paper px-2.5 py-1.5 font-mono text-xs text-ink-primary focus:border-ink-primary focus:outline-none"
+              />
+            </div>
+            <div className="md:col-span-2 flex flex-col justify-between">
+              <label className="block font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
+                Event ID
+              </label>
+              <div className="mt-1 flex gap-1.5">
+                <input
+                  type="number"
+                  min={1}
+                  value={eventInput}
+                  onChange={(e) => setEventInput(e.target.value)}
+                  className="w-full border border-hairline bg-paper px-2 py-1.5 font-mono text-xs text-ink-primary focus:border-ink-primary focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  className="inline-flex items-center justify-center border border-ink-primary bg-ink-primary px-2.5 py-1.5 font-mono text-xs text-paper hover:bg-ink-secondary"
+                  title="Query Stellar Testnet RPC"
+                >
+                  <Search className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
           </div>
 
           {validationError && (
-            <p className="md:col-span-12 font-mono text-[11px] text-[#8A2222]">{validationError}</p>
+            <p className="font-mono text-[11px] text-[#8A2222]">{validationError}</p>
           )}
         </form>
       )}

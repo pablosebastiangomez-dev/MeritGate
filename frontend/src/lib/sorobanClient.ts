@@ -14,7 +14,7 @@ import type { ReputationTier } from '../types/meritgate';
 const DEFAULT_TESTNET_RPC = 'https://soroban-testnet.stellar.org';
 const DEFAULT_TESTNET_PASSPHRASE = 'Test SDF Network ; September 2015';
 const DEFAULT_TESTNET_CONTRACT_ID =
-  'CAPHTYZJT2J2YYDX6FJ2S5XQRH2LSBHCYLX5HVHMYKCEFO66RQXYC2Y2';
+  'CAAV6WTQ3R66NFTUSARSAWCTRCLYMOIWYX63IXQHPR2S43CX2FGJO4P3';
 const DEFAULT_ADMIN_ADDRESS =
   'GCZRT2JSG7JMFBLOLT4SWEBVQBO6DBWWUOPECO62N42J2PLXUXZZPBBO';
 const DEFAULT_ORGANIZER_ADDRESS =
@@ -23,6 +23,29 @@ const DEFAULT_ATTENDEE_ADDRESS =
   'GAGNRMKT4ICBV34P3ELIPFON6775EVLJ2KEWXNWAUD4SLFWY6G677HCR';
 
 const STROOPS_PER_XLM = 10_000_000;
+
+export const KNOWN_TESTNET_CONTRACTS = [
+  {
+    label: 'v1.15 (evaluate_reputation_tier)',
+    contractId: 'CAAV6WTQ3R66NFTUSARSAWCTRCLYMOIWYX63IXQHPR2S43CX2FGJO4P3',
+    defaultEventId: 1,
+  },
+  {
+    label: 'v1.14 (settle_validation_fee)',
+    contractId: 'CAPHTYZJT2J2YYDX6FJ2S5XQRH2LSBHCYLX5HVHMYKCEFO66RQXYC2Y2',
+    defaultEventId: 4,
+  },
+  {
+    label: 'v1.12 (close_event)',
+    contractId: 'CCU4CROZUQEJS4CUGMCOOH5EFH5W6URSGYYJ7UBFVHB6HIG5RSLXRCWO',
+    defaultEventId: 1,
+  },
+  {
+    label: 'v1.11 (rehabilitate_attendee)',
+    contractId: 'CAYNXF2G42XABEF6NUQNICUGL6X3ORTSJWEKAK5OOCNEEY72TMQ2BH3Y',
+    defaultEventId: 1,
+  },
+] as const;
 
 /**
  * Public Stellar Soroban Testnet configuration.
@@ -46,7 +69,7 @@ export const SOROBAN_CONFIG = {
     import.meta.env.VITE_DEFAULT_ORGANIZER_ADDRESS || DEFAULT_ORGANIZER_ADDRESS,
   defaultAttendeeAddress:
     import.meta.env.VITE_DEFAULT_ATTENDEE_ADDRESS || DEFAULT_ATTENDEE_ADDRESS,
-  defaultEventId: Number(import.meta.env.VITE_DEFAULT_EVENT_ID || 4),
+  defaultEventId: Number(import.meta.env.VITE_DEFAULT_EVENT_ID || 1),
 } as const;
 
 export interface OnChainContractConfig {
@@ -173,14 +196,15 @@ function createRpcServer(): rpc.Server {
 async function simulateContractRead(
   method: string,
   args: xdr.ScVal[] = [],
+  contractId: string = SOROBAN_CONFIG.contractId,
   sourcePublicKey: string = SOROBAN_CONFIG.defaultAdminAddress,
 ): Promise<unknown> {
-  if (!isLiveSorobanConfigured()) {
-    throw new Error('Soroban Contract ID is not configured.');
+  if (!isValidContractId(contractId)) {
+    throw new Error('Soroban Contract ID is invalid.');
   }
 
   const server = createRpcServer();
-  const contract = new Contract(SOROBAN_CONFIG.contractId);
+  const contract = new Contract(contractId);
   const simAccount = new Account(sourcePublicKey, '0');
 
   const tx = new TransactionBuilder(simAccount, {
@@ -205,8 +229,13 @@ async function simulateContractRead(
   return scValToNative(sim.result.retval);
 }
 
-export async function fetchOnChainConfig(): Promise<OnChainContractConfig | null> {
-  const raw = (await simulateContractRead('get_config')) as Record<string, unknown> | null;
+export async function fetchOnChainConfig(
+  contractId: string = SOROBAN_CONFIG.contractId,
+): Promise<OnChainContractConfig | null> {
+  const raw = (await simulateContractRead('get_config', [], contractId)) as Record<
+    string,
+    unknown
+  > | null;
   if (!raw) return null;
 
   const feeStroops = BigInt(String(raw.fee_per_checkin ?? 0));
@@ -222,11 +251,14 @@ export async function fetchOnChainConfig(): Promise<OnChainContractConfig | null
 
 export async function fetchOnChainOrganizer(
   organizerAddress: string,
+  contractId: string = SOROBAN_CONFIG.contractId,
 ): Promise<OnChainOrganizerProfile | null> {
   if (!isValidStellarPublicKey(organizerAddress)) return null;
-  const raw = (await simulateContractRead('get_organizer', [
-    new Address(organizerAddress).toScVal(),
-  ])) as Record<string, unknown> | null;
+  const raw = (await simulateContractRead(
+    'get_organizer',
+    [new Address(organizerAddress).toScVal()],
+    contractId,
+  )) as Record<string, unknown> | null;
 
   if (!raw) return null;
 
@@ -240,11 +272,16 @@ export async function fetchOnChainOrganizer(
   };
 }
 
-export async function fetchOnChainEvent(eventId: number): Promise<OnChainEventRecord | null> {
+export async function fetchOnChainEvent(
+  eventId: number,
+  contractId: string = SOROBAN_CONFIG.contractId,
+): Promise<OnChainEventRecord | null> {
   if (!Number.isInteger(eventId) || eventId <= 0) return null;
-  const raw = (await simulateContractRead('get_event', [
-    nativeToScVal(BigInt(eventId), { type: 'u64' }),
-  ])) as Record<string, unknown> | null;
+  const raw = (await simulateContractRead(
+    'get_event',
+    [nativeToScVal(BigInt(eventId), { type: 'u64' })],
+    contractId,
+  )) as Record<string, unknown> | null;
 
   if (!raw) return null;
 
@@ -267,11 +304,14 @@ export async function fetchOnChainEvent(eventId: number): Promise<OnChainEventRe
 
 export async function fetchOnChainAttendee(
   attendeeAddress: string,
+  contractId: string = SOROBAN_CONFIG.contractId,
 ): Promise<OnChainAttendeeRecord | null> {
   if (!isValidStellarPublicKey(attendeeAddress)) return null;
-  const raw = (await simulateContractRead('get_attendee', [
-    new Address(attendeeAddress).toScVal(),
-  ])) as Record<string, unknown> | null;
+  const raw = (await simulateContractRead(
+    'get_attendee',
+    [new Address(attendeeAddress).toScVal()],
+    contractId,
+  )) as Record<string, unknown> | null;
 
   if (!raw) return null;
 
@@ -289,28 +329,32 @@ export async function fetchOnChainAttendee(
 export async function fetchOnChainEligibility(
   eventId: number,
   attendeeAddress: string,
+  contractId: string = SOROBAN_CONFIG.contractId,
 ): Promise<boolean | null> {
   if (!Number.isInteger(eventId) || eventId <= 0 || !isValidStellarPublicKey(attendeeAddress)) {
     return null;
   }
-  const raw = await simulateContractRead('check_eligibility', [
-    nativeToScVal(BigInt(eventId), { type: 'u64' }),
-    new Address(attendeeAddress).toScVal(),
-  ]);
+  const raw = await simulateContractRead(
+    'check_eligibility',
+    [nativeToScVal(BigInt(eventId), { type: 'u64' }), new Address(attendeeAddress).toScVal()],
+    contractId,
+  );
   return typeof raw === 'boolean' ? raw : null;
 }
 
 export async function fetchLiveMeritGateSnapshot(params: {
+  contractId?: string;
   organizerAddress: string;
   attendeeAddress: string;
   eventId: number;
 }): Promise<LiveSorobanSnapshot> {
+  const activeContractId = params.contractId || SOROBAN_CONFIG.contractId;
   const [configRes, orgRes, evtRes, attRes, eligRes] = await Promise.allSettled([
-    fetchOnChainConfig(),
-    fetchOnChainOrganizer(params.organizerAddress),
-    fetchOnChainEvent(params.eventId),
-    fetchOnChainAttendee(params.attendeeAddress),
-    fetchOnChainEligibility(params.eventId, params.attendeeAddress),
+    fetchOnChainConfig(activeContractId),
+    fetchOnChainOrganizer(params.organizerAddress, activeContractId),
+    fetchOnChainEvent(params.eventId, activeContractId),
+    fetchOnChainAttendee(params.attendeeAddress, activeContractId),
+    fetchOnChainEligibility(params.eventId, params.attendeeAddress, activeContractId),
   ]);
 
   const config = configRes.status === 'fulfilled' ? configRes.value : null;
@@ -326,7 +370,7 @@ export async function fetchLiveMeritGateSnapshot(params: {
   return {
     dataSource: hasLiveResponse ? 'live_rpc' : 'preview_fallback',
     rpcUrl: SOROBAN_CONFIG.rpcUrl,
-    contractId: SOROBAN_CONFIG.contractId,
+    contractId: activeContractId,
     config,
     organizer,
     event,

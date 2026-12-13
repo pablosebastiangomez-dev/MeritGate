@@ -199,6 +199,7 @@ MeritGate increments the minor version (`1.1`, `1.2`, `1.3`, ...) for each featu
 - **`v1.13` — Live Soroban Testnet RPC Read Integration (Vercel-Ready):** Added `@stellar/stellar-sdk` read-only simulation client (`frontend/src/lib/sorobanClient.ts`), `useSorobanState` hook, and `TestnetStatusBar` across all three views (`Organizer Console`, `Attendee Pass`, `Verification Ledger`) with explicit `Live Testnet RPC` vs `Preview / Fallback` badging, copy/explorer contract links, manual refresh, and custom `G...` / Event ID inspection.
 - **`v1.14` — New On-Chain Function `settle_validation_fee` (Live SAC XLM Transfer on Testnet):** Added `pub fn settle_validation_fee(env, organizer, event_id, settlement_id, validated_units)` in `contracts/merit_gate` (post-free-quota SAC token transfer to treasury, `NoPendingFees` / `AlreadySettled` / `EventAlreadyClosed` guards, `FeeSettlementReceipt`, and `ValidationFeeSettledEvent`), covered by `test_settle_validation_fee_post_quota_and_guards` (12/12 tests passing, 0 Clippy warnings) and verified live on Stellar Testnet with real XLM transfer.
 - **`v1.15` — New On-Chain Function `evaluate_reputation_tier` (Deterministic Tier Promotion/Demotion on Testnet):** Added `pub fn evaluate_reputation_tier(env, caller, attendee, review_score, audit_hash)` in `contracts/merit_gate` (deterministic trust-score blending with validated check-in bonus and exclusion-strike penalty, rejecting unauthorized callers, zero `audit_hash`, and `Restricted` attendees, persisting `ReputationEvaluationReceipt` and emitting `ReputationTierEvaluatedEvent`), covered by `test_evaluate_reputation_tier_promotions_demotions_and_guards` (13/13 tests passing, 0 Clippy warnings) and verified live on Stellar Testnet promoting `meritgate-attendee` `New → Silver`.
+- **`v1.16` — Runtime Contract Selector (`localStorage`) & `v1.15` Default Contract:** Set `CAAV6WTQ3R66NFTUSARSAWCTRCLYMOIWYX63IXQHPR2S43CX2FGJO4P3` (`v1.15`) as the default Testnet contract fallback and added a runtime deployment preset switcher + custom `C...` Contract ID input persisted in `localStorage` (with one-click reset to `v1.15`) inside `TestnetStatusBar`, eliminating the need to edit Vercel env vars or redeploy when testing contract versions.
 
 ---
 
@@ -311,7 +312,7 @@ Configure the following public variables in **Vercel → Project Settings → En
 | :--- | :--- |
 | `VITE_SOROBAN_RPC_URL` | `https://soroban-testnet.stellar.org` |
 | `VITE_STELLAR_NETWORK_PASSPHRASE` | `Test SDF Network ; September 2015` |
-| `VITE_SOROBAN_CONTRACT_ID` | `CAPHTYZJT2J2YYDX6FJ2S5XQRH2LSBHCYLX5HVHMYKCEFO66RQXYC2Y2` *(v1.14)* or `CCU4CROZUQEJS4CUGMCOOH5EFH5W6URSGYYJ7UBFVHB6HIG5RSLXRCWO` *(v1.12)* |
+| `VITE_SOROBAN_CONTRACT_ID` | `CAAV6WTQ3R66NFTUSARSAWCTRCLYMOIWYX63IXQHPR2S43CX2FGJO4P3` *(v1.15 default — can also be switched at runtime in the UI via `localStorage` without redeploying)* |
 | `VITE_DEFAULT_ADMIN_ADDRESS` | `GCZRT2JSG7JMFBLOLT4SWEBVQBO6DBWWUOPECO62N42J2PLXUXZZPBBO` |
 | `VITE_DEFAULT_ORGANIZER_ADDRESS` | `GC3NERVWXH7RJ63JDX62ASTBR3UYCNMRYIKSEI7Y36MDRBSXTY73CLRW` |
 | `VITE_DEFAULT_ATTENDEE_ADDRESS` | `GAGNRMKT4ICBV34P3ELIPFON6775EVLJ2KEWXNWAUD4SLFWY6G677HCR` |
