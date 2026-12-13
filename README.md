@@ -169,7 +169,7 @@ Every push and pull request to `main` executes **three independent CI jobs** on 
      - `test_record_exclusion_attempt_and_three_strike_escalation`
      - `test_rehabilitate_attendee_resets_strikes_and_restores_eligibility`
      - `test_close_event_blocks_checkin_and_emits_receipt`
-   - `cargo clippy --manifest-path contracts/merit_gate/Cargo.toml --all-targets -- -D warnings` — enforces zero compiler/lint warnings.
+   - `cargo clippy --manifest-path contracts/merit_gate/Cargo.toml --lib --tests -- -D warnings` — enforces zero compiler/lint warnings.
    - `cargo build --manifest-path contracts/merit_gate/Cargo.toml --target wasm32v1-none --release` — verifies production Soroban WASM compilation.
 2. **`ai-review-auditor`**:
    - `npm test` (`tsc && node --test dist/evaluator.test.js`) — verifies strict TypeScript compilation, Zod Stellar key validation, deterministic 64-char SHA-256 `auditHashHex`, emotive bias dampening, prompt-injection detection, and `Restricted` incident caps.
