@@ -551,3 +551,68 @@ fn test_settle_validation_fee_post_quota_and_guards() {
     let closed_err = client.try_settle_validation_fee(&org, &4, &2, &1);
     assert_eq!(closed_err, Err(Ok(MeritGateError::EventAlreadyClosed)));
 }
+
+#[test]
+fn test_evaluate_reputation_tier_promotions_demotions_and_guards() {
+    let (env, _admin, auditor, _treasury, _token_id, contract_id) = setup_test(100_000);
+    let client = MeritGateContractClient::new(&env, &contract_id);
+
+    let org = Address::generate(&env);
+    let random_caller = Address::generate(&env);
+    let attendee = Address::generate(&env);
+    let restricted_user = Address::generate(&env);
+
+    client.approve_organizer(&org, &true);
+    client.create_event(&org, &2001, &Tier::New, &false);
+    client.create_event(&org, &2002, &Tier::New, &false);
+    client.create_event(&org, &2003, &Tier::Gold, &false);
+
+    let hash1 = BytesN::from_array(&env, &[0xA1; 32]);
+    let hash2 = BytesN::from_array(&env, &[0xA2; 32]);
+    let hash3 = BytesN::from_array(&env, &[0xA3; 32]);
+    let zero_hash = BytesN::from_array(&env, &[0x00; 32]);
+
+    // Guards: unauthorized caller, zero hash, score > 100
+    assert_eq!(
+        client.try_evaluate_reputation_tier(&random_caller, &attendee, &90, &hash1),
+        Err(Ok(MeritGateError::Unauthorized))
+    );
+    assert_eq!(
+        client.try_evaluate_reputation_tier(&auditor, &attendee, &90, &zero_hash),
+        Err(Ok(MeritGateError::InvalidInput))
+    );
+    assert_eq!(
+        client.try_evaluate_reputation_tier(&auditor, &attendee, &101, &hash1),
+        Err(Ok(MeritGateError::InvalidInput))
+    );
+
+    // Restricted attendee cannot be evaluated until rehabilitated
+    client.update_attendee_tier(&auditor, &restricted_user, &Tier::Restricted, &15, &hash1);
+    assert_eq!(
+        client.try_evaluate_reputation_tier(&auditor, &restricted_user, &95, &hash2),
+        Err(Ok(MeritGateError::AttendeeRestricted))
+    );
+
+    // 1st validated check-in + review_score 90 => (50+90)/2 + 3 = 73 => promotes New -> Silver
+    client.validate_checkin(&org, &2001, &attendee);
+    let eval1 = client.evaluate_reputation_tier(&auditor, &attendee, &90, &hash1);
+    assert_eq!(eval1.previous_tier, Tier::New);
+    assert_eq!(eval1.new_tier, Tier::Silver);
+    assert_eq!(eval1.new_score, 73);
+    assert_eq!(eval1.validated_checkins, 1);
+
+    // 2nd validated check-in + review_score 96 => (73+96)/2 + 6 = 90 => promotes Silver -> Gold
+    client.validate_checkin(&org, &2002, &attendee);
+    let eval2 = client.evaluate_reputation_tier(&auditor, &attendee, &96, &hash2);
+    assert_eq!(eval2.previous_tier, Tier::Silver);
+    assert_eq!(eval2.new_tier, Tier::Gold);
+    assert_eq!(eval2.new_score, 90);
+    assert_eq!(eval2.validated_checkins, 2);
+
+    // Demotion on low review_score (10): (90+10)/2 + 6 = 56 => downgrades Gold -> New
+    let eval3 = client.evaluate_reputation_tier(&auditor, &attendee, &10, &hash3);
+    assert_eq!(eval3.previous_tier, Tier::Gold);
+    assert_eq!(eval3.new_tier, Tier::New);
+    assert_eq!(eval3.new_score, 56);
+    assert_eq!(client.get_attendee(&attendee).tier, Tier::New);
+}

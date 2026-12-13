@@ -7,7 +7,8 @@ use errors::MeritGateError;
 use soroban_sdk::{contract, contractevent, contractimpl, token, Address, BytesN, Env};
 use types::{
     AttendeeRecord, CheckInReceipt, ContractConfig, DataKey, EventClosureReceipt, EventRecord,
-    ExclusionReceipt, FeeSettlementReceipt, OrganizerProfile, RehabilitationReceipt, Tier,
+    ExclusionReceipt, FeeSettlementReceipt, OrganizerProfile, RehabilitationReceipt,
+    ReputationEvaluationReceipt, Tier,
 };
 
 pub const EARLY_ADOPTER_FREE_EVENTS: u32 = 5;
@@ -106,6 +107,20 @@ pub struct ValidationFeeSettledEvent {
     pub treasury: Address,
     pub validated_units: u32,
     pub amount_paid: i128,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ReputationTierEvaluatedEvent {
+    #[topic]
+    pub attendee: Address,
+    pub previous_tier: Tier,
+    pub new_tier: Tier,
+    pub previous_score: u32,
+    pub new_score: u32,
+    pub validated_checkins: u32,
+    pub excluded_attempts: u32,
+    pub audit_hash: BytesN<32>,
 }
 
 #[contract]
@@ -708,6 +723,101 @@ impl MeritGateContract {
             treasury: config.treasury,
             validated_units,
             amount_paid,
+        }
+        .publish(&env);
+
+        Ok(receipt)
+    }
+
+    /// Deterministically evaluates and transitions an attendee's reputation tier (`New`, `Silver`,
+    /// `Gold`, or `Restricted`) from stored on-chain state (`trust_score`, `validated_checkins`,
+    /// `excluded_attempts`) blended with an audited `review_score` (`0..=100`).
+    /// Rejects unauthorized callers, zero `audit_hash`, `review_score > 100`, and `Restricted`
+    /// attendees (who must pass `rehabilitate_attendee` first).
+    pub fn evaluate_reputation_tier(
+        env: Env,
+        caller: Address,
+        attendee: Address,
+        review_score: u32,
+        audit_hash: BytesN<32>,
+    ) -> Result<ReputationEvaluationReceipt, MeritGateError> {
+        caller.require_auth();
+
+        let config = Self::read_config(&env);
+        if caller != config.auditor && caller != config.admin {
+            return Err(MeritGateError::Unauthorized);
+        }
+
+        if review_score > 100 || audit_hash == BytesN::from_array(&env, &[0u8; 32]) {
+            return Err(MeritGateError::InvalidInput);
+        }
+
+        let mut attendee_record = Self::load_or_default_attendee(&env, &attendee);
+        if attendee_record.tier == Tier::Restricted {
+            return Err(MeritGateError::AttendeeRestricted);
+        }
+
+        let previous_tier = attendee_record.tier;
+        let previous_score = attendee_record.trust_score;
+
+        let blended = (previous_score + review_score) / 2;
+        let checkin_bonus = attendee_record.validated_checkins.saturating_mul(3).min(15);
+        let strike_penalty = attendee_record.excluded_attempts.saturating_mul(15).min(45);
+        let new_score = blended
+            .saturating_add(checkin_bonus)
+            .saturating_sub(strike_penalty)
+            .clamp(5, 99);
+
+        let new_tier = if attendee_record.excluded_attempts >= EXCLUSION_ESCALATION_THRESHOLD
+            || new_score < 35
+        {
+            Tier::Restricted
+        } else if new_score >= 85
+            && attendee_record.validated_checkins >= 2
+            && attendee_record.excluded_attempts == 0
+        {
+            Tier::Gold
+        } else if new_score >= 65 && attendee_record.validated_checkins >= 1 {
+            Tier::Silver
+        } else {
+            Tier::New
+        };
+
+        let timestamp = env.ledger().timestamp();
+        attendee_record.tier = new_tier;
+        attendee_record.trust_score = new_score;
+        attendee_record.last_audit_hash = audit_hash.clone();
+        attendee_record.updated_at = timestamp;
+
+        let receipt = ReputationEvaluationReceipt {
+            attendee: attendee.clone(),
+            evaluated_by: caller,
+            previous_tier,
+            new_tier,
+            previous_score,
+            new_score,
+            validated_checkins: attendee_record.validated_checkins,
+            excluded_attempts: attendee_record.excluded_attempts,
+            audit_hash: audit_hash.clone(),
+            timestamp,
+        };
+
+        env.storage()
+            .persistent()
+            .set(&DataKey::Attendee(attendee.clone()), &attendee_record);
+        env.storage()
+            .persistent()
+            .set(&DataKey::ReputationEval(attendee.clone()), &receipt);
+
+        ReputationTierEvaluatedEvent {
+            attendee,
+            previous_tier,
+            new_tier,
+            previous_score,
+            new_score,
+            validated_checkins: attendee_record.validated_checkins,
+            excluded_attempts: attendee_record.excluded_attempts,
+            audit_hash,
         }
         .publish(&env);
 

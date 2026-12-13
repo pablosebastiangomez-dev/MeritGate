@@ -157,7 +157,7 @@ All state mutations emit typed Soroban contract events (zero deprecated `events(
 Every push and pull request to `main` executes **three independent CI jobs** on `ubuntu-latest`:
 
 1. **`soroban-contract`**:
-   - `cargo test --manifest-path contracts/merit_gate/Cargo.toml --lib --locked` — executes all **12 Soroban unit & security tests**:
+   - `cargo test --manifest-path contracts/merit_gate/Cargo.toml --lib --locked` — executes all **13 Soroban unit & security tests**:
      - `test_manual_organizer_approval_early_adopter_vs_standard_quota`
      - `test_event_creation_consumes_free_quota_then_requires_fee_mode`
      - `test_tier_updates_with_audit_hash_and_checkin_gating`
@@ -170,6 +170,7 @@ Every push and pull request to `main` executes **three independent CI jobs** on 
      - `test_rehabilitate_attendee_resets_strikes_and_restores_eligibility`
      - `test_close_event_blocks_checkin_and_emits_receipt`
      - `test_settle_validation_fee_post_quota_and_guards`
+     - `test_evaluate_reputation_tier_promotions_demotions_and_guards`
    - `cargo clippy --manifest-path contracts/merit_gate/Cargo.toml --lib --tests -- -D warnings` — enforces zero compiler/lint warnings.
    - `cargo build --manifest-path contracts/merit_gate/Cargo.toml --target wasm32v1-none --release` — verifies production Soroban WASM compilation.
 2. **`ai-review-auditor`**:
@@ -197,6 +198,7 @@ MeritGate increments the minor version (`1.1`, `1.2`, `1.3`, ...) for each featu
 - **`v1.12` — New On-Chain Function `close_event` & Event Lifecycle Freeze (Live on Stellar Testnet):** Added `pub fn close_event` in `contracts/merit_gate` (organizer-authenticated closure anchoring a non-zero `closing_hash`, marking `EventRecord.closed = true`, blocking subsequent `validate_checkin` and `record_exclusion_attempt` calls with `EventAlreadyClosed`, emitting `EventClosedEvent`, and returning `EventClosureReceipt`), covered by unit test `test_close_event_blocks_checkin_and_emits_receipt` (11/11 tests passing, 0 warnings) and verified live on Stellar Testnet with separate `meritgate-admin` and `meritgate-organizer` accounts.
 - **`v1.13` — Live Soroban Testnet RPC Read Integration (Vercel-Ready):** Added `@stellar/stellar-sdk` read-only simulation client (`frontend/src/lib/sorobanClient.ts`), `useSorobanState` hook, and `TestnetStatusBar` across all three views (`Organizer Console`, `Attendee Pass`, `Verification Ledger`) with explicit `Live Testnet RPC` vs `Preview / Fallback` badging, copy/explorer contract links, manual refresh, and custom `G...` / Event ID inspection.
 - **`v1.14` — New On-Chain Function `settle_validation_fee` (Live SAC XLM Transfer on Testnet):** Added `pub fn settle_validation_fee(env, organizer, event_id, settlement_id, validated_units)` in `contracts/merit_gate` (post-free-quota SAC token transfer to treasury, `NoPendingFees` / `AlreadySettled` / `EventAlreadyClosed` guards, `FeeSettlementReceipt`, and `ValidationFeeSettledEvent`), covered by `test_settle_validation_fee_post_quota_and_guards` (12/12 tests passing, 0 Clippy warnings) and verified live on Stellar Testnet with real XLM transfer.
+- **`v1.15` — New On-Chain Function `evaluate_reputation_tier` (Deterministic Tier Promotion/Demotion on Testnet):** Added `pub fn evaluate_reputation_tier(env, caller, attendee, review_score, audit_hash)` in `contracts/merit_gate` (deterministic trust-score blending with validated check-in bonus and exclusion-strike penalty, rejecting unauthorized callers, zero `audit_hash`, and `Restricted` attendees, persisting `ReputationEvaluationReceipt` and emitting `ReputationTierEvaluatedEvent`), covered by `test_evaluate_reputation_tier_promotions_demotions_and_guards` (13/13 tests passing, 0 Clippy warnings) and verified live on Stellar Testnet promoting `meritgate-attendee` `New → Silver`.
 
 ---
 
@@ -267,6 +269,17 @@ Verified on-chain output of `approve_organizer` (`early_adopter: true`):
 - **Verified On-Chain SAC Transfer & Receipt (`1,000,000 stroops` = `0.10 XLM`):**
   ```json
   {"amount_paid":"1000000","event_id":4,"organizer":"GC3NERVWXH7RJ63JDX62ASTBR3UYCNMRYIKSEI7Y36MDRBSXTY73CLRW","settlement_id":1,"timestamp":1797167152,"treasury":"GCZRT2JSG7JMFBLOLT4SWEBVQBO6DBWWUOPECO62N42J2PLXUXZZPBBO","validated_units":2}
+  ```
+
+#### 5. `evaluate_reputation_tier` (`v1.15` — Multi-Actor Testnet Verification)
+- **New Public Function:** `pub fn evaluate_reputation_tier(env, caller, attendee, review_score, audit_hash) -> Result<ReputationEvaluationReceipt, MeritGateError>`
+- **Contract ID (`v1.15` WASM `40fc1084...331313`, 27,168 bytes):** `CAAV6WTQ3R66NFTUSARSAWCTRCLYMOIWYX63IXQHPR2S43CX2FGJO4P3`
+- **Deploy TX Hash:** `62cfde8e49a837dd02ac69a9e629508ac9bb82fbb1052dac83a0bc3be277ae15` ([Stellar Expert](https://stellar.expert/explorer/testnet/tx/62cfde8e49a837dd02ac69a9e629508ac9bb82fbb1052dac83a0bc3be277ae15))
+- **Live `evaluate_reputation_tier` TX Hash:** `10ad8b4c79b5d0bb4ae19ef75032fa240531784aafbc88b9640eb06b3bbc6f1b`
+- **Stellar Expert Verification URL:** https://stellar.expert/explorer/testnet/tx/10ad8b4c79b5d0bb4ae19ef75032fa240531784aafbc88b9640eb06b3bbc6f1b
+- **Verified On-Chain Event & Receipt (`New (1) → Silver (2)`, `trust_score: 50 → 73`):**
+  ```json
+  {"attendee":"GAGNRMKT4ICBV34P3ELIPFON6775EVLJ2KEWXNWAUD4SLFWY6G677HCR","audit_hash":"a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1","evaluated_by":"GCZRT2JSG7JMFBLOLT4SWEBVQBO6DBWWUOPECO62N42J2PLXUXZZPBBO","excluded_attempts":0,"new_score":73,"new_tier":2,"previous_score":50,"previous_tier":1,"timestamp":1797167822,"validated_checkins":1}
   ```
 
 ---

@@ -130,6 +130,21 @@ pub struct FeeSettlementReceipt {
 }
 
 #[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ReputationEvaluationReceipt {
+    pub attendee: Address,
+    pub evaluated_by: Address,
+    pub previous_tier: Tier,
+    pub new_tier: Tier,
+    pub previous_score: u32,
+    pub new_score: u32,
+    pub validated_checkins: u32,
+    pub excluded_attempts: u32,
+    pub audit_hash: BytesN<32>,
+    pub timestamp: u64,
+}
+
+#[contracttype]
 #[derive(Clone)]
 pub enum DataKey {
     Config,
@@ -138,4 +153,5 @@ pub enum DataKey {
     Attendee(Address),
     CheckIn(u64, Address),
     FeeSettlement(u64, u64),
+    ReputationEval(Address),
 }
