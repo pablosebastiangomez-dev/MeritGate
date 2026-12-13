@@ -5,6 +5,7 @@ on:
     branches: ['main']
   pull_request:
     branches: ['main']
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -12,11 +13,8 @@ concurrency:
 
 jobs:
   soroban-contract:
-    name: Soroban Smart Contract (Rust Unit Tests & WASM Build)
+    name: Soroban Smart Contract (11 Unit Tests, Clippy & WASM)
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: contracts/merit_gate
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -27,19 +25,25 @@ jobs:
           targets: wasm32v1-none
           components: clippy
 
-      - name: Cache Cargo registry & build artifacts
-        uses: Swatinem/rust-cache@v2
+      - name: Cache Cargo registry, git & contract target
+        uses: actions/cache@v4
         with:
-          workspaces: contracts/merit_gate -> target
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            contracts/merit_gate/target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('contracts/merit_gate/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
 
       - name: Run Soroban unit & security tests
-        run: cargo test --lib --locked
+        run: cargo test --manifest-path contracts/merit_gate/Cargo.toml --lib --locked
 
       - name: Run Clippy lints (deny warnings)
-        run: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --manifest-path contracts/merit_gate/Cargo.toml --all-targets -- -D warnings
 
       - name: Build release Soroban WASM artifact
-        run: cargo build --target wasm32v1-none --release
+        run: cargo build --manifest-path contracts/merit_gate/Cargo.toml --target wasm32v1-none --release
 
   ai-review-auditor:
     name: AI Review Auditor Service (TypeScript & Guardrail Tests)

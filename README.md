@@ -148,10 +148,16 @@ All state mutations emit typed Soroban contract events (zero deprecated `events(
 
 ## 7. Continuous Integration & Verification Suite
 
-Every push and pull request to `main` executes **three independent CI jobs** in `.github/workflows/ci.yml`:
+## CI / GitHub Actions
+
+- **Workflow:** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (runs automatically on every `push` and `pull_request` to `main`, plus manual `workflow_dispatch`).
+- **Actions Dashboard:** `https://github.com/pablosebastiangomez-dev/MeritGate/actions`
+- **Verification Run URL Format:** `https://github.com/pablosebastiangomez-dev/MeritGate/actions/runs/<RUN_ID>`
+
+Every push and pull request to `main` executes **three independent CI jobs** on `ubuntu-latest`:
 
 1. **`soroban-contract`**:
-   - `cargo test --lib --locked` — executes all **8 Soroban unit & security tests**:
+   - `cargo test --manifest-path contracts/merit_gate/Cargo.toml --lib --locked` — executes all **11 Soroban unit & security tests**:
      - `test_manual_organizer_approval_early_adopter_vs_standard_quota`
      - `test_event_creation_consumes_free_quota_then_requires_fee_mode`
      - `test_tier_updates_with_audit_hash_and_checkin_gating`
@@ -160,8 +166,11 @@ Every push and pull request to `main` executes **three independent CI jobs** in 
      - `test_revoked_organizer_and_cross_organizer_hijack_blocked`
      - `test_input_validation_and_duplicate_event_id_rejected`
      - `test_auditor_rotation_and_fee_update_isolation`
-   - `cargo clippy --all-targets -- -D warnings` — enforces zero compiler/lint warnings.
-   - `cargo build --target wasm32v1-none --release` — verifies production Soroban WASM compilation.
+     - `test_record_exclusion_attempt_and_three_strike_escalation`
+     - `test_rehabilitate_attendee_resets_strikes_and_restores_eligibility`
+     - `test_close_event_blocks_checkin_and_emits_receipt`
+   - `cargo clippy --manifest-path contracts/merit_gate/Cargo.toml --all-targets -- -D warnings` — enforces zero compiler/lint warnings.
+   - `cargo build --manifest-path contracts/merit_gate/Cargo.toml --target wasm32v1-none --release` — verifies production Soroban WASM compilation.
 2. **`ai-review-auditor`**:
    - `npm test` (`tsc && node --test dist/evaluator.test.js`) — verifies strict TypeScript compilation, Zod Stellar key validation, deterministic 64-char SHA-256 `auditHashHex`, emotive bias dampening, prompt-injection detection, and `Restricted` incident caps.
 3. **`frontend-verification`**:
