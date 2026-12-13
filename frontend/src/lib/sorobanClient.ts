@@ -10,11 +10,30 @@ import {
   type xdr,
 } from '@stellar/stellar-sdk';
 import type { ReputationTier } from '../types/meritgate';
+import testnetDeploymentsJson from '../config/testnetDeployments.json';
+
+export interface TestnetDeploymentEntry {
+  version: string;
+  label: string;
+  contractId: string;
+  defaultEventId: number;
+  txHash: string;
+}
+
+export const KNOWN_TESTNET_CONTRACTS: readonly TestnetDeploymentEntry[] =
+  testnetDeploymentsJson as TestnetDeploymentEntry[];
+
+export const LATEST_TESTNET_DEPLOYMENT: TestnetDeploymentEntry = KNOWN_TESTNET_CONTRACTS[0];
+
+export function findDeploymentByContractId(
+  contractId: string,
+): TestnetDeploymentEntry | undefined {
+  const trimmed = contractId.trim();
+  return KNOWN_TESTNET_CONTRACTS.find((d) => d.contractId === trimmed);
+}
 
 const DEFAULT_TESTNET_RPC = 'https://soroban-testnet.stellar.org';
 const DEFAULT_TESTNET_PASSPHRASE = 'Test SDF Network ; September 2015';
-const DEFAULT_TESTNET_CONTRACT_ID =
-  'CAAV6WTQ3R66NFTUSARSAWCTRCLYMOIWYX63IXQHPR2S43CX2FGJO4P3';
 const DEFAULT_ADMIN_ADDRESS =
   'GCZRT2JSG7JMFBLOLT4SWEBVQBO6DBWWUOPECO62N42J2PLXUXZZPBBO';
 const DEFAULT_ORGANIZER_ADDRESS =
@@ -24,32 +43,19 @@ const DEFAULT_ATTENDEE_ADDRESS =
 
 const STROOPS_PER_XLM = 10_000_000;
 
-export const KNOWN_TESTNET_CONTRACTS = [
-  {
-    label: 'v1.15 (evaluate_reputation_tier)',
-    contractId: 'CAAV6WTQ3R66NFTUSARSAWCTRCLYMOIWYX63IXQHPR2S43CX2FGJO4P3',
-    defaultEventId: 1,
-  },
-  {
-    label: 'v1.14 (settle_validation_fee)',
-    contractId: 'CAPHTYZJT2J2YYDX6FJ2S5XQRH2LSBHCYLX5HVHMYKCEFO66RQXYC2Y2',
-    defaultEventId: 4,
-  },
-  {
-    label: 'v1.12 (close_event)',
-    contractId: 'CCU4CROZUQEJS4CUGMCOOH5EFH5W6URSGYYJ7UBFVHB6HIG5RSLXRCWO',
-    defaultEventId: 1,
-  },
-  {
-    label: 'v1.11 (rehabilitate_attendee)',
-    contractId: 'CAYNXF2G42XABEF6NUQNICUGL6X3ORTSJWEKAK5OOCNEEY72TMQ2BH3Y',
-    defaultEventId: 1,
-  },
-] as const;
+const RESOLVED_DEFAULT_CONTRACT_ID =
+  import.meta.env.VITE_SOROBAN_CONTRACT_ID ||
+  import.meta.env.VITE_MERITGATE_CONTRACT_ID ||
+  LATEST_TESTNET_DEPLOYMENT.contractId;
+
+const RESOLVED_DEFAULT_EVENT_ID = import.meta.env.VITE_DEFAULT_EVENT_ID
+  ? Number(import.meta.env.VITE_DEFAULT_EVENT_ID)
+  : (findDeploymentByContractId(RESOLVED_DEFAULT_CONTRACT_ID)?.defaultEventId ??
+    LATEST_TESTNET_DEPLOYMENT.defaultEventId);
 
 /**
  * Public Stellar Soroban Testnet configuration.
- * Configure matching `VITE_*` variables in Vercel Project Settings.
+ * Automatically driven by `frontend/src/config/testnetDeployments.json` unless overridden via `VITE_*` env vars.
  */
 export const SOROBAN_CONFIG = {
   network: import.meta.env.VITE_STELLAR_NETWORK || 'TESTNET',
@@ -59,17 +65,14 @@ export const SOROBAN_CONFIG = {
     DEFAULT_TESTNET_RPC,
   networkPassphrase:
     import.meta.env.VITE_STELLAR_NETWORK_PASSPHRASE || DEFAULT_TESTNET_PASSPHRASE,
-  contractId:
-    import.meta.env.VITE_SOROBAN_CONTRACT_ID ||
-    import.meta.env.VITE_MERITGATE_CONTRACT_ID ||
-    DEFAULT_TESTNET_CONTRACT_ID,
+  contractId: RESOLVED_DEFAULT_CONTRACT_ID,
   defaultAdminAddress:
     import.meta.env.VITE_DEFAULT_ADMIN_ADDRESS || DEFAULT_ADMIN_ADDRESS,
   defaultOrganizerAddress:
     import.meta.env.VITE_DEFAULT_ORGANIZER_ADDRESS || DEFAULT_ORGANIZER_ADDRESS,
   defaultAttendeeAddress:
     import.meta.env.VITE_DEFAULT_ATTENDEE_ADDRESS || DEFAULT_ATTENDEE_ADDRESS,
-  defaultEventId: Number(import.meta.env.VITE_DEFAULT_EVENT_ID || 1),
+  defaultEventId: RESOLVED_DEFAULT_EVENT_ID,
 } as const;
 
 export interface OnChainContractConfig {

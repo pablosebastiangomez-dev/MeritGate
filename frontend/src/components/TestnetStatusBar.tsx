@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import {
   KNOWN_TESTNET_CONTRACTS,
+  findDeploymentByContractId,
   formatShortAddress,
   getContractExplorerUrl,
   isValidContractId,
@@ -87,11 +88,18 @@ export function TestnetStatusBar({
     }
 
     setValidationError(null);
+    const contractChanged = trimmedContract !== query.contractId;
+    const eventUnchanged = parsedEventId === query.eventId;
+    const targetEventId =
+      contractChanged && eventUnchanged
+        ? (findDeploymentByContractId(trimmedContract)?.defaultEventId ?? parsedEventId)
+        : parsedEventId;
+
     onUpdateQuery({
       contractId: trimmedContract,
       organizerAddress: trimmedOrg,
       attendeeAddress: trimmedAtt,
-      eventId: parsedEventId,
+      eventId: targetEventId,
     });
     setInspectorOpen(false);
   };

@@ -200,6 +200,7 @@ MeritGate increments the minor version (`1.1`, `1.2`, `1.3`, ...) for each featu
 - **`v1.14` — New On-Chain Function `settle_validation_fee` (Live SAC XLM Transfer on Testnet):** Added `pub fn settle_validation_fee(env, organizer, event_id, settlement_id, validated_units)` in `contracts/merit_gate` (post-free-quota SAC token transfer to treasury, `NoPendingFees` / `AlreadySettled` / `EventAlreadyClosed` guards, `FeeSettlementReceipt`, and `ValidationFeeSettledEvent`), covered by `test_settle_validation_fee_post_quota_and_guards` (12/12 tests passing, 0 Clippy warnings) and verified live on Stellar Testnet with real XLM transfer.
 - **`v1.15` — New On-Chain Function `evaluate_reputation_tier` (Deterministic Tier Promotion/Demotion on Testnet):** Added `pub fn evaluate_reputation_tier(env, caller, attendee, review_score, audit_hash)` in `contracts/merit_gate` (deterministic trust-score blending with validated check-in bonus and exclusion-strike penalty, rejecting unauthorized callers, zero `audit_hash`, and `Restricted` attendees, persisting `ReputationEvaluationReceipt` and emitting `ReputationTierEvaluatedEvent`), covered by `test_evaluate_reputation_tier_promotions_demotions_and_guards` (13/13 tests passing, 0 Clippy warnings) and verified live on Stellar Testnet promoting `meritgate-attendee` `New → Silver`.
 - **`v1.16` — Runtime Contract Selector (`localStorage`) & `v1.15` Default Contract:** Set `CAAV6WTQ3R66NFTUSARSAWCTRCLYMOIWYX63IXQHPR2S43CX2FGJO4P3` (`v1.15`) as the default Testnet contract fallback and added a runtime deployment preset switcher + custom `C...` Contract ID input persisted in `localStorage` (with one-click reset to `v1.15`) inside `TestnetStatusBar`, eliminating the need to edit Vercel env vars or redeploy when testing contract versions.
+- **`v1.17` — Versioned Deployment Manifest (`testnetDeployments.json`) & Vercel Build Hardening:** Added `frontend/src/config/testnetDeployments.json` driving the default Testnet Contract ID and per-deployment `defaultEventId` automatically (latest `v1.15` selected by default), and pinned `installCommand: "npm ci"`, `buildCommand: "npm run build"`, `outputDirectory: "dist"` in `frontend/vercel.json`.
 
 ---
 
@@ -304,9 +305,15 @@ cp .env.example .env
 npm ci && npm run lint && npm run build
 ```
 
-### Vercel Environment Variables (`frontend/`)
+### Vercel Build Settings & Environment Variables (`frontend/`)
 
-Configure the following public variables in **Vercel → Project Settings → Environment Variables** (never expose private keys or LLM secrets with `VITE_`):
+Configure **Vercel → Project Settings → Build & Development Settings** (also pinned in `frontend/vercel.json` so `vite build` never fails with exit code `127`):
+- **Root Directory:** `frontend`
+- **Install Command:** `npm ci`
+- **Build Command:** `npm run build`
+- **Output Directory:** `dist`
+
+Default Contract ID and Event ID are loaded automatically from `frontend/src/config/testnetDeployments.json` (latest entry `v1.15`). Optional `VITE_*` overrides in **Vercel → Project Settings → Environment Variables** (never expose private keys or LLM secrets with `VITE_`):
 
 | Variable | Recommended Testnet Value |
 | :--- | :--- |

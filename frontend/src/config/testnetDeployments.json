@@ -1,0 +1,37 @@
+[
+  {
+    "version": "v1.15",
+    "label": "v1.15 (evaluate_reputation_tier)",
+    "contractId": "CAAV6WTQ3R66NFTUSARSAWCTRCLYMOIWYX63IXQHPR2S43CX2FGJO4P3",
+    "defaultEventId": 1,
+    "txHash": "10ad8b4c79b5d0bb4ae19ef75032fa240531784aafbc88b9640eb06b3bbc6f1b"
+  },
+  {
+    "version": "v1.14",
+    "label": "v1.14 (settle_validation_fee)",
+    "contractId": "CAPHTYZJT2J2YYDX6FJ2S5XQRH2LSBHCYLX5HVHMYKCEFO66RQXYC2Y2",
+    "defaultEventId": 4,
+    "txHash": "b8caa175934c404612ec0bc0eddee57a51c7f8e83243ac6b9088ba69f8064a4f"
+  },
+  {
+    "version": "v1.12",
+    "label": "v1.12 (close_event)",
+    "contractId": "CCU4CROZUQEJS4CUGMCOOH5EFH5W6URSGYYJ7UBFVHB6HIG5RSLXRCWO",
+    "defaultEventId": 1,
+    "txHash": "d2d5e422827afca05c8395d4f46fd7fc2f66f841e89b595582a75a24b977ba9a"
+  },
+  {
+    "version": "v1.11",
+    "label": "v1.11 (rehabilitate_attendee)",
+    "contractId": "CAYNXF2G42XABEF6NUQNICUGL6X3ORTSJWEKAK5OOCNEEY72TMQ2BH3Y",
+    "defaultEventId": 1,
+    "txHash": "801947825c62ca8de5463473a754436e0ec1050e953f50ee764ffcfa46a37272"
+  },
+  {
+    "version": "v1.10",
+    "label": "v1.10 (record_exclusion_attempt)",
+    "contractId": "CDEMD2LGRAGBEY35CBPS6ILPMDTLNAFC2MUPFFV5HTQ6DMDDJBAYX6A6",
+    "defaultEventId": 1,
+    "txHash": "147d0c5dad6aa339c7cfeec974066137e0bf9660ebb7e7e77508466ece28e396"
+  }
+]

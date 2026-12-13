@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   SOROBAN_CONFIG,
   fetchLiveMeritGateSnapshot,
+  findDeploymentByContractId,
   isValidContractId,
   type LiveSorobanSnapshot,
 } from '../lib/sorobanClient';
@@ -28,12 +29,19 @@ function readStoredContractId(): string {
 }
 
 export function useSorobanState() {
-  const [query, setQuery] = useState<SorobanQueryParams>(() => ({
-    contractId: readStoredContractId(),
-    organizerAddress: SOROBAN_CONFIG.defaultOrganizerAddress,
-    attendeeAddress: SOROBAN_CONFIG.defaultAttendeeAddress,
-    eventId: SOROBAN_CONFIG.defaultEventId,
-  }));
+  const [query, setQuery] = useState<SorobanQueryParams>(() => {
+    const initialContractId = readStoredContractId();
+    const initialEventId =
+      initialContractId === SOROBAN_CONFIG.contractId
+        ? SOROBAN_CONFIG.defaultEventId
+        : (findDeploymentByContractId(initialContractId)?.defaultEventId ?? 1);
+    return {
+      contractId: initialContractId,
+      organizerAddress: SOROBAN_CONFIG.defaultOrganizerAddress,
+      attendeeAddress: SOROBAN_CONFIG.defaultAttendeeAddress,
+      eventId: initialEventId,
+    };
+  });
 
   const [snapshot, setSnapshot] = useState<LiveSorobanSnapshot>({
     dataSource: 'preview_fallback',
@@ -79,6 +87,14 @@ export function useSorobanState() {
   const updateQuery = useCallback((next: Partial<SorobanQueryParams>) => {
     setQuery((prev) => {
       const nextContractId = next.contractId?.trim() || prev.contractId;
+      const contractChanged = nextContractId !== prev.contractId;
+      const resolvedEventId =
+        next.eventId !== undefined
+          ? next.eventId
+          : contractChanged
+            ? (findDeploymentByContractId(nextContractId)?.defaultEventId ?? 1)
+            : prev.eventId;
+
       try {
         if (nextContractId === SOROBAN_CONFIG.contractId) {
           window.localStorage.removeItem(STORAGE_CONTRACT_KEY);
@@ -92,7 +108,7 @@ export function useSorobanState() {
         contractId: nextContractId,
         organizerAddress: next.organizerAddress ?? prev.organizerAddress,
         attendeeAddress: next.attendeeAddress ?? prev.attendeeAddress,
-        eventId: next.eventId ?? prev.eventId,
+        eventId: resolvedEventId,
       };
     });
   }, []);
