@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import {
   KNOWN_TESTNET_CONTRACTS,
+  LATEST_TESTNET_DEPLOYMENT,
   findDeploymentByContractId,
   formatShortAddress,
   getContractExplorerUrl,
@@ -160,31 +161,53 @@ export function TestnetStatusBar({
 
   const formattedSync = snapshot.lastSyncedAt
     ? snapshot.lastSyncedAt.slice(11, 19) + ' UTC'
-    : 'Pending';
+    : loading
+      ? 'Syncing…'
+      : 'Pending';
+
+  const activeDeployment = findDeploymentByContractId(snapshot.contractId);
 
   return (
-    <section className="ledger-card mb-6 px-4 py-3 sm:px-5">
+    <section
+      aria-label="Stellar Testnet RPC and Wallet Status"
+      className="ledger-card mb-6 px-4 py-3.5 sm:px-5"
+    >
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        {/* Left: Data Source + Contract ID */}
-        <div className="flex flex-wrap items-center gap-2.5">
+        {/* Left: Data Source + Contract ID + Sync Metadata */}
+        <div className="flex flex-wrap items-center gap-2">
           <span
-            className={`inline-flex items-center gap-1.5 border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] font-medium ${
-              isLive
-                ? 'border-[#A7CFC0] bg-[#E8F3EE] text-[#1C5542]'
-                : 'border-[#D9BE7B] bg-[#FBF3DF] text-[#7A5410]'
+            className={`inline-flex items-center gap-1.5 border px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.08em] font-medium ${
+              loading && !snapshot.lastSyncedAt
+                ? 'border-hairline bg-paper text-ink-secondary'
+                : isLive
+                  ? 'border-[#A7CFC0] bg-[#E8F3EE] text-[#1C5542]'
+                  : 'border-[#D9BE7B] bg-[#FBF3DF] text-[#7A5410]'
             }`}
           >
             <span
               className={`h-1.5 w-1.5 rounded-full ${
-                isLive ? 'bg-[#2A7A5E]' : 'bg-[#B37D1B]'
+                loading && !snapshot.lastSyncedAt
+                  ? 'bg-ink-muted animate-pulse'
+                  : isLive
+                    ? 'bg-[#2A7A5E]'
+                    : 'bg-[#B37D1B]'
               }`}
             />
-            {isLive ? 'Live Testnet RPC' : 'Preview / Fallback'}
+            {loading && !snapshot.lastSyncedAt
+              ? 'Connecting RPC…'
+              : isLive
+                ? 'Live Testnet RPC'
+                : 'Preview / Fallback'}
           </span>
 
-          <div className="flex items-center gap-1.5 border border-hairline bg-paper px-2.5 py-0.5 font-mono text-[11px] text-ink-primary">
-            <span className="text-ink-muted">CONTRACT</span>
-            <span>{formatShortAddress(snapshot.contractId)}</span>
+          <div
+            title={snapshot.contractId}
+            className="inline-flex items-center gap-1.5 border border-hairline bg-paper px-2.5 py-1 font-mono text-[11px] text-ink-primary tabular-nums"
+          >
+            <span className="text-[10px] uppercase tracking-[0.06em] text-ink-muted">
+              {activeDeployment ? activeDeployment.version : 'Contract'}
+            </span>
+            <span className="font-medium">{formatShortAddress(snapshot.contractId)}</span>
             {isCustomContract && (
               <span className="border border-[#D9BE7B] bg-[#FBF3DF] px-1 text-[9px] uppercase text-[#7A5410]">
                 Custom
@@ -193,11 +216,14 @@ export function TestnetStatusBar({
             <button
               type="button"
               onClick={handleCopyContract}
-              title="Copy Contract ID"
-              className="ml-1 text-ink-muted hover:text-ink-primary"
+              title={`Copy Contract ID (${snapshot.contractId})`}
+              className="ml-0.5 inline-flex items-center gap-1 text-ink-muted transition hover:text-ink-primary"
             >
               {copied ? (
-                <Check className="h-3 w-3 text-[#1C5542]" />
+                <>
+                  <Check className="h-3 w-3 text-[#1C5542]" />
+                  <span className="text-[10px] text-[#1C5542]">Copied</span>
+                </>
               ) : (
                 <Copy className="h-3 w-3" />
               )}
@@ -207,48 +233,53 @@ export function TestnetStatusBar({
               target="_blank"
               rel="noreferrer"
               title="Inspect Contract on Stellar Lab"
-              className="text-ink-muted hover:text-ink-primary"
+              className="text-ink-muted transition hover:text-ink-primary"
             >
               <ExternalLink className="h-3 w-3" />
             </a>
           </div>
 
-          <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-ink-muted">
-            EVENT #{query.eventId} · SYNCED {formattedSync}
+          <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-ink-muted tabular-nums">
+            EVENT #{query.eventId} · {formattedSync}
           </span>
         </div>
 
-        {/* Right: Reset + Query Toggle + Refresh */}
+        {/* Right: Reset + Inspector Toggle + Refresh */}
         <div className="flex flex-wrap items-center gap-2">
           {isCustomContract && (
             <button
               type="button"
               onClick={onResetContract}
-              className="inline-flex items-center gap-1.5 border border-[#D9BE7B] bg-[#FBF3DF] px-2.5 py-1 font-mono text-[11px] text-[#7A5410] transition hover:border-ink-primary"
-              title="Reset to default v1.15 Testnet contract"
+              className="inline-flex items-center gap-1.5 border border-[#D9BE7B] bg-[#FBF3DF] px-2.5 py-1.5 font-mono text-[11px] text-[#7A5410] transition hover:border-ink-primary"
+              title={`Reset to default ${LATEST_TESTNET_DEPLOYMENT.version} Testnet contract`}
             >
               <RotateCcw className="h-3 w-3" />
-              Reset v1.15
+              Reset {LATEST_TESTNET_DEPLOYMENT.version}
             </button>
           )}
 
           <button
             type="button"
             onClick={() => setInspectorOpen((v) => !v)}
-            className="inline-flex items-center gap-1.5 border border-hairline bg-paper px-2.5 py-1 font-mono text-[11px] text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
+            aria-expanded={inspectorOpen}
+            className={`inline-flex items-center gap-1.5 border px-2.5 py-1.5 font-mono text-[11px] transition ${
+              inspectorOpen
+                ? 'border-ink-primary bg-muted text-ink-primary'
+                : 'border-hairline bg-paper text-ink-secondary hover:border-ink-primary hover:text-ink-primary'
+            }`}
           >
             <SlidersHorizontal className="h-3 w-3" />
-            {inspectorOpen ? 'Hide Inspector' : 'Switch C... / G... / Event'}
+            {inspectorOpen ? 'Hide Inspector' : 'RPC Inspector'}
           </button>
 
           <button
             type="button"
             onClick={onRefresh}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 border border-ink-primary bg-ink-primary px-3 py-1 font-mono text-[11px] uppercase tracking-[0.06em] text-paper transition hover:bg-ink-secondary disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 border border-ink-primary bg-ink-primary px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-paper transition hover:bg-ink-secondary disabled:opacity-50"
           >
             <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
-            {loading ? 'Syncing' : 'Refresh RPC'}
+            {loading ? 'Syncing' : 'Refresh'}
           </button>
         </div>
       </div>
@@ -257,7 +288,7 @@ export function TestnetStatusBar({
       {wallet.status === 'connected' && wallet.address && (
         <div className="mt-3 flex flex-col gap-2.5 border-t border-hairline pt-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 border border-[#A7CFC0] bg-[#E8F3EE] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[#1C5542]">
+            <span className="inline-flex items-center gap-1.5 border border-[#A7CFC0] bg-[#E8F3EE] px-2 py-1 font-mono text-[10px] uppercase tracking-[0.08em] text-[#1C5542]">
               <Wallet className="h-3 w-3" />
               Freighter
             </span>
@@ -265,18 +296,21 @@ export function TestnetStatusBar({
             {/* Connected Public Address (truncated + copy + full tooltip) */}
             <div
               title={wallet.address}
-              className="flex items-center gap-1.5 border border-hairline bg-paper px-2.5 py-0.5 font-mono text-[11px] text-ink-primary"
+              className="inline-flex items-center gap-1.5 border border-hairline bg-paper px-2.5 py-1 font-mono text-[11px] text-ink-primary"
             >
-              <span className="text-ink-muted">WALLET</span>
-              <span>{formatShortAddress(wallet.address)}</span>
+              <span className="text-[10px] uppercase tracking-[0.06em] text-ink-muted">Address</span>
+              <span className="font-medium">{formatShortAddress(wallet.address)}</span>
               <button
                 type="button"
                 onClick={handleCopyWallet}
                 title={`Copy ${wallet.address}`}
-                className="ml-0.5 text-ink-muted hover:text-ink-primary"
+                className="ml-0.5 inline-flex items-center gap-1 text-ink-muted transition hover:text-ink-primary"
               >
                 {copiedWallet ? (
-                  <Check className="h-3 w-3 text-[#1C5542]" />
+                  <>
+                    <Check className="h-3 w-3 text-[#1C5542]" />
+                    <span className="text-[10px] text-[#1C5542]">Copied</span>
+                  </>
                 ) : (
                   <Copy className="h-3 w-3" />
                 )}
@@ -284,13 +318,13 @@ export function TestnetStatusBar({
             </div>
 
             {/* Live Testnet XLM Balance */}
-            <div className="flex items-center gap-1.5 border border-hairline bg-paper px-2.5 py-0.5 font-mono text-[11px] text-ink-primary">
-              <span className="text-ink-muted">TESTNET</span>
+            <div className="inline-flex items-center gap-1.5 border border-hairline bg-paper px-2.5 py-1 font-mono text-[11px] text-ink-primary tabular-nums">
+              <span className="text-[10px] uppercase tracking-[0.06em] text-ink-muted">Balance</span>
               {wallet.balanceLoading ? (
-                <span className="text-ink-secondary">Loading XLM…</span>
+                <span className="text-ink-secondary">Fetching XLM…</span>
               ) : wallet.balanceError ? (
                 <span className="text-[#8A2222]" title={wallet.balanceError}>
-                  Balance unavailable
+                  Horizon unavailable
                 </span>
               ) : wallet.balance ? (
                 wallet.balance.funded ? (
@@ -305,7 +339,7 @@ export function TestnetStatusBar({
                       className="underline underline-offset-2 hover:text-ink-primary"
                       title="Fund this Testnet address via Stellar Friendbot"
                     >
-                      Fund
+                      Fund via Friendbot
                     </a>
                   </span>
                 )
@@ -317,7 +351,7 @@ export function TestnetStatusBar({
                 onClick={() => void wallet.refreshBalance()}
                 disabled={wallet.balanceLoading}
                 title="Refresh Testnet XLM balance from Horizon"
-                className="ml-0.5 text-ink-muted hover:text-ink-primary disabled:opacity-40"
+                className="ml-0.5 text-ink-muted transition hover:text-ink-primary disabled:opacity-40"
               >
                 <RefreshCw
                   className={`h-3 w-3 ${wallet.balanceLoading ? 'animate-spin' : ''}`}
@@ -328,11 +362,11 @@ export function TestnetStatusBar({
             {/* Network Mismatch Warning */}
             {wallet.isNetworkMismatch && (
               <span
-                className="inline-flex items-center gap-1.5 border border-[#D9BE7B] bg-[#FBF3DF] px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.06em] text-[#7A5410]"
-                title={`Freighter is currently on ${wallet.network ?? 'another network'}. Switch Freighter to TESTNET.`}
+                className="inline-flex items-center gap-1.5 border border-[#D9BE7B] bg-[#FBF3DF] px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.06em] text-[#7A5410]"
+                title={`Freighter is currently on ${wallet.network ?? 'another network'}. Open Freighter and switch to TESTNET.`}
               >
-                <AlertTriangle className="h-3 w-3" />
-                Wallet on {wallet.network || 'UNKNOWN'} · Switch to TESTNET
+                <AlertTriangle className="h-3 w-3 shrink-0" />
+                Wallet on {wallet.network || 'UNKNOWN'} — Switch Freighter to TESTNET
               </span>
             )}
           </div>
@@ -341,24 +375,24 @@ export function TestnetStatusBar({
             <button
               type="button"
               onClick={() => handleUseConnectedWallet('both')}
-              className={`inline-flex items-center gap-1.5 border px-2.5 py-1 font-mono text-[11px] transition ${
+              className={`inline-flex items-center gap-1.5 border px-2.5 py-1.5 font-mono text-[11px] transition ${
                 isInspectingConnectedWallet
                   ? 'border-[#A7CFC0] bg-[#E8F3EE] text-[#1C5542]'
                   : 'border-hairline bg-paper text-ink-primary hover:border-ink-primary'
               }`}
               title="Inspect your connected Stellar address across Organizer Console, Attendee Pass, and Verification Ledger"
             >
-              <UserCheck className="h-3 w-3" />
-              {isInspectingConnectedWallet ? 'Inspecting Connected Wallet' : 'Use Connected Wallet'}
+              <UserCheck className="h-3.5 w-3.5" />
+              {isInspectingConnectedWallet ? 'Inspecting Wallet' : 'Use Connected Wallet'}
             </button>
 
             <button
               type="button"
               onClick={wallet.disconnect}
-              className="inline-flex items-center gap-1.5 border border-hairline bg-paper px-2.5 py-1 font-mono text-[11px] text-ink-secondary transition hover:border-[#8A2222] hover:text-[#8A2222]"
+              className="inline-flex items-center gap-1.5 border border-hairline bg-paper px-2.5 py-1.5 font-mono text-[11px] text-ink-secondary transition hover:border-[#8A2222] hover:text-[#8A2222]"
               title="Disconnect Freighter and return to read-only mode"
             >
-              <LogOut className="h-3 w-3" />
+              <LogOut className="h-3.5 w-3.5" />
               Disconnect
             </button>
           </div>

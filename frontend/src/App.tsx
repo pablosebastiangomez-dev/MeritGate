@@ -260,19 +260,19 @@ export function App() {
             })}
           </nav>
 
-          {/* Wallet Connect, Network Mode & Help Trigger */}
+          {/* Wallet Connect & Help Trigger */}
           <div className="flex items-center gap-2">
             {wallet.status === 'connected' && wallet.address ? (
               <div
-                title={wallet.address}
-                className={`inline-flex items-center gap-1.5 border px-2.5 py-1 font-mono text-[10px] tracking-[0.04em] ${
+                title={`${wallet.address}${wallet.isNetworkMismatch ? ` · Freighter on ${wallet.network ?? 'other network'} (switch to TESTNET)` : ' · Freighter connected'}`}
+                className={`inline-flex items-center gap-1.5 border px-2.5 py-1.5 font-mono text-[11px] tabular-nums ${
                   wallet.isNetworkMismatch
                     ? 'border-[#D9BE7B] bg-[#FBF3DF] text-[#7A5410]'
                     : 'border-[#A7CFC0] bg-[#E8F3EE] text-[#1C5542]'
                 }`}
               >
                 {wallet.isNetworkMismatch ? (
-                  <AlertTriangle className="h-3 w-3 shrink-0" />
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                 ) : (
                   <span className="h-1.5 w-1.5 rounded-full bg-[#2A7A5E]" />
                 )}
@@ -288,7 +288,7 @@ export function App() {
                 type="button"
                 onClick={() => void wallet.connect()}
                 disabled={wallet.status === 'connecting'}
-                className="inline-flex items-center gap-1.5 border border-ink-primary bg-ink-primary px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.08em] text-paper transition hover:bg-ink-secondary disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 border border-ink-primary bg-ink-primary px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-paper transition hover:bg-ink-secondary disabled:opacity-60"
               >
                 <Wallet className="h-3.5 w-3.5" />
                 {wallet.status === 'connecting' ? 'Connecting…' : 'Connect Wallet'}
@@ -298,19 +298,12 @@ export function App() {
             <button
               type="button"
               onClick={() => setHelpOpen(true)}
-              className="inline-flex items-center gap-1.5 border border-hairline bg-surface px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-primary transition hover:border-ink-primary hover:bg-paper"
+              aria-label="Open Help and Troubleshooting"
+              className="inline-flex items-center gap-1.5 border border-hairline bg-surface px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-ink-secondary transition hover:border-ink-primary hover:bg-paper hover:text-ink-primary"
             >
               <HelpCircle className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Help</span>
             </button>
-            <span className="hidden lg:inline-flex items-center gap-1.5 border border-hairline bg-surface px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-secondary">
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  snapshot.dataSource === 'live_rpc' ? 'bg-[#2A7A5E]' : 'bg-[#B37D1B]'
-                }`}
-              />
-              {snapshot.dataSource === 'live_rpc' ? 'Live Testnet RPC' : 'Preview / Fallback'}
-            </span>
           </div>
         </div>
       </header>

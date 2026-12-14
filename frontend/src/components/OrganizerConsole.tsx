@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
   Coins,
+  Copy,
   Plus,
   ShieldCheck,
   Sparkles,
@@ -72,9 +74,25 @@ export function OrganizerConsole({
   const [latestAudit, setLatestAudit] = useState<AiAuditResult | null>(null);
   const [isAuditing, setIsAuditing] = useState<boolean>(false);
   const [busyAttendeeId, setBusyAttendeeId] = useState<string | null>(null);
+  const [copiedHash, setCopiedHash] = useState<boolean>(false);
 
   const isFeeActive = organizer.freeEventsRemaining === 0;
+  const quotaPct =
+    organizer.freeEventsGranted > 0
+      ? Math.round((organizer.freeEventsRemaining / organizer.freeEventsGranted) * 100)
+      : 0;
   const selectedAttendee = attendees.find((a) => a.id === selectedAttendeeId) ?? attendees[0];
+  const validatedCount = attendees.filter((a) => a.checkedInCurrentEvent).length;
+
+  const handleCopyAuditHash = async (hash: string) => {
+    try {
+      await navigator.clipboard.writeText(hash);
+      setCopiedHash(true);
+      setTimeout(() => setCopiedHash(false), 1800);
+    } catch {
+      // Clipboard unavailable
+    }
+  };
 
   const handleCheckInClick = async (attendee: AttendeeProfile) => {
     setBusyAttendeeId(attendee.id);
@@ -158,12 +176,23 @@ export function OrganizerConsole({
                   <CheckCircle2 className="h-3.5 w-3.5 text-[#1C5542]" />
                 )}
               </div>
-              <p className="mt-1 font-mono text-sm font-medium text-ink-primary">
+              <p className="mt-1 font-mono text-sm font-medium text-ink-primary tabular-nums">
                 {isFeeActive
                   ? `0 of ${organizer.freeEventsGranted} free events left`
                   : `${organizer.freeEventsRemaining} of ${organizer.freeEventsGranted} free events left`}
               </p>
-              <p className="mt-0.5 text-xs text-ink-secondary">
+              <div
+                className="mt-2 h-1.5 w-full overflow-hidden border border-hairline bg-surface"
+                aria-hidden="true"
+              >
+                <div
+                  className={`h-full transition-all duration-300 ${
+                    isFeeActive ? 'bg-[#B37D1B]' : 'bg-[#2A7A5E]'
+                  }`}
+                  style={{ width: `${isFeeActive ? 100 : quotaPct}%` }}
+                />
+              </div>
+              <p className="mt-1.5 text-xs text-ink-secondary">
                 {isFeeActive
                   ? `Fee-active mode · ${organizer.feePerCheckinXlm.toFixed(2)} XLM / validated check-in`
                   : '0.00 XLM check-in fee while free quota > 0'}
@@ -235,23 +264,31 @@ export function OrganizerConsole({
                 Soroban gating rejects Restricted and below-threshold attendees on-chain.
               </p>
             </div>
-            <span className="font-mono text-xs text-ink-muted">
-              {attendees.filter((a) => a.checkedInCurrentEvent).length}/{attendees.length} VALIDATED
+            <span className="border border-hairline bg-paper px-2.5 py-1 font-mono text-[11px] text-ink-secondary tabular-nums">
+              {validatedCount}/{attendees.length} VALIDATED
             </span>
           </div>
 
-          <div className="divide-y divide-hairline">
-            {attendees.map((attendee) => {
-              const isEligible =
-                attendee.tier !== 'Restricted' &&
-                TIER_RANK[attendee.tier] >= TIER_RANK[minTier];
-              const isBusy = busyAttendeeId === attendee.id;
+          {attendees.length === 0 ? (
+            <div className="px-5 py-10 text-center">
+              <p className="text-sm font-medium text-ink-primary">No attendees in current roster</p>
+              <p className="mt-1 text-xs text-ink-secondary">
+                Attendees registered for {currentEventTitle} will appear here for on-chain tier gating.
+              </p>
+            </div>
+          ) : (
+            <div className="divide-y divide-hairline">
+              {attendees.map((attendee) => {
+                const isEligible =
+                  attendee.tier !== 'Restricted' &&
+                  TIER_RANK[attendee.tier] >= TIER_RANK[minTier];
+                const isBusy = busyAttendeeId === attendee.id;
 
-              return (
-                <div
-                  key={attendee.id}
-                  className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
-                >
+                return (
+                  <div
+                    key={attendee.id}
+                    className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-paper/60 sm:flex-row sm:items-center sm:justify-between"
+                  >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-medium text-sm text-ink-primary">
@@ -303,7 +340,8 @@ export function OrganizerConsole({
                 </div>
               );
             })}
-          </div>
+            </div>
+          )}
         </section>
 
         {/* Post-Event Review + AI Summary Panel */}
@@ -394,7 +432,7 @@ export function OrganizerConsole({
             </button>
           </form>
 
-          {latestAudit && (
+          {latestAudit ? (
             <div className="mt-auto border-t border-hairline bg-paper p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted">
@@ -421,8 +459,32 @@ export function OrganizerConsole({
 
               <div className="flex items-center justify-between border-t border-hairline pt-2 font-mono text-[11px] text-ink-muted">
                 <span>AUDIT HASH</span>
-                <span className="text-ink-primary">{formatShortHash(latestAudit.auditHash)}</span>
+                <button
+                  type="button"
+                  onClick={() => void handleCopyAuditHash(latestAudit.auditHash)}
+                  title={`Copy ${latestAudit.auditHash}`}
+                  className="inline-flex items-center gap-1.5 text-ink-primary transition hover:text-ink-secondary"
+                >
+                  <span>{formatShortHash(latestAudit.auditHash)}</span>
+                  {copiedHash ? (
+                    <span className="inline-flex items-center gap-0.5 text-[10px] text-[#1C5542]">
+                      <Check className="h-3 w-3" />
+                      Copied
+                    </span>
+                  ) : (
+                    <Copy className="h-3 w-3 text-ink-muted" />
+                  )}
+                </button>
               </div>
+            </div>
+          ) : (
+            <div className="mt-auto border-t border-hairline bg-paper/70 px-5 py-4">
+              <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
+                Audit Output Preview
+              </p>
+              <p className="mt-1 text-xs text-ink-secondary">
+                Submit a review above to run deterministic bias checks, update the attendee&apos;s tier, and anchor a SHA-256 audit hash to the ledger.
+              </p>
             </div>
           )}
         </section>

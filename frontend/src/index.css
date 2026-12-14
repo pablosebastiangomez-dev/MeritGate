@@ -7,18 +7,33 @@
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     background-color: #F7F5F0;
     color: #161614;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   h1, h2, h3, .font-editorial {
     font-family: 'Newsreader', Georgia, Cambria, serif;
     letter-spacing: -0.015em;
   }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #161614;
+    outline-offset: 2px;
+  }
 }
 
 .ledger-card {
-  @apply bg-surface border border-hairline;
+  @apply bg-surface border border-hairline shadow-[0_1px_2px_rgba(22,22,20,0.03)];
 }
 
 .ledger-rule {
   @apply border-t border-hairline;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }

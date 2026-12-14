@@ -1,4 +1,5 @@
-import { Calendar, CheckCircle2, FileCheck2, ShieldAlert, Sparkles } from 'lucide-react';
+import { useState } from 'react';
+import { Calendar, Check, CheckCircle2, Copy, FileCheck2, ShieldAlert, Sparkles } from 'lucide-react';
 import type { AttendeeProfile, UpcomingEvent } from '../types/meritgate';
 import { TIER_RANK } from '../types/meritgate';
 import {
@@ -31,7 +32,27 @@ export function AttendeePass({
   liveEvent,
   liveEligible,
 }: AttendeePassProps) {
+  const [copiedField, setCopiedField] = useState<'address' | 'hash' | null>(null);
   const attendee = attendees.find((a) => a.id === selectedAttendeeId) ?? attendees[0];
+
+  const handleCopy = async (field: 'address' | 'hash', value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedField(field);
+      setTimeout(() => setCopiedField(null), 1800);
+    } catch {
+      // Clipboard unavailable
+    }
+  };
+
+  const trustBarColor =
+    attendee.tier === 'Gold'
+      ? 'bg-[#B37D1B]'
+      : attendee.tier === 'Silver'
+        ? 'bg-[#566779]'
+        : attendee.tier === 'New'
+          ? 'bg-[#2A7A5E]'
+          : 'bg-[#B33030]';
 
   return (
     <div className="space-y-6">
@@ -111,9 +132,22 @@ export function AttendeePass({
                 <h2 className="mt-1 font-editorial text-2xl font-medium text-ink-primary">
                   {attendee.displayName}
                 </h2>
-                <p className="mt-0.5 font-mono text-xs text-ink-muted">
-                  {formatShortAddress(attendee.walletAddress)}
-                </p>
+                <button
+                  type="button"
+                  onClick={() => void handleCopy('address', attendee.walletAddress)}
+                  title={`Copy ${attendee.walletAddress}`}
+                  className="mt-1 inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted transition hover:text-ink-primary"
+                >
+                  <span>{formatShortAddress(attendee.walletAddress)}</span>
+                  {copiedField === 'address' ? (
+                    <span className="inline-flex items-center gap-0.5 text-[10px] text-[#1C5542]">
+                      <Check className="h-3 w-3" />
+                      Copied
+                    </span>
+                  ) : (
+                    <Copy className="h-3 w-3" />
+                  )}
+                </button>
               </div>
               <TierBadge tier={attendee.tier} size="md" />
             </div>
@@ -123,17 +157,29 @@ export function AttendeePass({
                 <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted">
                   Trust Index
                 </span>
-                <p className="mt-1 font-editorial text-4xl font-medium leading-none text-ink-primary">
+                <p className="mt-1 font-editorial text-4xl font-medium leading-none text-ink-primary tabular-nums">
                   {attendee.trustScore}
                   <span className="font-mono text-sm text-ink-muted"> /100</span>
                 </p>
+                <div
+                  className="mt-2.5 h-1.5 w-full overflow-hidden border border-hairline bg-paper"
+                  aria-hidden="true"
+                >
+                  <div
+                    className={`h-full transition-all duration-300 ${trustBarColor}`}
+                    style={{ width: `${Math.min(100, Math.max(0, attendee.trustScore))}%` }}
+                  />
+                </div>
               </div>
               <div className="border-l border-hairline pl-4">
                 <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted">
                   Validated Events
                 </span>
-                <p className="mt-1 font-editorial text-4xl font-medium leading-none text-ink-primary">
+                <p className="mt-1 font-editorial text-4xl font-medium leading-none text-ink-primary tabular-nums">
                   {attendee.validatedCheckins}
+                </p>
+                <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.06em] text-ink-muted">
+                  Portable On-Chain
                 </p>
               </div>
             </div>
@@ -144,7 +190,26 @@ export function AttendeePass({
               <span>LATEST AUDIT HASH</span>
               <span>{attendee.lastAuditDate}</span>
             </div>
-            <p className="break-all text-ink-primary">{formatShortHash(attendee.lastAuditHash)}</p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="truncate text-ink-primary" title={attendee.lastAuditHash}>
+                {formatShortHash(attendee.lastAuditHash)}
+              </p>
+              <button
+                type="button"
+                onClick={() => void handleCopy('hash', attendee.lastAuditHash)}
+                title={`Copy ${attendee.lastAuditHash}`}
+                className="inline-flex shrink-0 items-center gap-1 text-ink-muted transition hover:text-ink-primary"
+              >
+                {copiedField === 'hash' ? (
+                  <>
+                    <Check className="h-3 w-3 text-[#1C5542]" />
+                    <span className="text-[10px] text-[#1C5542]">Copied</span>
+                  </>
+                ) : (
+                  <Copy className="h-3 w-3" />
+                )}
+              </button>
+            </div>
           </div>
         </section>
 
@@ -243,30 +308,39 @@ export function AttendeePass({
             </span>
           </div>
 
-          <div className="divide-y divide-hairline">
-            {attendee.eventHistory.map((item) => (
-              <div key={item.id} className="px-5 py-4 space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-medium text-ink-primary">{item.eventTitle}</p>
-                  <span
-                    className={`border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] ${
-                      item.outcome === 'Validated'
-                        ? 'border-[#A7CFC0] bg-[#E8F3EE] text-[#1C5542]'
-                        : 'border-[#DFB0B0] bg-[#FBEAEA] text-[#8A2222]'
-                    }`}
-                  >
-                    {item.outcome}
-                  </span>
+          {attendee.eventHistory.length === 0 ? (
+            <div className="px-5 py-10 text-center">
+              <p className="text-sm font-medium text-ink-primary">No verified check-ins yet</p>
+              <p className="mt-1 text-xs text-ink-secondary">
+                Validated check-ins from curated events will appear here with immutable Stellar transaction hashes.
+              </p>
+            </div>
+          ) : (
+            <div className="divide-y divide-hairline">
+              {attendee.eventHistory.map((item) => (
+                <div key={item.id} className="px-5 py-4 space-y-1.5 transition-colors hover:bg-paper/60">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-medium text-ink-primary">{item.eventTitle}</p>
+                    <span
+                      className={`border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] ${
+                        item.outcome === 'Validated'
+                          ? 'border-[#A7CFC0] bg-[#E8F3EE] text-[#1C5542]'
+                          : 'border-[#DFB0B0] bg-[#FBEAEA] text-[#8A2222]'
+                      }`}
+                    >
+                      {item.outcome}
+                    </span>
+                  </div>
+                  <p className="text-xs text-ink-secondary">
+                    {item.organizerName} · {item.date}
+                  </p>
+                  <p className="font-mono text-[11px] text-ink-muted" title={item.txHash}>
+                    TX {formatShortHash(item.txHash)}
+                  </p>
                 </div>
-                <p className="text-xs text-ink-secondary">
-                  {item.organizerName} · {item.date}
-                </p>
-                <p className="font-mono text-[11px] text-ink-muted">
-                  TX {formatShortHash(item.txHash)}
-                </p>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </section>
       </div>
     </div>
