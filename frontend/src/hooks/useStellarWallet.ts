@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   WatchWalletChanges,
   WalletError,
@@ -65,19 +65,33 @@ export function useStellarWallet(): StellarWalletState {
   const [balanceError, setBalanceError] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const addressRef = useRef<string | null>(address);
+  const networkRef = useRef<string | null>(network);
+  const networkPassphraseRef = useRef<string | null>(networkPassphrase);
+  const balanceRequestIdRef = useRef<number>(0);
+
+  addressRef.current = address;
+  networkRef.current = network;
+  networkPassphraseRef.current = networkPassphrase;
+
   const loadBalance = useCallback(async (publicKey: string) => {
+    const requestId = ++balanceRequestIdRef.current;
     setBalanceLoading(true);
     setBalanceError(null);
     try {
       const result = await fetchTestnetXlmBalance(publicKey);
+      if (requestId !== balanceRequestIdRef.current) return;
       setBalance(result);
     } catch (err) {
+      if (requestId !== balanceRequestIdRef.current) return;
       setBalance(null);
       setBalanceError(
         err instanceof Error ? err.message : 'Unable to fetch Testnet XLM balance from Horizon.',
       );
     } finally {
-      setBalanceLoading(false);
+      if (requestId === balanceRequestIdRef.current) {
+        setBalanceLoading(false);
+      }
     }
   }, []);
 
@@ -107,29 +121,60 @@ export function useStellarWallet(): StellarWalletState {
     };
   }, [loadBalance]);
 
-  // Watch for active account or network changes in Freighter while connected.
+  // Single live watcher while connected: handles account switches, network switches,
+  // and revoked permissions / locked wallet without duplicating listeners or leaving stale sessions.
   useEffect(() => {
     if (status !== 'connected') return;
 
+    let disposed = false;
     const watcher = new WatchWalletChanges(3000);
     watcher.watch((changes) => {
+      if (disposed) return;
+
       const nextAddress = changes.address?.trim() ?? '';
-      if (nextAddress && isValidStellarPublicKey(nextAddress) && nextAddress !== address) {
+      if (changes.error || !nextAddress || !isValidStellarPublicKey(nextAddress)) {
+        // Extension locked or site access revoked — exit cleanly to read-only mode.
+        balanceRequestIdRef.current += 1;
+        writeWalletFlag(false);
+        setStatus('disconnected');
+        setAddress(null);
+        setNetwork(null);
+        setNetworkPassphrase(null);
+        setBalance(null);
+        setBalanceLoading(false);
+        setBalanceError(null);
+        return;
+      }
+
+      const addressChanged = nextAddress !== addressRef.current;
+      if (addressChanged) {
         setAddress(nextAddress);
         void loadBalance(nextAddress);
       }
-      if (changes.network && changes.network !== network) {
+
+      const nextNetwork = changes.network || networkRef.current;
+      const nextPassphrase = changes.networkPassphrase || networkPassphraseRef.current;
+      const networkChanged =
+        (Boolean(changes.network) && changes.network !== networkRef.current) ||
+        (Boolean(changes.networkPassphrase) &&
+          changes.networkPassphrase !== networkPassphraseRef.current);
+
+      if (changes.network && changes.network !== networkRef.current) {
         setNetwork(changes.network);
       }
-      if (changes.networkPassphrase && changes.networkPassphrase !== networkPassphrase) {
+      if (changes.networkPassphrase && changes.networkPassphrase !== networkPassphraseRef.current) {
         setNetworkPassphrase(changes.networkPassphrase);
+      }
+      if (networkChanged && !addressChanged && isTestnetNetwork(nextNetwork, nextPassphrase)) {
+        void loadBalance(nextAddress);
       }
     });
 
     return () => {
+      disposed = true;
       watcher.stop();
     };
-  }, [status, address, network, networkPassphrase, loadBalance]);
+  }, [status, loadBalance]);
 
   const connect = useCallback(async () => {
     setStatus('connecting');
@@ -161,12 +206,14 @@ export function useStellarWallet(): StellarWalletState {
   }, [loadBalance]);
 
   const disconnect = useCallback(() => {
+    balanceRequestIdRef.current += 1;
     writeWalletFlag(false);
     setStatus('disconnected');
     setAddress(null);
     setNetwork(null);
     setNetworkPassphrase(null);
     setBalance(null);
+    setBalanceLoading(false);
     setBalanceError(null);
     setErrorMessage(null);
   }, []);
