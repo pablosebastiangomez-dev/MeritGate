@@ -30,4 +30,6 @@ pub enum MeritGateError {
     NoPendingFees = 12,
     /// Fee settlement batch ID has already been settled for this event.
     AlreadySettled = 13,
+    /// Co-organizer has already been assigned to this event.
+    AlreadyAssigned = 14,
 }

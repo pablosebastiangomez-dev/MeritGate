@@ -7,7 +7,7 @@
 
 - **Repository:** `https://github.com/pablosebastiangomez-dev/MeritGate`
 - **Production App (Vercel):** `https://frontend-roan-one-69.vercel.app`
-- **Active Testnet Contract (`v1.15`):** `CAAV6WTQ3R66NFTUSARSAWCTRCLYMOIWYX63IXQHPR2S43CX2FGJO4P3` ([Stellar Lab](https://lab.stellar.org/r/testnet/contract/CAAV6WTQ3R66NFTUSARSAWCTRCLYMOIWYX63IXQHPR2S43CX2FGJO4P3))
+- **Active Testnet Contract (`v1.20`):** `CDQXXKPEAPXIX3E345XAS4IHT5I7O4WE2EO2DS3D2K5ZE2TLZCG4FSVK` ([Stellar Lab](https://lab.stellar.org/r/testnet/contract/CDQXXKPEAPXIX3E345XAS4IHT5I7O4WE2EO2DS3D2K5ZE2TLZCG4FSVK))
 - **Support Contact:** `pablosebastian.gomez@bue.edu.ar`
 
 ---
@@ -75,7 +75,7 @@ flowchart LR
 ## 4. Soroban Smart Contract Specification (`contracts/merit_gate`)
 
 - **SDK & Toolchain:** `soroban-sdk = "25.0.1"`, `#![no_std]`, Rust Edition 2021, compiled to `wasm32v1-none` with `opt-level = "z"`, `lto = true`, `codegen-units = 1`, `overflow-checks = true`, `strip = "symbols"`, and `panic = "abort"`.
-- **Latest Compiled Artifact (`v1.15`):** `27,168 bytes` optimized WASM (`40fc10843870eb30d84e3044bf3c1dcd463b67936c80f479bfb2f3ec50331313`), **19 exported functions**, **0 Clippy warnings**, **13/13 unit tests passing**.
+- **Latest Compiled Artifact (`v1.20`):** `29,555 bytes` optimized WASM (`0c6007601d0dd6a14ba0348e411ec7c85f8d99cd3db3a933445a20839b7cd531`), **21 exported functions**, **0 Clippy warnings**, **14/14 unit tests passing**.
 - **Atomic Initialization:** Uses Soroban Protocol 22+ `__constructor(admin, auditor, treasury, fee_token, fee_per_checkin)` to prevent front-running between deployment and initialization.
 
 ### 4.1 Storage Layout (`DataKey`)
@@ -89,8 +89,9 @@ flowchart LR
 | `DataKey::CheckIn(u64, Address)` | `Persistent` | `CheckInReceipt` | Immutable receipt preventing duplicate check-ins and proving fee settlement. |
 | `DataKey::FeeSettlement(u64, u64)` | `Persistent` | `FeeSettlementReceipt` | Idempotency record keyed by `(event_id, settlement_id)` preventing duplicate batch settlement. |
 | `DataKey::ReputationEval(Address)` | `Persistent` | `ReputationEvaluationReceipt` | Latest deterministic reputation evaluation audit trail for an attendee. |
+| `DataKey::EventCoOrganizer(u64, Address)` | `Persistent` | `CoOrganizerAssignmentReceipt` | Delegated co-organizer assignment record keyed by `(event_id, co_organizer)` with audit hash and timestamp. |
 
-### 4.2 Authorization & Access Control Matrix (All 19 Exported Functions)
+### 4.2 Authorization & Access Control Matrix (All 21 Exported Functions)
 
 | Entrypoint | Required Signer (`require_auth`) | State Transitions & Guards |
 | :--- | :--- | :--- |
@@ -107,8 +108,9 @@ flowchart LR
 | `close_event` | `organizer` | Requires ownership, `!event.closed`, non-zero `closing_hash`; sets `closed = true`, `closed_at`; freezes check-ins, exclusions, and settlements; returns `EventClosureReceipt`. |
 | `settle_validation_fee` | `organizer` | Requires `approved`, ownership, `!event.closed`, `!event.is_free_event` (`NoPendingFees`), `validated_units > 0`, unique `(event_id, settlement_id)` (`AlreadySettled`); overflow-safe `checked_mul`; transfers SAC tokens to `treasury`. |
 | `evaluate_reputation_tier` | `caller` (`auditor` or `admin`) | Requires `review_score <= 100`, non-zero `audit_hash`, attendee not `Restricted`; deterministically computes new score & tier from on-chain state; persists `ReputationEvaluationReceipt`. |
+| `assign_event_co_organizer` | `caller` (`admin` or `event.organizer`) | Requires open event (`EventNotFound` / `EventAlreadyClosed`), `co_organizer != event.organizer`, non-zero `assignment_hash` (`InvalidInput`), and no duplicate assignment (`AlreadyAssigned`); persists `CoOrganizerAssignmentReceipt` and emits `CoOrganizerAssignedEvent`. |
 | `check_eligibility` | Read-only | Returns `false` if `event.closed` or attendee is `Restricted` / below `min_tier`; `true` otherwise. |
-| `get_config`, `get_organizer`, `get_event`, `get_attendee`, `get_checkin` | Read-only | Pure persistent/instance state queries consumed by the frontend Soroban RPC read client. |
+| `get_config`, `get_organizer`, `get_event`, `get_attendee`, `get_checkin`, `get_event_co_organizer` | Read-only | Pure persistent/instance state queries consumed by the frontend Soroban RPC read client. |
 
 ### 4.3 Canonical Error Codes (`MeritGateError`)
 
@@ -241,7 +243,7 @@ Every push and pull request to `main` executes **three independent CI jobs** on 
 
 ---
 
-## 9. Complete Version History (`v1.1` → `v1.19`)
+## 9. Complete Version History (`v1.1` → `v1.20`)
 
 MeritGate increments the minor version (`1.x`) for each feature and engineering milestone:
 
@@ -264,6 +266,7 @@ MeritGate increments the minor version (`1.x`) for each feature and engineering 
 - **`v1.17` — Versioned Deployment Manifest (`testnetDeployments.json`) & Vercel Build Hardening:** Centralized Testnet deployments + per-deployment `defaultEventId` in `frontend/src/config/testnetDeployments.json` and pinned `installCommand`/`buildCommand`/`outputDirectory` in `frontend/vercel.json`.
 - **`v1.18` — Vite Bundle Code-Splitting (`manualChunks`):** Split `@stellar/*`, `react-vendor`, and `icons-vendor` into dedicated chunks, reducing the main app bundle from `812.54 kB` to `62.10 kB` (`16.57 kB` gzip) with zero build warnings.
 - **`v1.19` — Stellar Wallet (Freighter) Connection & Live Testnet XLM Balance:** Added zero-custody Freighter wallet detection, persistent session restore, live Horizon Testnet XLM balance (with graceful `404` unfunded handling), network mismatch warnings, and one-click `Use Connected Wallet` inspector integration across all three views.
+- **`v1.20` — New On-Chain Function `assign_event_co_organizer` (Delegated Event Co-Organizers):** Added `assign_event_co_organizer` + `get_event_co_organizer` with `CoOrganizerAssignmentReceipt`, `CoOrganizerAssignedEvent`, `DataKey::EventCoOrganizer`, `AlreadyAssigned = 14`, unit test (`14/14`), and dedicated multi-actor Testnet TX.
 
 ---
 
@@ -285,6 +288,7 @@ MeritGate increments the minor version (`1.x`) for each feature and engineering 
 | **`v1.12`** | `close_event` | `CCU4CROZUQEJS4CUGMCOOH5EFH5W6URSGYYJ7UBFVHB6HIG5RSLXRCWO` | 21,261 B | [d2d5e422…77ba9a](https://stellar.expert/explorer/testnet/tx/d2d5e422827afca05c8395d4f46fd7fc2f66f841e89b595582a75a24b977ba9a) |
 | **`v1.14`** | `settle_validation_fee` (`0.10 XLM` SAC) | `CAPHTYZJT2J2YYDX6FJ2S5XQRH2LSBHCYLX5HVHMYKCEFO66RQXYC2Y2` | 24,523 B | [b8caa175…064a4f](https://stellar.expert/explorer/testnet/tx/b8caa175934c404612ec0bc0eddee57a51c7f8e83243ac6b9088ba69f8064a4f) |
 | **`v1.15`** | `evaluate_reputation_tier` (`New → Silver`) | `CAAV6WTQ3R66NFTUSARSAWCTRCLYMOIWYX63IXQHPR2S43CX2FGJO4P3` | 27,168 B | [10ad8b4c…bc6f1b](https://stellar.expert/explorer/testnet/tx/10ad8b4c79b5d0bb4ae19ef75032fa240531784aafbc88b9640eb06b3bbc6f1b) |
+| **`v1.20`** | `assign_event_co_organizer` (Event `#3001`) | `CDQXXKPEAPXIX3E345XAS4IHT5I7O4WE2EO2DS3D2K5ZE2TLZCG4FSVK` | 29,555 B | [0ea821d4…4abcb5](https://stellar.expert/explorer/testnet/tx/0ea821d48eb526e41f1c052c525fe3f0661ad695cd7b5745588fd2e5434abcb5) |
 
 ---
 

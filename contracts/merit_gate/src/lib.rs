@@ -6,9 +6,9 @@ pub mod types;
 use errors::MeritGateError;
 use soroban_sdk::{contract, contractevent, contractimpl, token, Address, BytesN, Env};
 use types::{
-    AttendeeRecord, CheckInReceipt, ContractConfig, DataKey, EventClosureReceipt, EventRecord,
-    ExclusionReceipt, FeeSettlementReceipt, OrganizerProfile, RehabilitationReceipt,
-    ReputationEvaluationReceipt, Tier,
+    AttendeeRecord, CheckInReceipt, CoOrganizerAssignmentReceipt, ContractConfig, DataKey,
+    EventClosureReceipt, EventRecord, ExclusionReceipt, FeeSettlementReceipt, OrganizerProfile,
+    RehabilitationReceipt, ReputationEvaluationReceipt, Tier,
 };
 
 pub const EARLY_ADOPTER_FREE_EVENTS: u32 = 5;
@@ -121,6 +121,17 @@ pub struct ReputationTierEvaluatedEvent {
     pub validated_checkins: u32,
     pub excluded_attempts: u32,
     pub audit_hash: BytesN<32>,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct CoOrganizerAssignedEvent {
+    #[topic]
+    pub event_id: u64,
+    pub organizer: Address,
+    pub co_organizer: Address,
+    pub assigned_by: Address,
+    pub assignment_hash: BytesN<32>,
 }
 
 #[contract]
@@ -824,6 +835,66 @@ impl MeritGateContract {
         Ok(receipt)
     }
 
+    /// Assigns a delegated co-organizer to an open event with an auditable assignment hash.
+    /// Callable by the platform `admin` or the event's primary `organizer`.
+    pub fn assign_event_co_organizer(
+        env: Env,
+        caller: Address,
+        event_id: u64,
+        co_organizer: Address,
+        assignment_hash: BytesN<32>,
+    ) -> Result<CoOrganizerAssignmentReceipt, MeritGateError> {
+        caller.require_auth();
+
+        let event: EventRecord = env
+            .storage()
+            .persistent()
+            .get(&DataKey::Event(event_id))
+            .ok_or(MeritGateError::EventNotFound)?;
+
+        let config = Self::read_config(&env);
+        if caller != config.admin && caller != event.organizer {
+            return Err(MeritGateError::Unauthorized);
+        }
+
+        if event.closed {
+            return Err(MeritGateError::EventAlreadyClosed);
+        }
+
+        if co_organizer == event.organizer
+            || assignment_hash == BytesN::from_array(&env, &[0u8; 32])
+        {
+            return Err(MeritGateError::InvalidInput);
+        }
+
+        let key = DataKey::EventCoOrganizer(event_id, co_organizer.clone());
+        if env.storage().persistent().has(&key) {
+            return Err(MeritGateError::AlreadyAssigned);
+        }
+
+        let receipt = CoOrganizerAssignmentReceipt {
+            event_id,
+            organizer: event.organizer.clone(),
+            co_organizer: co_organizer.clone(),
+            assigned_by: caller.clone(),
+            assignment_hash: assignment_hash.clone(),
+            assigned_at: env.ledger().timestamp(),
+        };
+
+        env.storage().persistent().set(&key, &receipt);
+
+        CoOrganizerAssignedEvent {
+            event_id,
+            organizer: event.organizer,
+            co_organizer,
+            assigned_by: caller,
+            assignment_hash,
+        }
+        .publish(&env);
+
+        Ok(receipt)
+    }
+
     /// Updates the micro-fee per validated check-in for newly created fee-active events.
     pub fn set_fee_per_checkin(env: Env, new_fee: i128) -> Result<(), MeritGateError> {
         let mut config = Self::read_config(&env);
@@ -887,6 +958,16 @@ impl MeritGateContract {
         env.storage()
             .persistent()
             .get(&DataKey::CheckIn(event_id, attendee))
+    }
+
+    pub fn get_event_co_organizer(
+        env: Env,
+        event_id: u64,
+        co_organizer: Address,
+    ) -> Option<CoOrganizerAssignmentReceipt> {
+        env.storage()
+            .persistent()
+            .get(&DataKey::EventCoOrganizer(event_id, co_organizer))
     }
 
     fn read_config(env: &Env) -> ContractConfig {

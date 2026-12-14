@@ -2,7 +2,7 @@
 
 use super::*;
 use soroban_sdk::{
-    testutils::Address as _,
+    testutils::{Address as _, Events as _},
     token::{Client as TokenClient, StellarAssetClient},
     Address, BytesN, Env,
 };
@@ -615,4 +615,81 @@ fn test_evaluate_reputation_tier_promotions_demotions_and_guards() {
     assert_eq!(eval3.new_tier, Tier::New);
     assert_eq!(eval3.new_score, 56);
     assert_eq!(client.get_attendee(&attendee).tier, Tier::New);
+}
+
+#[test]
+fn test_assign_event_co_organizer_and_guards() {
+    let (env, admin, _auditor, _treasury, _token_id, contract_id) = setup_test(100_000);
+    let client = MeritGateContractClient::new(&env, &contract_id);
+
+    let org = Address::generate(&env);
+    let co_org_1 = Address::generate(&env);
+    let co_org_2 = Address::generate(&env);
+    let co_org_3 = Address::generate(&env);
+    let stranger = Address::generate(&env);
+
+    client.approve_organizer(&org, &true);
+    client.create_event(&org, &3001, &Tier::New, &false);
+
+    let hash_1 = BytesN::from_array(&env, &[0xC1; 32]);
+    let hash_2 = BytesN::from_array(&env, &[0xC2; 32]);
+    let hash_3 = BytesN::from_array(&env, &[0xC3; 32]);
+    let zero_hash = BytesN::from_array(&env, &[0x00; 32]);
+
+    // Non-existent event rejected
+    assert_eq!(
+        client.try_assign_event_co_organizer(&org, &9999, &co_org_1, &hash_1),
+        Err(Ok(MeritGateError::EventNotFound))
+    );
+
+    // Unauthorized caller rejected
+    assert_eq!(
+        client.try_assign_event_co_organizer(&stranger, &3001, &co_org_1, &hash_1),
+        Err(Ok(MeritGateError::Unauthorized))
+    );
+
+    // Invalid inputs: self-assignment as co-organizer or zero assignment hash
+    assert_eq!(
+        client.try_assign_event_co_organizer(&org, &3001, &org, &hash_1),
+        Err(Ok(MeritGateError::InvalidInput))
+    );
+    assert_eq!(
+        client.try_assign_event_co_organizer(&org, &3001, &co_org_1, &zero_hash),
+        Err(Ok(MeritGateError::InvalidInput))
+    );
+
+    // Primary organizer assigns co_org_1 on open event
+    let receipt = client.assign_event_co_organizer(&org, &3001, &co_org_1, &hash_1);
+    assert_eq!(env.events().all().events().len(), 1);
+    assert_eq!(receipt.event_id, 3001);
+    assert_eq!(receipt.organizer, org);
+    assert_eq!(receipt.co_organizer, co_org_1);
+    assert_eq!(receipt.assigned_by, org);
+    assert_eq!(receipt.assignment_hash, hash_1);
+
+    // Verify persisted state
+    let stored = client.get_event_co_organizer(&3001, &co_org_1).unwrap();
+    assert_eq!(stored, receipt);
+
+    // Duplicate assignment rejected
+    assert_eq!(
+        client.try_assign_event_co_organizer(&org, &3001, &co_org_1, &hash_2),
+        Err(Ok(MeritGateError::AlreadyAssigned))
+    );
+
+    // Platform admin can also assign a co-organizer on an open event
+    let admin_receipt = client.assign_event_co_organizer(&admin, &3001, &co_org_2, &hash_2);
+    assert_eq!(admin_receipt.assigned_by, admin);
+    assert_eq!(admin_receipt.co_organizer, co_org_2);
+    assert_eq!(
+        client.get_event_co_organizer(&3001, &co_org_2),
+        Some(admin_receipt)
+    );
+
+    // Closing event blocks subsequent co-organizer assignments
+    client.close_event(&org, &3001, &BytesN::from_array(&env, &[0xEE; 32]));
+    assert_eq!(
+        client.try_assign_event_co_organizer(&org, &3001, &co_org_3, &hash_3),
+        Err(Ok(MeritGateError::EventAlreadyClosed))
+    );
 }

@@ -145,6 +145,17 @@ pub struct ReputationEvaluationReceipt {
 }
 
 #[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct CoOrganizerAssignmentReceipt {
+    pub event_id: u64,
+    pub organizer: Address,
+    pub co_organizer: Address,
+    pub assigned_by: Address,
+    pub assignment_hash: BytesN<32>,
+    pub assigned_at: u64,
+}
+
+#[contracttype]
 #[derive(Clone)]
 pub enum DataKey {
     Config,
@@ -154,4 +165,5 @@ pub enum DataKey {
     CheckIn(u64, Address),
     FeeSettlement(u64, u64),
     ReputationEval(Address),
+    EventCoOrganizer(u64, Address),
 }

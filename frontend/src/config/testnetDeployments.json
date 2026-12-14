@@ -1,5 +1,12 @@
 [
   {
+    "version": "v1.20",
+    "label": "v1.20 (assign_event_co_organizer)",
+    "contractId": "CDQXXKPEAPXIX3E345XAS4IHT5I7O4WE2EO2DS3D2K5ZE2TLZCG4FSVK",
+    "defaultEventId": 3001,
+    "txHash": "0ea821d48eb526e41f1c052c525fe3f0661ad695cd7b5745588fd2e5434abcb5"
+  },
+  {
     "version": "v1.15",
     "label": "v1.15 (evaluate_reputation_tier)",
     "contractId": "CAAV6WTQ3R66NFTUSARSAWCTRCLYMOIWYX63IXQHPR2S43CX2FGJO4P3",
