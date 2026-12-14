@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react';
 import {
+  AlertTriangle,
   Check,
   Copy,
   ExternalLink,
+  LogOut,
   RefreshCw,
   RotateCcw,
   Search,
   SlidersHorizontal,
+  UserCheck,
+  Wallet,
+  X,
 } from 'lucide-react';
 import {
   KNOWN_TESTNET_CONTRACTS,
@@ -17,13 +22,16 @@ import {
   isValidStellarPublicKey,
   type LiveSorobanSnapshot,
 } from '../lib/sorobanClient';
+import { FREIGHTER_INSTALL_URL, FRIENDBOT_TESTNET_URL } from '../lib/stellarWallet';
 import type { SorobanQueryParams } from '../hooks/useSorobanState';
+import type { StellarWalletState } from '../hooks/useStellarWallet';
 
 interface TestnetStatusBarProps {
   snapshot: LiveSorobanSnapshot;
   query: SorobanQueryParams;
   loading: boolean;
   isCustomContract: boolean;
+  wallet: StellarWalletState;
   onRefresh: () => void;
   onUpdateQuery: (next: Partial<SorobanQueryParams>) => void;
   onResetContract: () => void;
@@ -34,11 +42,13 @@ export function TestnetStatusBar({
   query,
   loading,
   isCustomContract,
+  wallet,
   onRefresh,
   onUpdateQuery,
   onResetContract,
 }: TestnetStatusBarProps) {
   const [copied, setCopied] = useState<boolean>(false);
+  const [copiedWallet, setCopiedWallet] = useState<boolean>(false);
   const [inspectorOpen, setInspectorOpen] = useState<boolean>(false);
   const [contractInput, setContractInput] = useState<string>(query.contractId);
   const [orgInput, setOrgInput] = useState<string>(query.organizerAddress);
@@ -48,10 +58,17 @@ export function TestnetStatusBar({
 
   useEffect(() => {
     setContractInput(query.contractId);
+    setOrgInput(query.organizerAddress);
+    setAttInput(query.attendeeAddress);
     setEventInput(String(query.eventId));
-  }, [query.contractId, query.eventId]);
+  }, [query.contractId, query.organizerAddress, query.attendeeAddress, query.eventId]);
 
   const isLive = snapshot.dataSource === 'live_rpc';
+  const isInspectingConnectedWallet =
+    wallet.status === 'connected' &&
+    Boolean(wallet.address) &&
+    query.organizerAddress === wallet.address &&
+    query.attendeeAddress === wallet.address;
 
   const handleCopyContract = async () => {
     try {
@@ -60,6 +77,36 @@ export function TestnetStatusBar({
       setTimeout(() => setCopied(false), 1800);
     } catch {
       // Clipboard unavailable
+    }
+  };
+
+  const handleCopyWallet = async () => {
+    if (!wallet.address) return;
+    try {
+      await navigator.clipboard.writeText(wallet.address);
+      setCopiedWallet(true);
+      setTimeout(() => setCopiedWallet(false), 1800);
+    } catch {
+      // Clipboard unavailable
+    }
+  };
+
+  const handleUseConnectedWallet = (target: 'both' | 'organizer' | 'attendee' = 'both') => {
+    if (!wallet.address) return;
+    setValidationError(null);
+    if (target === 'both') {
+      setOrgInput(wallet.address);
+      setAttInput(wallet.address);
+      onUpdateQuery({
+        organizerAddress: wallet.address,
+        attendeeAddress: wallet.address,
+      });
+    } else if (target === 'organizer') {
+      setOrgInput(wallet.address);
+      onUpdateQuery({ organizerAddress: wallet.address });
+    } else {
+      setAttInput(wallet.address);
+      onUpdateQuery({ attendeeAddress: wallet.address });
     }
   };
 
@@ -206,6 +253,147 @@ export function TestnetStatusBar({
         </div>
       </div>
 
+      {/* Connected Stellar Wallet & Testnet XLM Balance Strip */}
+      {wallet.status === 'connected' && wallet.address && (
+        <div className="mt-3 flex flex-col gap-2.5 border-t border-hairline pt-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 border border-[#A7CFC0] bg-[#E8F3EE] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[#1C5542]">
+              <Wallet className="h-3 w-3" />
+              Freighter
+            </span>
+
+            {/* Connected Public Address (truncated + copy + full tooltip) */}
+            <div
+              title={wallet.address}
+              className="flex items-center gap-1.5 border border-hairline bg-paper px-2.5 py-0.5 font-mono text-[11px] text-ink-primary"
+            >
+              <span className="text-ink-muted">WALLET</span>
+              <span>{formatShortAddress(wallet.address)}</span>
+              <button
+                type="button"
+                onClick={handleCopyWallet}
+                title={`Copy ${wallet.address}`}
+                className="ml-0.5 text-ink-muted hover:text-ink-primary"
+              >
+                {copiedWallet ? (
+                  <Check className="h-3 w-3 text-[#1C5542]" />
+                ) : (
+                  <Copy className="h-3 w-3" />
+                )}
+              </button>
+            </div>
+
+            {/* Live Testnet XLM Balance */}
+            <div className="flex items-center gap-1.5 border border-hairline bg-paper px-2.5 py-0.5 font-mono text-[11px] text-ink-primary">
+              <span className="text-ink-muted">TESTNET</span>
+              {wallet.balanceLoading ? (
+                <span className="text-ink-secondary">Loading XLM…</span>
+              ) : wallet.balanceError ? (
+                <span className="text-[#8A2222]" title={wallet.balanceError}>
+                  Balance unavailable
+                </span>
+              ) : wallet.balance ? (
+                wallet.balance.funded ? (
+                  <span className="font-semibold text-[#1C5542]">{wallet.balance.xlm} XLM</span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 text-[#7A5410]">
+                    <span>0.00 XLM · Unfunded Testnet</span>
+                    <a
+                      href={FRIENDBOT_TESTNET_URL}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="underline underline-offset-2 hover:text-ink-primary"
+                      title="Fund this Testnet address via Stellar Friendbot"
+                    >
+                      Fund
+                    </a>
+                  </span>
+                )
+              ) : (
+                <span className="text-ink-muted">—</span>
+              )}
+              <button
+                type="button"
+                onClick={() => void wallet.refreshBalance()}
+                disabled={wallet.balanceLoading}
+                title="Refresh Testnet XLM balance from Horizon"
+                className="ml-0.5 text-ink-muted hover:text-ink-primary disabled:opacity-40"
+              >
+                <RefreshCw
+                  className={`h-3 w-3 ${wallet.balanceLoading ? 'animate-spin' : ''}`}
+                />
+              </button>
+            </div>
+
+            {/* Network Mismatch Warning */}
+            {wallet.isNetworkMismatch && (
+              <span
+                className="inline-flex items-center gap-1.5 border border-[#D9BE7B] bg-[#FBF3DF] px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.06em] text-[#7A5410]"
+                title={`Freighter is currently on ${wallet.network ?? 'another network'}. Switch Freighter to TESTNET.`}
+              >
+                <AlertTriangle className="h-3 w-3" />
+                Wallet on {wallet.network || 'UNKNOWN'} · Switch to TESTNET
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleUseConnectedWallet('both')}
+              className={`inline-flex items-center gap-1.5 border px-2.5 py-1 font-mono text-[11px] transition ${
+                isInspectingConnectedWallet
+                  ? 'border-[#A7CFC0] bg-[#E8F3EE] text-[#1C5542]'
+                  : 'border-hairline bg-paper text-ink-primary hover:border-ink-primary'
+              }`}
+              title="Inspect your connected Stellar address across Organizer Console, Attendee Pass, and Verification Ledger"
+            >
+              <UserCheck className="h-3 w-3" />
+              {isInspectingConnectedWallet ? 'Inspecting Connected Wallet' : 'Use Connected Wallet'}
+            </button>
+
+            <button
+              type="button"
+              onClick={wallet.disconnect}
+              className="inline-flex items-center gap-1.5 border border-hairline bg-paper px-2.5 py-1 font-mono text-[11px] text-ink-secondary transition hover:border-[#8A2222] hover:text-[#8A2222]"
+              title="Disconnect Freighter and return to read-only mode"
+            >
+              <LogOut className="h-3 w-3" />
+              Disconnect
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Wallet Detection / Connection Feedback */}
+      {(wallet.status === 'not_installed' || wallet.status === 'error') && wallet.errorMessage && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-2.5 font-mono text-[11px] text-[#7A5410]">
+          <div className="flex flex-wrap items-center gap-2">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+            <span>{wallet.errorMessage}</span>
+            {wallet.status === 'not_installed' && (
+              <a
+                href={FREIGHTER_INSTALL_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 border border-[#D9BE7B] bg-[#FBF3DF] px-2 py-0.5 text-[10px] uppercase tracking-[0.06em] text-[#7A5410] hover:border-ink-primary hover:text-ink-primary"
+              >
+                Install Freighter
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={wallet.dismissError}
+            aria-label="Dismiss wallet notice"
+            className="text-ink-muted hover:text-ink-primary"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
       {snapshot.error && (
         <p className="mt-2 border-t border-hairline pt-2 font-mono text-[11px] text-[#7A5410]">
           RPC fallback active ({snapshot.error}). Displaying curated preview state until Testnet RPC responds.
@@ -218,27 +406,58 @@ export function TestnetStatusBar({
           className="mt-3 space-y-3 border-t border-hairline pt-3"
         >
           {/* Preset Contract Switcher (persisted in localStorage, zero redeploy needed) */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted mr-1">
-              Testnet Deployments:
-            </span>
-            {KNOWN_TESTNET_CONTRACTS.map((preset) => {
-              const active = query.contractId === preset.contractId;
-              return (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted mr-1">
+                Testnet Deployments:
+              </span>
+              {KNOWN_TESTNET_CONTRACTS.map((preset) => {
+                const active = query.contractId === preset.contractId;
+                return (
+                  <button
+                    key={preset.contractId}
+                    type="button"
+                    onClick={() => handleSelectPreset(preset.contractId, preset.defaultEventId)}
+                    className={`border px-2 py-0.5 font-mono text-[10px] transition ${
+                      active
+                        ? 'border-ink-primary bg-ink-primary text-paper'
+                        : 'border-hairline bg-paper text-ink-secondary hover:border-ink-primary'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {wallet.status === 'connected' && wallet.address && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
+                  Connected Wallet:
+                </span>
                 <button
-                  key={preset.contractId}
                   type="button"
-                  onClick={() => handleSelectPreset(preset.contractId, preset.defaultEventId)}
-                  className={`border px-2 py-0.5 font-mono text-[10px] transition ${
-                    active
-                      ? 'border-ink-primary bg-ink-primary text-paper'
-                      : 'border-hairline bg-paper text-ink-secondary hover:border-ink-primary'
-                  }`}
+                  onClick={() => handleUseConnectedWallet('organizer')}
+                  className="border border-hairline bg-paper px-2 py-0.5 font-mono text-[10px] text-ink-primary hover:border-ink-primary"
                 >
-                  {preset.label}
+                  Use as Organizer
                 </button>
-              );
-            })}
+                <button
+                  type="button"
+                  onClick={() => handleUseConnectedWallet('attendee')}
+                  className="border border-hairline bg-paper px-2 py-0.5 font-mono text-[10px] text-ink-primary hover:border-ink-primary"
+                >
+                  Use as Attendee
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleUseConnectedWallet('both')}
+                  className="border border-ink-primary bg-ink-primary px-2 py-0.5 font-mono text-[10px] text-paper hover:bg-ink-secondary"
+                >
+                  Use Connected Wallet
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-12">

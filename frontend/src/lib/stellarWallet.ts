@@ -1,0 +1,185 @@
+import {
+  WatchWalletChanges,
+  getAddress,
+  getNetwork,
+  isAllowed,
+  isConnected,
+  requestAccess,
+} from '@stellar/freighter-api';
+import { SOROBAN_CONFIG, isValidStellarPublicKey } from './sorobanClient';
+
+export const HORIZON_TESTNET_URL =
+  import.meta.env.VITE_HORIZON_TESTNET_URL || 'https://horizon-testnet.stellar.org';
+
+export const FREIGHTER_INSTALL_URL = 'https://www.freighter.app/';
+export const FRIENDBOT_TESTNET_URL = 'https://laboratory.stellar.org/#account-creator?network=test';
+
+export interface ConnectedWalletSession {
+  address: string;
+  network: string;
+  networkPassphrase: string;
+}
+
+export interface TestnetBalanceResult {
+  xlm: string;
+  rawXlm: number;
+  funded: boolean;
+  fetchedAt: string;
+}
+
+export class WalletError extends Error {
+  code: 'NOT_INSTALLED' | 'REJECTED' | 'LOCKED' | 'UNKNOWN';
+
+  constructor(code: WalletError['code'], message: string) {
+    super(message);
+    this.name = 'WalletError';
+    this.code = code;
+  }
+}
+
+function extractFreighterError(err: unknown): string {
+  if (!err) return '';
+  if (typeof err === 'string') return err;
+  if (typeof err === 'object' && 'message' in err && typeof err.message === 'string') {
+    return err.message;
+  }
+  return String(err);
+}
+
+export function isTestnetNetwork(
+  network: string | null | undefined,
+  networkPassphrase?: string | null,
+): boolean {
+  const normalizedNet = (network ?? '').trim().toUpperCase();
+  if (normalizedNet === 'TESTNET') return true;
+  if (networkPassphrase && networkPassphrase.trim() === SOROBAN_CONFIG.networkPassphrase) {
+    return true;
+  }
+  return false;
+}
+
+export function formatXlmAmount(amount: number): string {
+  if (!Number.isFinite(amount) || amount < 0) return '0.00';
+  return new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 4,
+  }).format(amount);
+}
+
+/**
+ * Fetches live Testnet XLM balance from Stellar Testnet Horizon.
+ * Handles unfunded (404) Testnet accounts gracefully without throwing.
+ */
+export async function fetchTestnetXlmBalance(publicKey: string): Promise<TestnetBalanceResult> {
+  const trimmed = publicKey.trim();
+  if (!isValidStellarPublicKey(trimmed)) {
+    throw new Error('Invalid Stellar G... public key.');
+  }
+
+  const endpoint = `${HORIZON_TESTNET_URL.replace(/\/$/, '')}/accounts/${encodeURIComponent(trimmed)}`;
+  const response = await fetch(endpoint, {
+    headers: { Accept: 'application/json' },
+  });
+
+  if (response.status === 404) {
+    return {
+      xlm: '0.00',
+      rawXlm: 0,
+      funded: false,
+      fetchedAt: new Date().toISOString(),
+    };
+  }
+
+  if (!response.ok) {
+    throw new Error(`Horizon Testnet returned HTTP ${response.status}`);
+  }
+
+  const data = (await response.json()) as {
+    balances?: Array<{ asset_type?: string; balance?: string }>;
+  };
+
+  const nativeEntry = data.balances?.find((entry) => entry.asset_type === 'native');
+  const rawXlm = nativeEntry?.balance ? Number(nativeEntry.balance) : 0;
+  const safeAmount = Number.isFinite(rawXlm) ? rawXlm : 0;
+
+  return {
+    xlm: formatXlmAmount(safeAmount),
+    rawXlm: safeAmount,
+    funded: true,
+    fetchedAt: new Date().toISOString(),
+  };
+}
+
+/**
+ * Prompts Freighter for read-only public address access and reads active network.
+ * Never requests or stores private keys.
+ */
+export async function connectFreighterWallet(): Promise<ConnectedWalletSession> {
+  let installed = false;
+  try {
+    const conn = await isConnected();
+    installed = Boolean(conn?.isConnected);
+  } catch {
+    installed = false;
+  }
+
+  if (!installed) {
+    throw new WalletError(
+      'NOT_INSTALLED',
+      'Freighter browser extension was not detected. Install Freighter to connect a Stellar Testnet wallet.',
+    );
+  }
+
+  const access = await requestAccess();
+  if (access.error) {
+    const msg = extractFreighterError(access.error);
+    throw new WalletError(
+      'REJECTED',
+      msg || 'Wallet connection request was declined in Freighter.',
+    );
+  }
+
+  const address = access.address?.trim() ?? '';
+  if (!isValidStellarPublicKey(address)) {
+    throw new WalletError(
+      'LOCKED',
+      'Freighter did not return a valid G... public key. Unlock your Freighter wallet and try again.',
+    );
+  }
+
+  const net = await getNetwork();
+  return {
+    address,
+    network: net.network || 'UNKNOWN',
+    networkPassphrase: net.networkPassphrase || '',
+  };
+}
+
+/**
+ * Silently restores an existing authorized Freighter session on page reload.
+ * Returns null if Freighter is absent, locked, or no longer authorized.
+ */
+export async function restoreFreighterSession(): Promise<ConnectedWalletSession | null> {
+  try {
+    const conn = await isConnected();
+    if (!conn?.isConnected) return null;
+
+    const allowed = await isAllowed();
+    if (!allowed?.isAllowed) return null;
+
+    const addrRes = await getAddress();
+    const address = addrRes.address?.trim() ?? '';
+    if (!isValidStellarPublicKey(address)) return null;
+
+    const net = await getNetwork();
+    return {
+      address,
+      network: net.network || 'UNKNOWN',
+      networkPassphrase: net.networkPassphrase || '',
+    };
+  } catch {
+    return null;
+  }
+}
+
+export { WatchWalletChanges };

@@ -184,6 +184,10 @@ else                                                               -> New
   - `frontend/src/config/testnetDeployments.json` lists all verified Testnet deployments (`v1.15` → `v1.10`) with their Contract IDs, `defaultEventId`, and TX hashes.
   - `sorobanClient.ts` (`@stellar/stellar-sdk` `rpc.Server` + `simulateTransaction`) queries `get_config`, `get_organizer`, `get_event`, `get_attendee`, and `check_eligibility` in parallel with automatic fallback to preview state and explicit **`Live Testnet RPC`** vs **`Preview / Fallback`** badging.
   - `useSorobanState.ts` + `TestnetStatusBar.tsx` provide preset switching and custom `C...` / `G...` / Event ID inspection persisted in `localStorage` (`meritgate:contractId`), with one-click **Reset v1.15** and zero need to edit Vercel env vars when testing deployments.
+- **Stellar Wallet Connection (Freighter) & Live Testnet XLM Balance (`stellarWallet.ts`, `useStellarWallet.ts`):**
+  - Integrates `@stellar/freighter-api` with clean extension detection (`isConnected`, `isAllowed`, `requestAccess`, `getAddress`, `getNetwork`, `WatchWalletChanges`) and actionable install guidance if Freighter is not detected.
+  - Prominent **Connect Wallet** button in the top navigation bar (desktop & mobile) and connected wallet strip in `TestnetStatusBar` displaying the truncated `G...` public key (with copy button and full tooltip), live **Testnet XLM balance** from Stellar Testnet Horizon (`https://horizon-testnet.stellar.org/accounts/<G...>` — handling unfunded `404` accounts gracefully as `0.00 XLM · Unfunded Testnet` with a Friendbot link), and a **network mismatch warning** if Freighter is not set to `TESTNET`.
+  - One-click **Use Connected Wallet** actions (as Organizer, Attendee, or both) pipe the connected `G...` address straight into the live Soroban RPC inspector, while **Disconnect** cleanly returns to read-only mode. Session persistence across reloads uses an opt-in `localStorage` flag (`meritgate:walletConnected`) and re-verifies Freighter authorization silently without ever storing private keys.
 - **Vite Code-Splitting (`frontend/vite.config.ts`):**
   - `manualChunks` splits `@stellar/stellar-sdk`, `@stellar/stellar-base`, `react-vendor`, and `icons-vendor` into dedicated cacheable chunks, reducing the main app bundle by **92%** (`812.54 kB` → **`62.10 kB`** / `16.57 kB` gzip) with **0 build warnings**.
 
@@ -194,7 +198,7 @@ else                                                               -> New
 | Layer | Technologies | Path |
 | :--- | :--- | :--- |
 | **Smart Contract** | Rust (`no_std`), `soroban-sdk 25.0.1`, `wasm32v1-none` | `contracts/merit_gate/` |
-| **Frontend** | React 18, TypeScript 5.7 (strict), Vite 6, Tailwind CSS 3, `@stellar/stellar-sdk`, Lucide | `frontend/` |
+| **Frontend** | React 18, TypeScript 5.7 (strict), Vite 6, Tailwind CSS 3, `@stellar/stellar-sdk`, `@stellar/freighter-api`, Lucide | `frontend/` |
 | **Deployment Manifest** | Versioned JSON manifest driving default Contract ID & Event ID | `frontend/src/config/testnetDeployments.json` |
 | **AI Review Auditor** | Node.js 22, TypeScript (`NodeNext`), Zod 3, `node:crypto` SHA-256, `node:test` | `services/ai-review-auditor/` |
 | **Database** | PostgreSQL / Supabase Migrations with Row-Level Security (RLS) | `supabase/migrations/0001_meritgate_schema.sql` |
@@ -237,7 +241,7 @@ Every push and pull request to `main` executes **three independent CI jobs** on 
 
 ---
 
-## 9. Complete Version History (`v1.1` → `v1.18`)
+## 9. Complete Version History (`v1.1` → `v1.19`)
 
 MeritGate increments the minor version (`1.x`) for each feature and engineering milestone:
 
@@ -259,6 +263,7 @@ MeritGate increments the minor version (`1.x`) for each feature and engineering 
 - **`v1.16` — Runtime Contract Selector (`localStorage`) & `v1.15` Default:** Added deployment preset buttons, custom `C...` input persisted in `localStorage`, and one-click `Reset v1.15` in `TestnetStatusBar`.
 - **`v1.17` — Versioned Deployment Manifest (`testnetDeployments.json`) & Vercel Build Hardening:** Centralized Testnet deployments + per-deployment `defaultEventId` in `frontend/src/config/testnetDeployments.json` and pinned `installCommand`/`buildCommand`/`outputDirectory` in `frontend/vercel.json`.
 - **`v1.18` — Vite Bundle Code-Splitting (`manualChunks`):** Split `@stellar/*`, `react-vendor`, and `icons-vendor` into dedicated chunks, reducing the main app bundle from `812.54 kB` to `62.10 kB` (`16.57 kB` gzip) with zero build warnings.
+- **`v1.19` — Stellar Wallet (Freighter) Connection & Live Testnet XLM Balance:** Added zero-custody Freighter wallet detection, persistent session restore, live Horizon Testnet XLM balance (with graceful `404` unfunded handling), network mismatch warnings, and one-click `Use Connected Wallet` inspector integration across all three views.
 
 ---
 
