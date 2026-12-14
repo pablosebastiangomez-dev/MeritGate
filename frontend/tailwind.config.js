@@ -5,17 +5,18 @@ export default {
     extend: {
       colors: {
         paper: '#F7F5F0',
-        surface: '#FCFBF8',
+        surface: '#FAF8F4',
         muted: '#EFECE4',
-        hairline: '#D8D3C8',
+        hairline: '#DDD8CE',
         ink: {
-          primary: '#161614',
-          secondary: '#52504A',
-          muted: '#7A776E',
+          primary: '#1C1B18',
+          secondary: '#57544D',
+          muted: '#7E7A70',
         },
       },
       fontFamily: {
-        serif: ['"Newsreader"', 'Georgia', 'Cambria', '"Times New Roman"', 'serif'],
+        display: ['"Plus Jakarta Sans"', '"Inter"', 'system-ui', 'sans-serif'],
+        serif: ['"Plus Jakarta Sans"', '"Inter"', 'system-ui', 'sans-serif'],
         sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },

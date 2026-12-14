@@ -72,66 +72,62 @@ export function VerificationLedger({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       <div>
-        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-muted">
-          Immutable Audit Trail · Stellar Soroban ·{' '}
-          {dataSource === 'live_rpc' ? 'Live Testnet RPC' : 'Preview Mode'}
+        <span className="text-xs font-medium text-ink-muted">
+          Audit trail · Stellar Soroban ·{' '}
+          {dataSource === 'live_rpc' ? 'Live Testnet RPC' : 'Preview mode'}
         </span>
-        <h1 className="font-editorial text-2xl sm:text-3xl font-medium">Verification Ledger</h1>
+        <h1 className="mt-1 font-editorial text-2xl sm:text-3xl font-semibold text-ink-primary">
+          Verification Ledger
+        </h1>
         {dataSource === 'live_rpc' && liveEvent && (
-          <p className="mt-1 font-mono text-xs text-ink-secondary">
-            ON-CHAIN EVENT #{liveEvent.eventId} ({liveEvent.closed ? 'CLOSED' : 'OPEN'}) ·{' '}
-            {liveEvent.validatedCheckins} VALIDATED · {liveEvent.excludedAttempts} EXCLUDED ·{' '}
-            {liveEvent.totalFeesCollectedXlm.toFixed(2)} XLM COLLECTED
+          <p className="mt-1.5 font-mono text-xs text-ink-secondary tabular-nums">
+            Event #{liveEvent.eventId} ({liveEvent.closed ? 'Closed' : 'Open'}) ·{' '}
+            {liveEvent.validatedCheckins} validated · {liveEvent.excludedAttempts} excluded ·{' '}
+            {liveEvent.totalFeesCollectedXlm.toFixed(2)} XLM collected
           </p>
         )}
       </div>
 
       {/* KPI Metric Strip */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="ledger-card p-5">
-          <div className="flex items-center justify-between text-ink-muted">
-            <span className="font-mono text-[10px] uppercase tracking-[0.1em]">
-              Validated Check-Ins
-            </span>
+      <section className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+        <div className="ledger-card p-6">
+          <div className="flex items-center justify-between text-ink-secondary">
+            <span className="text-xs font-medium">Validated Check-Ins</span>
             <UserCheck className="h-4 w-4 text-[#1C5542]" />
           </div>
-          <p className="mt-2 font-editorial text-4xl font-medium text-ink-primary">
+          <p className="mt-3 font-editorial text-4xl font-semibold text-ink-primary tabular-nums">
             {validatedCount}
           </p>
-          <p className="mt-1 text-xs text-ink-secondary">
+          <p className="mt-1.5 text-xs text-ink-secondary">
             Admitted attendees meeting event tier thresholds
           </p>
         </div>
 
-        <div className="ledger-card p-5">
-          <div className="flex items-center justify-between text-ink-muted">
-            <span className="font-mono text-[10px] uppercase tracking-[0.1em]">
-              Excluded Attempts
-            </span>
+        <div className="ledger-card p-6">
+          <div className="flex items-center justify-between text-ink-secondary">
+            <span className="text-xs font-medium">Excluded Attempts</span>
             <ShieldAlert className="h-4 w-4 text-[#8A2222]" />
           </div>
-          <p className="mt-2 font-editorial text-4xl font-medium text-ink-primary">
+          <p className="mt-3 font-editorial text-4xl font-semibold text-ink-primary tabular-nums">
             {excludedCount}
           </p>
-          <p className="mt-1 text-xs text-ink-secondary">
+          <p className="mt-1.5 text-xs text-ink-secondary">
             Blocked by Restricted status or minimum tier gate
           </p>
         </div>
 
-        <div className="ledger-card p-5">
-          <div className="flex items-center justify-between text-ink-muted">
-            <span className="font-mono text-[10px] uppercase tracking-[0.1em]">
-              Fee Settlements
-            </span>
+        <div className="ledger-card p-6">
+          <div className="flex items-center justify-between text-ink-secondary">
+            <span className="text-xs font-medium">Fee Settlements</span>
             <Coins className="h-4 w-4 text-[#7A5410]" />
           </div>
-          <p className="mt-2 font-editorial text-4xl font-medium text-ink-primary">
+          <p className="mt-3 font-editorial text-4xl font-semibold text-ink-primary tabular-nums">
             {totalFeesXlm.toFixed(2)}
-            <span className="ml-1 font-mono text-sm text-ink-muted">XLM</span>
+            <span className="ml-1.5 font-mono text-sm font-normal text-ink-muted">XLM</span>
           </p>
-          <p className="mt-1 text-xs text-ink-secondary">
+          <p className="mt-1.5 text-xs text-ink-secondary">
             Settled after organizer free-event quota exhaustion
           </p>
         </div>
@@ -139,8 +135,8 @@ export function VerificationLedger({
 
       {/* Filter Tabs + Ledger Table */}
       <section className="ledger-card">
-        <div className="flex flex-col gap-3 border-b border-hairline px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-col gap-3 border-b border-hairline px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap gap-2">
             {FILTER_TABS.map((tab) => {
               const active = filter === tab.id;
               const count = countByTab(tab.id);
@@ -149,26 +145,20 @@ export function VerificationLedger({
                   key={tab.id}
                   type="button"
                   onClick={() => setFilter(tab.id)}
-                  className={`inline-flex items-center gap-1.5 border px-3 py-1.5 font-mono text-xs transition tabular-nums ${
+                  className={`inline-flex items-center gap-1.5 border px-3.5 py-1.5 text-xs transition tabular-nums ${
                     active
-                      ? 'border-ink-primary bg-ink-primary text-paper'
+                      ? 'border-ink-primary bg-muted font-medium text-ink-primary'
                       : 'border-hairline bg-paper text-ink-secondary hover:border-ink-primary hover:text-ink-primary'
                   }`}
                 >
                   <span>{tab.label}</span>
-                  <span
-                    className={`text-[10px] ${
-                      active ? 'text-paper/75' : 'text-ink-muted'
-                    }`}
-                  >
-                    ({count})
-                  </span>
+                  <span className="font-mono text-[11px] text-ink-muted">({count})</span>
                 </button>
               );
             })}
           </div>
           <span className="font-mono text-xs text-ink-muted tabular-nums">
-            {filteredEntries.length} ENTRIES
+            {filteredEntries.length} entries
           </span>
         </div>
 

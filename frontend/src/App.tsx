@@ -224,21 +224,23 @@ export function App() {
     <div className="min-h-screen bg-paper text-ink-primary pb-20 md:pb-12">
       {/* Editorial Top Header */}
       <header className="sticky top-0 z-20 border-b border-hairline bg-paper/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center border border-ink-primary bg-ink-primary font-editorial text-lg font-semibold text-paper">
+            <div className="flex h-8 w-8 items-center justify-center border border-ink-primary bg-ink-primary font-editorial text-base font-semibold text-paper">
               M
             </div>
-            <div>
-              <span className="font-editorial text-xl font-semibold tracking-tight">MeritGate</span>
-              <span className="ml-2 hidden sm:inline-block border-l border-hairline pl-2 font-mono text-[10px] uppercase tracking-[0.12em] text-ink-muted">
-                STELLAR SOROBAN · {SOROBAN_CONFIG.network}
+            <div className="flex items-baseline gap-2.5">
+              <span className="font-editorial text-lg font-semibold tracking-tight text-ink-primary">
+                MeritGate
+              </span>
+              <span className="hidden sm:inline-block border-l border-hairline pl-2.5 font-mono text-[11px] text-ink-muted">
+                Soroban · {SOROBAN_CONFIG.network}
               </span>
             </div>
           </div>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-1" aria-label="Primary Views">
+          <nav className="hidden md:flex items-center gap-1.5" aria-label="Primary Views">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = activeView === item.id;
@@ -247,9 +249,9 @@ export function App() {
                   key={item.id}
                   type="button"
                   onClick={() => setActiveView(item.id)}
-                  className={`inline-flex items-center gap-2 border px-3.5 py-1.5 font-mono text-xs transition ${
+                  className={`inline-flex items-center gap-2 border px-3.5 py-1.5 text-xs transition ${
                     active
-                      ? 'border-ink-primary bg-ink-primary text-paper'
+                      ? 'border-ink-primary bg-muted font-medium text-ink-primary'
                       : 'border-transparent text-ink-secondary hover:border-hairline hover:bg-surface hover:text-ink-primary'
                   }`}
                 >
@@ -309,7 +311,7 @@ export function App() {
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+      <main className="mx-auto max-w-6xl px-4 py-7 sm:px-6 sm:py-9">
         <TestnetStatusBar
           snapshot={snapshot}
           query={query}
@@ -400,9 +402,9 @@ export function App() {
               key={item.id}
               type="button"
               onClick={() => setActiveView(item.id)}
-              className={`flex flex-col items-center justify-center gap-1 py-2.5 font-mono text-[10px] uppercase tracking-[0.06em] ${
+              className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] transition ${
                 active
-                  ? 'bg-ink-primary text-paper'
+                  ? 'border-t-2 border-ink-primary bg-muted font-medium text-ink-primary'
                   : 'text-ink-secondary hover:bg-paper'
               }`}
             >

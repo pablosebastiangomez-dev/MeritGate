@@ -55,16 +55,18 @@ export function AttendeePass({
           : 'bg-[#B33030]';
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       {/* Persona Switcher for Inspecting All 4 Tiers */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted">
-            Portable Verifiable Credential · Stellar Soroban
+          <span className="text-xs font-medium text-ink-muted">
+            Verifiable credential · Stellar Soroban
           </span>
-          <h1 className="font-editorial text-2xl sm:text-3xl font-medium">Attendee Pass</h1>
+          <h1 className="mt-1 font-editorial text-2xl sm:text-3xl font-semibold text-ink-primary">
+            Attendee Pass
+          </h1>
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {attendees.map((a) => {
             const active = a.id === attendee.id;
             return (
@@ -72,10 +74,10 @@ export function AttendeePass({
                 key={a.id}
                 type="button"
                 onClick={() => onSelectAttendee(a.id)}
-                className={`border px-2.5 py-1 font-mono text-[11px] transition ${
+                className={`border px-3 py-1.5 text-xs transition ${
                   active
-                    ? 'border-ink-primary bg-ink-primary text-paper'
-                    : 'border-hairline bg-surface text-ink-secondary hover:border-ink-primary'
+                    ? 'border-ink-primary bg-muted font-medium text-ink-primary'
+                    : 'border-hairline bg-surface text-ink-secondary hover:border-ink-primary hover:text-ink-primary'
                 }`}
               >
                 {a.displayName.split(' ')[0]} · {a.tier}
@@ -121,15 +123,15 @@ export function AttendeePass({
       )}
 
       {/* Primary Pass Card + AI Trust Summary */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <section className="ledger-card p-6 lg:col-span-5 flex flex-col justify-between gap-6">
-          <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-7 lg:grid-cols-12">
+        <section className="ledger-card p-6 sm:p-7 lg:col-span-5 flex flex-col justify-between gap-6">
+          <div className="space-y-5">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-muted">
-                  MERITGATE PASS HOLDER
+                <span className="text-xs font-medium text-ink-muted">
+                  Pass holder
                 </span>
-                <h2 className="mt-1 font-editorial text-2xl font-medium text-ink-primary">
+                <h2 className="mt-1 font-editorial text-2xl font-semibold text-ink-primary">
                   {attendee.displayName}
                 </h2>
                 <button
@@ -214,31 +216,33 @@ export function AttendeePass({
         </section>
 
         {/* AI-Synthesized Trust Summary */}
-        <section className="ledger-card p-6 lg:col-span-7 flex flex-col justify-between gap-5">
+        <section className="ledger-card p-6 sm:p-7 lg:col-span-7 flex flex-col justify-between gap-6">
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-ink-primary" />
-              <h3 className="font-editorial text-xl font-medium">AI-Synthesized Trust Summary</h3>
+              <h3 className="font-editorial text-lg font-semibold text-ink-primary">
+                AI-Synthesized Trust Summary
+              </h3>
             </div>
             <p className="text-sm leading-relaxed text-ink-primary">{attendee.aiSummary}</p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-hairline pt-4">
-            <div className="border border-hairline bg-paper p-3">
-              <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
-                Bias Filter
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 border-t border-hairline pt-5">
+            <div className="border border-hairline bg-paper p-3.5">
+              <span className="text-[11px] font-medium text-ink-muted">
+                Bias filter
               </span>
               <p className="mt-1 font-mono text-xs text-ink-primary">Active · Weighted</p>
             </div>
-            <div className="border border-hairline bg-paper p-3">
-              <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
-                On-Chain Proof
+            <div className="border border-hairline bg-paper p-3.5">
+              <span className="text-[11px] font-medium text-ink-muted">
+                On-chain proof
               </span>
               <p className="mt-1 font-mono text-xs text-ink-primary">SHA-256 Anchored</p>
             </div>
-            <div className="border border-hairline bg-paper p-3">
-              <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
-                Gate Status
+            <div className="border border-hairline bg-paper p-3.5">
+              <span className="text-[11px] font-medium text-ink-muted">
+                Gate status
               </span>
               <p className="mt-1 font-mono text-xs text-ink-primary">
                 {attendee.tier === 'Restricted' ? 'Excluded' : `Admitted ≤ ${attendee.tier}`}
@@ -249,7 +253,7 @@ export function AttendeePass({
       </div>
 
       {/* Upcoming Events Eligibility + Verified History */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-7 lg:grid-cols-12">
         <section className="ledger-card lg:col-span-6">
           <div className="flex items-center justify-between border-b border-hairline px-5 py-4">
             <div className="flex items-center gap-2">

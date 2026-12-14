@@ -130,59 +130,59 @@ export function OrganizerConsole({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       {/* Top Organizer Header & Quota Strip */}
-      <section className="ledger-card p-5 sm:p-6">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-          <div className="space-y-2">
+      <section className="ledger-card p-6 sm:p-7">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+          <div className="space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 border border-[#A7CFC0] bg-[#E8F3EE] px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[#1C5542]">
+              <span className="inline-flex items-center gap-1.5 border border-[#A7CFC0] bg-[#E8F3EE] px-2.5 py-0.5 text-[11px] font-medium text-[#1C5542]">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 Verified Organizer
               </span>
-              <span className="border border-hairline bg-paper px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-secondary">
-                {organizer.earlyAdopter ? 'Early Adopter · 5 Free' : 'Standard Cohort · 3 Free'}
+              <span className="border border-hairline bg-paper px-2.5 py-0.5 text-[11px] text-ink-secondary">
+                {organizer.earlyAdopter ? 'Early Adopter · 5 free events' : 'Standard Cohort · 3 free events'}
               </span>
             </div>
 
-            <h1 className="font-editorial text-2xl sm:text-3xl font-medium text-ink-primary">
+            <h1 className="font-editorial text-2xl sm:text-3xl font-semibold text-ink-primary">
               {organizer.name}
             </h1>
             <p className="font-mono text-xs text-ink-muted">
-              WALLET {formatShortAddress(organizer.walletAddress)} ·{' '}
-              {dataSource === 'live_rpc' ? 'SYNCED FROM STELLAR TESTNET' : 'PREVIEW STATE'}
+              {formatShortAddress(organizer.walletAddress)} ·{' '}
+              {dataSource === 'live_rpc' ? 'Synced from Stellar Testnet' : 'Preview state'}
               {liveEvent
-                ? ` · ON-CHAIN EVENT #${liveEvent.eventId} (${liveEvent.closed ? 'CLOSED' : 'OPEN'})`
+                ? ` · Event #${liveEvent.eventId} (${liveEvent.closed ? 'Closed' : 'Open'})`
                 : ''}
             </p>
           </div>
 
           {/* Quota & Fee Mode Block */}
-          <div className="flex flex-col sm:flex-row gap-3 lg:items-stretch">
+          <div className="flex flex-col sm:flex-row gap-3.5 lg:items-stretch">
             <div
-              className={`border px-4 py-3 min-w-[240px] ${
+              className={`border px-4 py-3.5 min-w-[250px] ${
                 isFeeActive
                   ? 'border-[#D9BE7B] bg-[#FBF3DF]'
                   : 'border-hairline bg-paper'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted">
-                  Event Quota Status
+                <span className="text-xs font-medium text-ink-secondary">
+                  Free event quota
                 </span>
                 {isFeeActive ? (
-                  <Coins className="h-3.5 w-3.5 text-[#7A5410]" />
+                  <Coins className="h-4 w-4 text-[#7A5410]" />
                 ) : (
-                  <CheckCircle2 className="h-3.5 w-3.5 text-[#1C5542]" />
+                  <CheckCircle2 className="h-4 w-4 text-[#1C5542]" />
                 )}
               </div>
-              <p className="mt-1 font-mono text-sm font-medium text-ink-primary tabular-nums">
+              <p className="mt-1.5 font-mono text-sm font-medium text-ink-primary tabular-nums">
                 {isFeeActive
                   ? `0 of ${organizer.freeEventsGranted} free events left`
                   : `${organizer.freeEventsRemaining} of ${organizer.freeEventsGranted} free events left`}
               </p>
               <div
-                className="mt-2 h-1.5 w-full overflow-hidden border border-hairline bg-surface"
+                className="mt-2.5 h-1.5 w-full overflow-hidden border border-hairline bg-surface"
                 aria-hidden="true"
               >
                 <div
@@ -192,10 +192,10 @@ export function OrganizerConsole({
                   style={{ width: `${isFeeActive ? 100 : quotaPct}%` }}
                 />
               </div>
-              <p className="mt-1.5 text-xs text-ink-secondary">
+              <p className="mt-2 text-xs text-ink-secondary">
                 {isFeeActive
-                  ? `Fee-active mode · ${organizer.feePerCheckinXlm.toFixed(2)} XLM / validated check-in`
-                  : '0.00 XLM check-in fee while free quota > 0'}
+                  ? `Fee-active · ${organizer.feePerCheckinXlm.toFixed(2)} XLM / validated check-in`
+                  : '0.00 XLM check-in fee while free quota remains'}
               </p>
             </div>
 
@@ -203,7 +203,7 @@ export function OrganizerConsole({
               <button
                 type="button"
                 onClick={onCreateEvent}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 border border-ink-primary bg-ink-primary px-4 py-2 font-mono text-xs uppercase tracking-[0.06em] text-paper transition hover:bg-ink-secondary"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 border border-ink-primary bg-ink-primary px-4 py-2.5 text-xs font-medium text-paper transition hover:bg-ink-secondary"
               >
                 <Plus className="h-3.5 w-3.5" />
                 {isFeeActive ? 'Create Fee Event' : 'Use 1 Free Event'}
@@ -211,7 +211,7 @@ export function OrganizerConsole({
               <button
                 type="button"
                 onClick={onToggleOrganizerCohort}
-                className="inline-flex items-center justify-center border border-hairline bg-surface px-3 py-1.5 font-mono text-[11px] text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
+                className="inline-flex items-center justify-center border border-hairline bg-surface px-3.5 py-2 text-xs text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
               >
                 Switch 5 → 3 Cohort
               </button>
@@ -220,17 +220,17 @@ export function OrganizerConsole({
         </div>
 
         {/* Tier Filter & Exclusion Rule Bar */}
-        <div className="mt-6 border-t border-hairline pt-4">
-          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="mt-7 border-t border-hairline pt-5">
+          <div className="flex flex-col gap-3.5 md:flex-row md:items-center md:justify-between">
             <div>
-              <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted">
-                Active Event Gating Policy · {currentEventTitle}
+              <span className="text-xs font-medium text-ink-muted">
+                Gating policy · {currentEventTitle}
               </span>
-              <p className="mt-0.5 text-sm font-medium text-ink-primary">
+              <p className="mt-1 text-sm font-medium text-ink-primary">
                 {ADMIT_RULES.find((r) => r.minTier === minTier)?.label}
               </p>
             </div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {(['New', 'Silver', 'Gold'] as const).map((tierOption) => {
                 const active = minTier === tierOption;
                 return (
@@ -238,10 +238,10 @@ export function OrganizerConsole({
                     key={tierOption}
                     type="button"
                     onClick={() => onChangeMinTier(tierOption)}
-                    className={`border px-3 py-1.5 font-mono text-xs transition ${
+                    className={`border px-3.5 py-1.5 text-xs transition ${
                       active
-                        ? 'border-ink-primary bg-ink-primary text-paper'
-                        : 'border-hairline bg-paper text-ink-secondary hover:border-ink-primary'
+                        ? 'border-ink-primary bg-muted font-medium text-ink-primary'
+                        : 'border-hairline bg-paper text-ink-secondary hover:border-ink-primary hover:text-ink-primary'
                     }`}
                   >
                     Min: {tierOption}
@@ -254,18 +254,20 @@ export function OrganizerConsole({
       </section>
 
       {/* Main Split: Check-In Roster + Post-Event AI Review Panel */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+      <div className="grid grid-cols-1 gap-7 xl:grid-cols-12">
         {/* Check-In Roster */}
         <section className="ledger-card xl:col-span-7">
-          <div className="flex items-center justify-between border-b border-hairline px-5 py-4">
+          <div className="flex items-center justify-between gap-4 border-b border-hairline px-6 py-5">
             <div>
-              <h2 className="font-editorial text-xl font-medium">Check-In Roster</h2>
-              <p className="text-xs text-ink-secondary">
+              <h2 className="font-editorial text-lg font-semibold text-ink-primary">
+                Check-In Roster
+              </h2>
+              <p className="mt-0.5 text-xs text-ink-secondary">
                 Soroban gating rejects Restricted and below-threshold attendees on-chain.
               </p>
             </div>
-            <span className="border border-hairline bg-paper px-2.5 py-1 font-mono text-[11px] text-ink-secondary tabular-nums">
-              {validatedCount}/{attendees.length} VALIDATED
+            <span className="shrink-0 border border-hairline bg-paper px-2.5 py-1 font-mono text-[11px] text-ink-secondary tabular-nums">
+              {validatedCount}/{attendees.length} validated
             </span>
           </div>
 
@@ -346,20 +348,22 @@ export function OrganizerConsole({
 
         {/* Post-Event Review + AI Summary Panel */}
         <section className="ledger-card xl:col-span-5 flex flex-col">
-          <div className="border-b border-hairline px-5 py-4">
+          <div className="border-b border-hairline px-6 py-5">
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-ink-primary" />
-              <h2 className="font-editorial text-xl font-medium">Post-Event AI Review Auditor</h2>
+              <h2 className="font-editorial text-lg font-semibold text-ink-primary">
+                Post-Event AI Review Auditor
+              </h2>
             </div>
-            <p className="mt-0.5 text-xs text-ink-secondary">
-              Deterministic checks + AI bias filtering before committing tier &amp; SHA-256 audit hash.
+            <p className="mt-1 text-xs text-ink-secondary">
+              Deterministic bias checks before anchoring tier and SHA-256 audit hash.
             </p>
           </div>
 
-          <form onSubmit={handleRunAudit} className="space-y-4 p-5">
+          <form onSubmit={handleRunAudit} className="space-y-5 p-6">
             <div>
-              <label className="block font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted">
-                Attendee Under Review
+              <label className="block text-xs font-medium text-ink-secondary">
+                Attendee
               </label>
               <select
                 value={selectedAttendeeId}
@@ -374,20 +378,20 @@ export function OrganizerConsole({
               </select>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-3 gap-3">
               {[
                 { label: 'Punctuality', value: punctuality, setter: setPunctuality },
                 { label: 'Conduct', value: conduct, setter: setConduct },
                 { label: 'Contribution', value: contribution, setter: setContribution },
               ].map((metric) => (
-                <div key={metric.label} className="border border-hairline bg-paper p-2.5">
-                  <span className="block font-mono text-[10px] uppercase tracking-[0.06em] text-ink-muted">
+                <div key={metric.label} className="border border-hairline bg-paper p-3">
+                  <span className="block text-[11px] font-medium text-ink-secondary">
                     {metric.label}
                   </span>
                   <select
                     value={metric.value}
                     onChange={(e) => metric.setter(Number(e.target.value))}
-                    className="mt-1 w-full bg-transparent font-mono text-sm font-medium text-ink-primary focus:outline-none"
+                    className="mt-1.5 w-full bg-transparent font-mono text-sm font-medium text-ink-primary focus:outline-none tabular-nums"
                   >
                     {[5, 4, 3, 2, 1].map((n) => (
                       <option key={n} value={n}>
@@ -399,7 +403,7 @@ export function OrganizerConsole({
               ))}
             </div>
 
-            <label className="flex items-center gap-2 border border-hairline bg-paper px-3 py-2 text-xs text-ink-primary cursor-pointer">
+            <label className="flex items-center gap-2.5 border border-hairline bg-paper px-3.5 py-2.5 text-xs text-ink-primary cursor-pointer">
               <input
                 type="checkbox"
                 checked={noShowOrDisruption}
@@ -410,14 +414,17 @@ export function OrganizerConsole({
             </label>
 
             <div>
-              <label className="block font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted">
-                Organizer Observation (Sanitized &amp; Bias-Filtered)
-              </label>
+              <div className="flex items-baseline justify-between gap-2">
+                <label className="text-xs font-medium text-ink-secondary">
+                  Organizer notes
+                </label>
+                <span className="text-[11px] text-ink-muted">Sanitized &amp; bias-filtered</span>
+              </div>
               <textarea
                 rows={3}
                 value={organizerNotes}
                 onChange={(e) => setOrganizerNotes(e.target.value)}
-                className="mt-1.5 w-full border border-hairline bg-paper p-2.5 text-xs leading-relaxed text-ink-primary focus:border-ink-primary focus:outline-none"
+                className="mt-1.5 w-full border border-hairline bg-paper p-3 text-xs leading-relaxed text-ink-primary focus:border-ink-primary focus:outline-none"
                 placeholder="Objective notes on attendance, punctuality, and community conduct..."
               />
             </div>
@@ -425,7 +432,7 @@ export function OrganizerConsole({
             <button
               type="submit"
               disabled={isAuditing}
-              className="w-full inline-flex items-center justify-center gap-2 border border-ink-primary bg-ink-primary px-4 py-2.5 font-mono text-xs uppercase tracking-[0.08em] text-paper transition hover:bg-ink-secondary disabled:opacity-50"
+              className="w-full inline-flex items-center justify-center gap-2 border border-ink-primary bg-ink-primary px-4 py-2.5 text-xs font-medium text-paper transition hover:bg-ink-secondary disabled:opacity-50"
             >
               <Sparkles className="h-3.5 w-3.5" />
               {isAuditing ? 'Auditing & Hashing…' : 'Run AI Audit & Commit Tier'}
@@ -433,10 +440,10 @@ export function OrganizerConsole({
           </form>
 
           {latestAudit ? (
-            <div className="mt-auto border-t border-hairline bg-paper p-5 space-y-3">
+            <div className="mt-auto border-t border-hairline bg-paper p-6 space-y-3.5">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted">
-                  Committed Audit Result
+                <span className="text-xs font-medium text-ink-secondary">
+                  Committed audit result
                 </span>
                 <TierBadge tier={latestAudit.recommendedTier} />
               </div>
@@ -444,10 +451,10 @@ export function OrganizerConsole({
               <p className="text-xs leading-relaxed text-ink-primary">{latestAudit.summary}</p>
 
               {latestAudit.biasFlags.length > 0 && (
-                <div className="space-y-1 border border-[#D9BE7B] bg-[#FBF3DF] p-2.5">
-                  <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase text-[#7A5410]">
-                    <AlertTriangle className="h-3 w-3" />
-                    Deterministic Guardrails Triggered
+                <div className="space-y-1 border border-[#D9BE7B] bg-[#FBF3DF] p-3">
+                  <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#7A5410]">
+                    <AlertTriangle className="h-3.5 w-3.5" />
+                    Deterministic guardrails triggered
                   </div>
                   <ul className="list-disc pl-4 text-[11px] text-[#7A5410]">
                     {latestAudit.biasFlags.map((flag) => (
@@ -457,8 +464,8 @@ export function OrganizerConsole({
                 </div>
               )}
 
-              <div className="flex items-center justify-between border-t border-hairline pt-2 font-mono text-[11px] text-ink-muted">
-                <span>AUDIT HASH</span>
+              <div className="flex items-center justify-between border-t border-hairline pt-2.5 font-mono text-[11px] text-ink-muted">
+                <span>Audit hash</span>
                 <button
                   type="button"
                   onClick={() => void handleCopyAuditHash(latestAudit.auditHash)}
@@ -478,12 +485,10 @@ export function OrganizerConsole({
               </div>
             </div>
           ) : (
-            <div className="mt-auto border-t border-hairline bg-paper/70 px-5 py-4">
-              <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
-                Audit Output Preview
-              </p>
-              <p className="mt-1 text-xs text-ink-secondary">
-                Submit a review above to run deterministic bias checks, update the attendee&apos;s tier, and anchor a SHA-256 audit hash to the ledger.
+            <div className="mt-auto border-t border-hairline bg-paper/70 px-6 py-4">
+              <p className="text-xs font-medium text-ink-secondary">Audit preview</p>
+              <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                Submit a review above to run deterministic bias checks, update the attendee&apos;s tier, and anchor a SHA-256 audit hash.
               </p>
             </div>
           )}

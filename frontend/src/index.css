@@ -6,14 +6,18 @@
   html {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     background-color: #F7F5F0;
-    color: #161614;
+    color: #1C1B18;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   h1, h2, h3, .font-editorial {
-    font-family: 'Newsreader', Georgia, Cambria, serif;
-    letter-spacing: -0.015em;
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    letter-spacing: -0.02em;
+  }
+
+  svg.lucide {
+    stroke-width: 1.75;
   }
 
   button:focus-visible,
@@ -21,13 +25,13 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid #161614;
+    outline: 2px solid #1C1B18;
     outline-offset: 2px;
   }
 }
 
 .ledger-card {
-  @apply bg-surface border border-hairline shadow-[0_1px_2px_rgba(22,22,20,0.03)];
+  @apply bg-surface border border-hairline shadow-[0_1px_2px_rgba(28,27,24,0.03)];
 }
 
 .ledger-rule {

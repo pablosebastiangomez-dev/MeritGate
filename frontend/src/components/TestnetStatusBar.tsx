@@ -170,7 +170,7 @@ export function TestnetStatusBar({
   return (
     <section
       aria-label="Stellar Testnet RPC and Wallet Status"
-      className="ledger-card mb-6 px-4 py-3.5 sm:px-5"
+      className="ledger-card mb-7 px-4 py-4 sm:px-6"
     >
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         {/* Left: Data Source + Contract ID + Sync Metadata */}
@@ -276,10 +276,10 @@ export function TestnetStatusBar({
             type="button"
             onClick={onRefresh}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 border border-ink-primary bg-ink-primary px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-paper transition hover:bg-ink-secondary disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 border border-hairline bg-paper px-3 py-1.5 text-xs font-medium text-ink-primary transition hover:border-ink-primary disabled:opacity-50"
           >
-            <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
-            {loading ? 'Syncing' : 'Refresh'}
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            {loading ? 'Syncing…' : 'Refresh'}
           </button>
         </div>
       </div>
@@ -452,10 +452,10 @@ export function TestnetStatusBar({
                     key={preset.contractId}
                     type="button"
                     onClick={() => handleSelectPreset(preset.contractId, preset.defaultEventId)}
-                    className={`border px-2 py-0.5 font-mono text-[10px] transition ${
+                    className={`border px-2.5 py-1 font-mono text-[11px] transition ${
                       active
-                        ? 'border-ink-primary bg-ink-primary text-paper'
-                        : 'border-hairline bg-paper text-ink-secondary hover:border-ink-primary'
+                        ? 'border-ink-primary bg-muted font-medium text-ink-primary'
+                        : 'border-hairline bg-paper text-ink-secondary hover:border-ink-primary hover:text-ink-primary'
                     }`}
                   >
                     {preset.label}
@@ -494,55 +494,55 @@ export function TestnetStatusBar({
             )}
           </div>
 
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
+          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-12">
             <div className="md:col-span-4">
-              <label className="block font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
-                Contract ID (C...) · Saved Locally
+              <label className="block text-xs font-medium text-ink-secondary">
+                Contract ID (C…) · Saved locally
               </label>
               <input
                 type="text"
                 value={contractInput}
                 onChange={(e) => setContractInput(e.target.value)}
-                className="mt-1 w-full border border-hairline bg-paper px-2.5 py-1.5 font-mono text-xs text-ink-primary focus:border-ink-primary focus:outline-none"
+                className="mt-1.5 w-full border border-hairline bg-paper px-3 py-2 font-mono text-xs text-ink-primary focus:border-ink-primary focus:outline-none"
               />
             </div>
             <div className="md:col-span-3">
-              <label className="block font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
-                Organizer Address (G...)
+              <label className="block text-xs font-medium text-ink-secondary">
+                Organizer (G…)
               </label>
               <input
                 type="text"
                 value={orgInput}
                 onChange={(e) => setOrgInput(e.target.value)}
-                className="mt-1 w-full border border-hairline bg-paper px-2.5 py-1.5 font-mono text-xs text-ink-primary focus:border-ink-primary focus:outline-none"
+                className="mt-1.5 w-full border border-hairline bg-paper px-3 py-2 font-mono text-xs text-ink-primary focus:border-ink-primary focus:outline-none"
               />
             </div>
             <div className="md:col-span-3">
-              <label className="block font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
-                Attendee Address (G...)
+              <label className="block text-xs font-medium text-ink-secondary">
+                Attendee (G…)
               </label>
               <input
                 type="text"
                 value={attInput}
                 onChange={(e) => setAttInput(e.target.value)}
-                className="mt-1 w-full border border-hairline bg-paper px-2.5 py-1.5 font-mono text-xs text-ink-primary focus:border-ink-primary focus:outline-none"
+                className="mt-1.5 w-full border border-hairline bg-paper px-3 py-2 font-mono text-xs text-ink-primary focus:border-ink-primary focus:outline-none"
               />
             </div>
             <div className="md:col-span-2 flex flex-col justify-between">
-              <label className="block font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
+              <label className="block text-xs font-medium text-ink-secondary">
                 Event ID
               </label>
-              <div className="mt-1 flex gap-1.5">
+              <div className="mt-1.5 flex gap-1.5">
                 <input
                   type="number"
                   min={1}
                   value={eventInput}
                   onChange={(e) => setEventInput(e.target.value)}
-                  className="w-full border border-hairline bg-paper px-2 py-1.5 font-mono text-xs text-ink-primary focus:border-ink-primary focus:outline-none"
+                  className="w-full border border-hairline bg-paper px-2.5 py-2 font-mono text-xs text-ink-primary focus:border-ink-primary focus:outline-none"
                 />
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center border border-ink-primary bg-ink-primary px-2.5 py-1.5 font-mono text-xs text-paper hover:bg-ink-secondary"
+                  className="inline-flex items-center justify-center border border-ink-primary bg-ink-primary px-3 py-2 text-xs text-paper hover:bg-ink-secondary"
                   title="Query Stellar Testnet RPC"
                 >
                   <Search className="h-3.5 w-3.5" />
