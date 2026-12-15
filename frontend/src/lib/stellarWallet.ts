@@ -5,7 +5,16 @@ import {
   isAllowed,
   isConnected,
   requestAccess,
+  signTransaction,
 } from '@stellar/freighter-api';
+import {
+  Asset,
+  BASE_FEE,
+  Horizon,
+  Memo,
+  Operation,
+  TransactionBuilder,
+} from '@stellar/stellar-sdk';
 import { SOROBAN_CONFIG, isValidStellarPublicKey } from './sorobanClient';
 
 export const HORIZON_TESTNET_URL =
@@ -13,6 +22,29 @@ export const HORIZON_TESTNET_URL =
 
 export const FREIGHTER_INSTALL_URL = 'https://www.freighter.app/';
 export const FRIENDBOT_TESTNET_URL = 'https://laboratory.stellar.org/#account-creator?network=test';
+export const DEFAULT_PAYMENT_MEMO = 'SHIP-S97KF8';
+
+export function getStellarExpertTxUrl(txHash: string): string {
+  return `https://stellar.expert/explorer/testnet/tx/${encodeURIComponent(txHash)}`;
+}
+
+export interface TestnetPaymentInput {
+  sourceAddress: string;
+  destination: string;
+  amountXlm: string;
+  memo: string;
+  network: string | null;
+  networkPassphrase: string | null;
+}
+
+export interface TestnetPaymentResult {
+  txHash: string;
+  ledger: number;
+  explorerUrl: string;
+  destination: string;
+  amountXlm: string;
+  memo: string;
+}
 
 export interface ConnectedWalletSession {
   address: string;
@@ -180,6 +212,93 @@ export async function restoreFreighterSession(): Promise<ConnectedWalletSession 
   } catch {
     return null;
   }
+}
+
+/**
+ * Builds, signs via Freighter (zero private key custody), and submits a native XLM
+ * payment transaction on Stellar Testnet via Horizon, waiting for ledger confirmation.
+ */
+export async function sendTestnetXlmPayment(
+  input: TestnetPaymentInput,
+): Promise<TestnetPaymentResult> {
+  const sourceAddress = input.sourceAddress.trim();
+  const destination = input.destination.trim();
+  const memoText = input.memo.trim();
+  const parsedAmount = Number(input.amountXlm.trim());
+
+  if (!isValidStellarPublicKey(sourceAddress)) {
+    throw new Error('Connect a valid Stellar Testnet wallet in Freighter first.');
+  }
+  if (!isTestnetNetwork(input.network, input.networkPassphrase)) {
+    throw new Error(
+      `Freighter is currently on ${input.network || 'another network'}. Switch Freighter to TESTNET before sending.`,
+    );
+  }
+  if (!destination || !isValidStellarPublicKey(destination)) {
+    throw new Error('Destination must be a valid 56-character Stellar G... public key.');
+  }
+  if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+    throw new Error('Amount must be a positive XLM value greater than 0.');
+  }
+
+  const memoByteLength = new TextEncoder().encode(memoText).length;
+  if (memoByteLength > 28) {
+    throw new Error('Stellar text memo must be 28 bytes or fewer.');
+  }
+
+  // Format up to 7 decimals (Stellar stroop precision) without trailing noise
+  const formattedAmount = parsedAmount.toFixed(7).replace(/\.?0+$/, '');
+  const networkPassphrase = SOROBAN_CONFIG.networkPassphrase;
+  const server = new Horizon.Server(HORIZON_TESTNET_URL);
+
+  let sourceAccount;
+  try {
+    sourceAccount = await server.loadAccount(sourceAddress);
+  } catch {
+    throw new Error(
+      'Your Testnet account is not funded yet on Horizon. Fund it via Friendbot and retry.',
+    );
+  }
+
+  const txBuilder = new TransactionBuilder(sourceAccount, {
+    fee: BASE_FEE,
+    networkPassphrase,
+  })
+    .addOperation(
+      Operation.payment({
+        destination,
+        asset: Asset.native(),
+        amount: formattedAmount,
+      }),
+    )
+    .setTimeout(60);
+
+  if (memoText) {
+    txBuilder.addMemo(Memo.text(memoText));
+  }
+
+  const unsignedTx = txBuilder.build();
+  const signed = await signTransaction(unsignedTx.toXDR(), {
+    networkPassphrase,
+    address: sourceAddress,
+  });
+
+  if (signed.error || !signed.signedTxXdr) {
+    const errMsg = extractFreighterError(signed.error);
+    throw new Error(errMsg || 'Transaction signing was rejected in Freighter.');
+  }
+
+  const signedTx = TransactionBuilder.fromXDR(signed.signedTxXdr, networkPassphrase);
+  const response = await server.submitTransaction(signedTx);
+
+  return {
+    txHash: response.hash,
+    ledger: response.ledger,
+    explorerUrl: getStellarExpertTxUrl(response.hash),
+    destination,
+    amountXlm: formattedAmount,
+    memo: memoText,
+  };
 }
 
 export { WatchWalletChanges };

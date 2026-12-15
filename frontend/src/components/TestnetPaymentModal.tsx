@@ -1,0 +1,378 @@
+import { useState } from 'react';
+import {
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  Copy,
+  ExternalLink,
+  Send,
+  Wallet,
+  X,
+} from 'lucide-react';
+import {
+  DEFAULT_PAYMENT_MEMO,
+  FRIENDBOT_TESTNET_URL,
+  sendTestnetXlmPayment,
+  type TestnetPaymentResult,
+} from '../lib/stellarWallet';
+import {
+  SOROBAN_CONFIG,
+  formatShortAddress,
+  isValidStellarPublicKey,
+} from '../lib/sorobanClient';
+import type { StellarWalletState } from '../hooks/useStellarWallet';
+
+interface TestnetPaymentModalProps {
+  open: boolean;
+  wallet: StellarWalletState;
+  onClose: () => void;
+  onPaymentConfirmed?: (result: TestnetPaymentResult) => void;
+}
+
+export function TestnetPaymentModal({
+  open,
+  wallet,
+  onClose,
+  onPaymentConfirmed,
+}: TestnetPaymentModalProps) {
+  const [destination, setDestination] = useState<string>(SOROBAN_CONFIG.defaultAdminAddress);
+  const [amountXlm, setAmountXlm] = useState<string>('1');
+  const [memo, setMemo] = useState<string>(DEFAULT_PAYMENT_MEMO);
+  const [submitting, setSubmitting] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<TestnetPaymentResult | null>(null);
+  const [copiedHash, setCopiedHash] = useState<boolean>(false);
+
+  if (!open) return null;
+
+  const isConnected = wallet.status === 'connected' && Boolean(wallet.address);
+  const canSubmit = isConnected && !wallet.isNetworkMismatch && !submitting;
+
+  const handleCopyHash = async (hash: string) => {
+    try {
+      await navigator.clipboard.writeText(hash);
+      setCopiedHash(true);
+      setTimeout(() => setCopiedHash(false), 1800);
+    } catch {
+      // Clipboard unavailable
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    if (!isConnected || !wallet.address) {
+      setError('Connect your Freighter wallet on Stellar Testnet first.');
+      return;
+    }
+    if (wallet.isNetworkMismatch) {
+      setError(
+        `Freighter is currently on ${wallet.network || 'another network'}. Switch to TESTNET to send.`,
+      );
+      return;
+    }
+
+    const trimmedDest = destination.trim();
+    if (!trimmedDest || !isValidStellarPublicKey(trimmedDest)) {
+      setError('Destination must be a valid 56-character Stellar G... public key.');
+      return;
+    }
+
+    const numericAmount = Number(amountXlm.trim());
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      setError('Enter a positive XLM amount greater than 0.');
+      return;
+    }
+
+    const memoBytes = new TextEncoder().encode(memo.trim()).length;
+    if (memoBytes > 28) {
+      setError('Memo must be 28 bytes or fewer.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const confirmed = await sendTestnetXlmPayment({
+        sourceAddress: wallet.address,
+        destination: trimmedDest,
+        amountXlm: amountXlm.trim(),
+        memo: memo.trim(),
+        network: wallet.network,
+        networkPassphrase: wallet.networkPassphrase,
+      });
+      setResult(confirmed);
+      onPaymentConfirmed?.(confirmed);
+      void wallet.refreshBalance();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Testnet payment failed. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="testnet-payment-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink-primary/45 p-4 backdrop-blur-[1px]"
+    >
+      <div className="ledger-card-elevated w-full max-w-lg max-h-[92vh] overflow-y-auto">
+        {/* Header */}
+        <div className="flex items-start justify-between gap-4 border-b border-hairline px-6 py-5">
+          <div>
+            <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#15803D]">
+              Stellar Testnet · Freighter Signing
+            </span>
+            <h2
+              id="testnet-payment-title"
+              className="mt-0.5 font-editorial text-xl font-semibold text-ink-primary"
+            >
+              Send Testnet XLM Payment
+            </h2>
+            <p className="mt-1 text-xs text-ink-secondary">
+              Builds and signs a real Stellar Testnet payment via Freighter (zero private key custody) and returns a live Stellar Expert link.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close Testnet payment dialog"
+            className="border border-hairline bg-paper p-1.5 text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="space-y-5 p-6">
+          {/* Wallet & Network Status */}
+          {!isConnected ? (
+            <div className="border border-[#D9BE7B] bg-[#FBF3DF] p-4 space-y-3">
+              <div className="flex items-start gap-2 text-xs text-[#7A5410]">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <div>
+                  <p className="font-medium">Freighter wallet not connected</p>
+                  <p className="mt-0.5">
+                    Connect Freighter on Stellar <strong>TESTNET</strong> to sign and submit this payment directly from MeritGate.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => void wallet.connect()}
+                disabled={wallet.status === 'connecting'}
+                className="inline-flex items-center gap-2 border border-ink-primary bg-ink-primary px-3.5 py-2 font-mono text-xs text-paper transition hover:bg-ink-secondary disabled:opacity-50"
+              >
+                <Wallet className="h-3.5 w-3.5" />
+                {wallet.status === 'connecting' ? 'Connecting…' : 'Connect Freighter Wallet'}
+              </button>
+            </div>
+          ) : (
+            <div className="border border-hairline bg-paper px-4 py-3 space-y-1.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-ink-muted">
+                  Source Wallet
+                </span>
+                <span className="font-mono text-xs font-medium text-ink-primary">
+                  {formatShortAddress(wallet.address!)}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-ink-muted">
+                  Testnet Balance
+                </span>
+                <span className="font-mono text-xs tabular-nums">
+                  {wallet.balanceLoading ? (
+                    <span className="text-ink-secondary">Checking Horizon…</span>
+                  ) : wallet.balance?.funded ? (
+                    <span className="font-semibold text-[#15803D]">{wallet.balance.xlm} XLM</span>
+                  ) : (
+                    <span className="text-[#7A5410]">
+                      0.00 XLM ·{' '}
+                      <a
+                        href={FRIENDBOT_TESTNET_URL}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline underline-offset-2 hover:text-ink-primary"
+                      >
+                        Fund via Friendbot
+                      </a>
+                    </span>
+                  )}
+                </span>
+              </div>
+              {wallet.isNetworkMismatch && (
+                <div className="mt-2 flex items-center gap-1.5 border-t border-hairline pt-2 font-mono text-[11px] text-[#8A2222]">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                  <span>
+                    Freighter is on {wallet.network || 'UNKNOWN'}. Switch Freighter to TESTNET before sending.
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Payment Form */}
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label
+                  htmlFor="payment-destination"
+                  className="text-xs font-medium text-ink-secondary"
+                >
+                  Destination (Stellar Testnet G…)
+                </label>
+                <div className="flex items-center gap-1.5 font-mono text-[10px]">
+                  <button
+                    type="button"
+                    onClick={() => setDestination(SOROBAN_CONFIG.defaultAdminAddress)}
+                    className="border border-hairline bg-paper px-2 py-0.5 text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
+                  >
+                    Use Treasury
+                  </button>
+                  {wallet.address && (
+                    <button
+                      type="button"
+                      onClick={() => setDestination(wallet.address!)}
+                      className="border border-hairline bg-paper px-2 py-0.5 text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
+                    >
+                      Send to Self
+                    </button>
+                  )}
+                </div>
+              </div>
+              <input
+                id="payment-destination"
+                type="text"
+                value={destination}
+                onChange={(e) => setDestination(e.target.value)}
+                placeholder="G..."
+                className="mt-1.5 w-full border border-hairline bg-paper px-3 py-2 font-mono text-xs text-ink-primary focus:border-ink-primary focus:bg-white focus:outline-none"
+                required
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="payment-amount"
+                  className="block text-xs font-medium text-ink-secondary"
+                >
+                  Amount (XLM)
+                </label>
+                <input
+                  id="payment-amount"
+                  type="number"
+                  step="any"
+                  min="0.0000001"
+                  value={amountXlm}
+                  onChange={(e) => setAmountXlm(e.target.value)}
+                  className="mt-1.5 w-full border border-hairline bg-paper px-3 py-2 font-mono text-xs text-ink-primary tabular-nums focus:border-ink-primary focus:bg-white focus:outline-none"
+                  required
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="payment-memo"
+                    className="text-xs font-medium text-ink-secondary"
+                  >
+                    Memo (Text)
+                  </label>
+                  {memo !== DEFAULT_PAYMENT_MEMO && (
+                    <button
+                      type="button"
+                      onClick={() => setMemo(DEFAULT_PAYMENT_MEMO)}
+                      className="font-mono text-[10px] text-ink-muted underline underline-offset-2 hover:text-ink-primary"
+                    >
+                      Reset {DEFAULT_PAYMENT_MEMO}
+                    </button>
+                  )}
+                </div>
+                <input
+                  id="payment-memo"
+                  type="text"
+                  maxLength={28}
+                  value={memo}
+                  onChange={(e) => setMemo(e.target.value)}
+                  className="mt-1.5 w-full border border-hairline bg-paper px-3 py-2 font-mono text-xs text-ink-primary focus:border-ink-primary focus:bg-white focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {error && (
+              <div className="flex items-start gap-2 border border-[#DFB0B0] bg-[#FBEAEA] p-3 text-xs text-[#8A2222]">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={!canSubmit}
+              className="w-full inline-flex items-center justify-center gap-2 border border-ink-primary bg-ink-primary px-4 py-2.5 text-xs font-medium text-paper transition hover:bg-ink-secondary disabled:opacity-50"
+            >
+              <Send className="h-3.5 w-3.5" />
+              {submitting ? 'Awaiting Freighter & Horizon…' : 'Sign & Send Testnet Payment'}
+            </button>
+          </form>
+
+          {/* Confirmed Result & Stellar Expert Link */}
+          {result && (
+            <div className="border border-[#A7CFC0] bg-[#E8F3EE] p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-[#1C5542]">
+                  <CheckCircle2 className="h-4 w-4" />
+                  Confirmed on Testnet · Ledger #{result.ledger}
+                </span>
+                <span className="font-mono text-[11px] font-semibold text-[#1C5542] tabular-nums">
+                  {result.amountXlm} XLM
+                </span>
+              </div>
+
+              <div className="space-y-1 font-mono text-[11px] text-[#1C5542]">
+                <p>
+                  Memo: <span className="font-semibold">{result.memo || '—'}</span>
+                </p>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate" title={result.txHash}>
+                    TX: {result.txHash}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyHash(result.txHash)}
+                    className="shrink-0 inline-flex items-center gap-1 border border-[#A7CFC0] bg-white px-2 py-0.5 text-[10px] text-[#1C5542] transition hover:border-[#1C5542]"
+                  >
+                    {copiedHash ? (
+                      <>
+                        <Check className="h-3 w-3" />
+                        Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3 w-3" />
+                        Copy TX
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <a
+                href={result.explorerUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex w-full items-center justify-center gap-2 border border-[#1C5542] bg-white px-3.5 py-2 font-mono text-xs font-medium text-[#1C5542] transition hover:bg-[#1C5542] hover:text-white"
+              >
+                <span>View on Stellar Expert Testnet</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

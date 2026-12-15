@@ -9,6 +9,7 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
+  Send,
   SlidersHorizontal,
   UserCheck,
   Wallet,
@@ -37,6 +38,7 @@ interface TestnetStatusBarProps {
   onRefresh: () => void;
   onUpdateQuery: (next: Partial<SorobanQueryParams>) => void;
   onResetContract: () => void;
+  onOpenPayment?: () => void;
 }
 
 export function TestnetStatusBar({
@@ -48,6 +50,7 @@ export function TestnetStatusBar({
   onRefresh,
   onUpdateQuery,
   onResetContract,
+  onOpenPayment,
 }: TestnetStatusBarProps) {
   const [copied, setCopied] = useState<boolean>(false);
   const [copiedWallet, setCopiedWallet] = useState<boolean>(false);
@@ -222,8 +225,20 @@ export function TestnetStatusBar({
           </span>
         </div>
 
-        {/* Right: Clear Sync action + clean disclosure for contract/RPC tools */}
-        <div className="flex items-center gap-1.5">
+        {/* Right: Clear Sync action + Testnet Pay + clean disclosure for contract/RPC tools */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {onOpenPayment && (
+            <button
+              type="button"
+              onClick={onOpenPayment}
+              className="inline-flex items-center gap-1.5 border border-[#A7CFC0] bg-[#E8F3EE] px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.05em] font-medium text-[#1C5542] transition hover:border-[#1C5542]"
+              title="Send a Stellar Testnet XLM payment via Freighter (memo SHIP-S97KF8)"
+            >
+              <Send className="h-3 w-3" />
+              Testnet Pay
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onRefresh}

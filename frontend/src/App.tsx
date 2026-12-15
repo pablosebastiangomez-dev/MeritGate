@@ -23,12 +23,14 @@ import type {
 } from './types/meritgate';
 import { TIER_RANK } from './types/meritgate';
 import { buildSimulatedTxHash, formatShortAddress, SOROBAN_CONFIG } from './lib/sorobanClient';
+import type { TestnetPaymentResult } from './lib/stellarWallet';
 import { useSorobanState } from './hooks/useSorobanState';
 import { useStellarWallet } from './hooks/useStellarWallet';
 import { OrganizerConsole } from './components/OrganizerConsole';
 import { AttendeePass } from './components/AttendeePass';
 import { VerificationLedger } from './components/VerificationLedger';
 import { HelpSupportModal, SUPPORT_EMAIL } from './components/HelpSupportModal';
+import { TestnetPaymentModal } from './components/TestnetPaymentModal';
 import { TestnetStatusBar } from './components/TestnetStatusBar';
 
 type ActiveView = 'organizer' | 'attendee' | 'ledger';
@@ -48,6 +50,7 @@ export function App() {
   const [minTier, setMinTier] = useState<Exclude<ReputationTier, 'Restricted'>>('New');
   const [eventNumber, setEventNumber] = useState<number>(12);
   const [helpOpen, setHelpOpen] = useState<boolean>(false);
+  const [paymentOpen, setPaymentOpen] = useState<boolean>(false);
   const { query, snapshot, loading, isCustomContract, refresh, updateQuery, resetContract } =
     useSorobanState();
   const wallet = useStellarWallet();
@@ -220,6 +223,22 @@ export function App() {
     setLedger((prev) => [tierEntry, ...prev]);
   };
 
+  const handlePaymentConfirmed = (result: TestnetPaymentResult) => {
+    const paymentEntry: LedgerEntry = {
+      id: `led-pay-${Date.now()}`,
+      timestamp: nowStamp(),
+      category: 'fee',
+      eventTitle: `Testnet XLM Payment · ${result.memo || 'MeritGate'}`,
+      subjectName: formatShortAddress(result.destination),
+      subjectAddress: result.destination,
+      status: 'Fee Settled',
+      detail: `Confirmed on Stellar Testnet (Ledger #${result.ledger}) · Memo: ${result.memo || '—'}`,
+      hash: result.txHash,
+      feeXlm: Number(result.amountXlm) || 0,
+    };
+    setLedger((prev) => [paymentEntry, ...prev]);
+  };
+
   return (
     <div className="min-h-screen bg-paper text-ink-primary pb-20 md:pb-12">
       {/* Editorial Top Header */}
@@ -321,6 +340,7 @@ export function App() {
           onRefresh={refresh}
           onUpdateQuery={updateQuery}
           onResetContract={resetContract}
+          onOpenPayment={() => setPaymentOpen(true)}
         />
 
         {activeView === 'organizer' && (
@@ -388,6 +408,12 @@ export function App() {
       </footer>
 
       <HelpSupportModal open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <TestnetPaymentModal
+        open={paymentOpen}
+        wallet={wallet}
+        onClose={() => setPaymentOpen(false)}
+        onPaymentConfirmed={handlePaymentConfirmed}
+      />
 
       {/* Mobile Bottom Navigation */}
       <nav
