@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   AlertTriangle,
+  ArrowLeft,
   ArrowRight,
   Check,
   CheckCircle2,
@@ -514,6 +515,17 @@ export function OrganizerConsole({
       {/* TAB 2: CHECK-IN TAB */}
       {activeTab === 'checkin' && (
         <div className="space-y-6">
+          <div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('hub')}
+              className="inline-flex items-center gap-1.5 border border-hairline bg-surface px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-ink-primary hover:bg-white hover:text-ink-primary"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Back to Hub
+            </button>
+          </div>
+
           {/* Gating Policy Strip */}
           <section className="ledger-card px-6 py-4">
             <div className="flex flex-col gap-3.5 md:flex-row md:items-center md:justify-between">
@@ -863,7 +875,19 @@ export function OrganizerConsole({
 
       {/* TAB 3: POST-EVENT TAB */}
       {activeTab === 'post_event' && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="space-y-6">
+          <div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('hub')}
+              className="inline-flex items-center gap-1.5 border border-hairline bg-surface px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-ink-primary hover:bg-white hover:text-ink-primary"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Back to Hub
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Left: AI Review Form */}
           <section className="ledger-card-elevated lg:col-span-7 flex flex-col">
             <div className="border-b border-hairline/70 px-6 py-5">
@@ -1076,6 +1100,7 @@ export function OrganizerConsole({
               )}
             </section>
           </div>
+        </div>
         </div>
       )}
     </div>
