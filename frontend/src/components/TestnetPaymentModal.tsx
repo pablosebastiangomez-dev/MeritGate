@@ -232,20 +232,37 @@ export function TestnetPaymentModal({
                   </span>
                 </div>
               ) : (
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-2 font-mono text-[11px] text-[#8A2222]">
-                  <span className="inline-flex items-center gap-1.5">
-                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                    <span>
-                      Freighter is on {wallet.network || 'UNKNOWN'}. Switch Freighter to TESTNET before sending.
+                <div className="mt-2 space-y-2 border-t border-hairline pt-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-[#8A2222]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        Freighter is on <strong>{wallet.network || 'UNKNOWN'}</strong> (Testnet required)
+                      </span>
                     </span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => void wallet.refreshNetwork()}
-                    className="underline underline-offset-2 hover:text-ink-primary"
-                  >
-                    Re-check
-                  </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={wallet.networkChecking}
+                        onClick={() => void wallet.requestSwitchToTestnet()}
+                        className="border border-[#8A2222]/40 bg-white px-2 py-0.5 text-[10px] font-medium text-[#8A2222] transition hover:border-ink-primary hover:text-ink-primary disabled:opacity-50"
+                      >
+                        {wallet.networkChecking ? 'Checking…' : 'Switch to Testnet'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={wallet.networkChecking}
+                        onClick={() => void wallet.refreshNetwork()}
+                        className="underline underline-offset-2 hover:text-ink-primary disabled:opacity-50"
+                      >
+                        Re-check
+                      </button>
+                    </div>
+                  </div>
+                  <p className="text-[11px] leading-relaxed text-[#7A5410]">
+                    {wallet.switchNetworkHint ||
+                      'Open the Freighter extension popup, switch the network dropdown from Mainnet/Public to Testnet, then click Re-check.'}
+                  </p>
                 </div>
               )}
             </div>

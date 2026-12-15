@@ -353,15 +353,30 @@ export function TestnetStatusBar({
               </button>
             </div>
 
-            {/* Network Mismatch Warning */}
+            {/* Network Mismatch Warning + Switch to Testnet / Re-check */}
             {wallet.isNetworkMismatch && (
-              <span
-                className="inline-flex items-center gap-1.5 border border-[#D9BE7B] bg-[#FBF3DF] px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.06em] text-[#7A5410]"
-                title={`Freighter is currently on ${wallet.network ?? 'another network'}. Open Freighter and switch to TESTNET.`}
-              >
+              <div className="inline-flex flex-wrap items-center gap-1.5 border border-[#D9BE7B] bg-[#FBF3DF] px-2.5 py-1 font-mono text-[10px] text-[#7A5410]">
                 <AlertTriangle className="h-3 w-3 shrink-0" />
-                Wallet on {wallet.network || 'UNKNOWN'} — Switch Freighter to TESTNET
-              </span>
+                <span className="uppercase tracking-[0.06em]">
+                  Wallet on {wallet.network || 'UNKNOWN'}
+                </span>
+                <button
+                  type="button"
+                  disabled={wallet.networkChecking}
+                  onClick={() => void wallet.requestSwitchToTestnet()}
+                  className="border border-[#7A5410]/40 bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#7A5410] transition hover:border-ink-primary hover:text-ink-primary disabled:opacity-50"
+                >
+                  {wallet.networkChecking ? 'Checking…' : 'Switch to Testnet'}
+                </button>
+                <button
+                  type="button"
+                  disabled={wallet.networkChecking}
+                  onClick={() => void wallet.refreshNetwork()}
+                  className="underline underline-offset-2 hover:text-ink-primary disabled:opacity-50"
+                >
+                  Re-check
+                </button>
+              </div>
             )}
           </div>
 
@@ -391,6 +406,12 @@ export function TestnetStatusBar({
             </button>
           </div>
         </div>
+      )}
+
+      {wallet.status === 'connected' && wallet.isNetworkMismatch && wallet.switchNetworkHint && (
+        <p className="mt-2 border-t border-hairline/70 pt-2 text-xs text-[#7A5410]">
+          {wallet.switchNetworkHint}
+        </p>
       )}
 
       {/* Wallet Detection / Connection Feedback (scoped strictly to header connect actions) */}

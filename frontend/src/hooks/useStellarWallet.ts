@@ -29,6 +29,8 @@ export interface StellarWalletState {
   networkPassphrase: string | null;
   isTestnet: boolean;
   isNetworkMismatch: boolean;
+  networkChecking: boolean;
+  switchNetworkHint: string | null;
   balance: TestnetBalanceResult | null;
   balanceLoading: boolean;
   balanceError: string | null;
@@ -37,7 +39,8 @@ export interface StellarWalletState {
   connect: (scope?: 'header' | 'modal') => Promise<void>;
   disconnect: () => void;
   refreshBalance: () => Promise<void>;
-  refreshNetwork: () => Promise<void>;
+  refreshNetwork: () => Promise<boolean>;
+  requestSwitchToTestnet: () => Promise<boolean>;
   dismissError: () => void;
 }
 
@@ -71,6 +74,8 @@ export function useStellarWallet(): StellarWalletState {
   const [balanceError, setBalanceError] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [errorScope, setErrorScope] = useState<WalletErrorScope>(null);
+  const [networkChecking, setNetworkChecking] = useState<boolean>(false);
+  const [switchNetworkHint, setSwitchNetworkHint] = useState<string | null>(null);
 
   const addressRef = useRef<string | null>(address);
   const networkRef = useRef<string | null>(network);
@@ -173,7 +178,10 @@ export function useStellarWallet(): StellarWalletState {
         setNetworkPassphrase(changes.networkPassphrase);
       }
       if (networkChanged && !addressChanged && isTestnetNetwork(nextNetwork, nextPassphrase)) {
+        setSwitchNetworkHint(null);
         void loadBalance(nextAddress);
+      } else if (isTestnetNetwork(nextNetwork, nextPassphrase)) {
+        setSwitchNetworkHint(null);
       }
     });
 
@@ -226,6 +234,8 @@ export function useStellarWallet(): StellarWalletState {
     setBalanceError(null);
     setErrorMessage(null);
     setErrorScope(null);
+    setNetworkChecking(false);
+    setSwitchNetworkHint(null);
   }, []);
 
   const refreshBalance = useCallback(async () => {
@@ -233,16 +243,37 @@ export function useStellarWallet(): StellarWalletState {
     await loadBalance(address);
   }, [address, loadBalance]);
 
-  const refreshNetwork = useCallback(async () => {
-    if (status !== 'connected') return;
+  const refreshNetwork = useCallback(async (): Promise<boolean> => {
+    if (status !== 'connected') return false;
+    setNetworkChecking(true);
     try {
       const net = await readFreighterNetwork();
       setNetwork(net.network);
       setNetworkPassphrase(net.networkPassphrase);
+      const onTestnet = isTestnetNetwork(net.network, net.networkPassphrase);
+      if (onTestnet) {
+        setSwitchNetworkHint(null);
+        if (addressRef.current) {
+          void loadBalance(addressRef.current);
+        }
+      }
+      return onTestnet;
     } catch {
-      // Passive check failed silently
+      return false;
+    } finally {
+      setNetworkChecking(false);
     }
-  }, [status]);
+  }, [status, loadBalance]);
+
+  const requestSwitchToTestnet = useCallback(async (): Promise<boolean> => {
+    const onTestnet = await refreshNetwork();
+    if (!onTestnet) {
+      setSwitchNetworkHint(
+        'Freighter requires manual network switching: open the Freighter extension popup, change the top network dropdown from Mainnet/Public to Testnet, then click Re-check.',
+      );
+    }
+    return onTestnet;
+  }, [refreshNetwork]);
 
   const dismissError = useCallback(() => {
     setErrorMessage(null);
@@ -263,6 +294,8 @@ export function useStellarWallet(): StellarWalletState {
     networkPassphrase,
     isTestnet,
     isNetworkMismatch,
+    networkChecking,
+    switchNetworkHint,
     balance,
     balanceLoading,
     balanceError,
@@ -272,6 +305,7 @@ export function useStellarWallet(): StellarWalletState {
     disconnect,
     refreshBalance,
     refreshNetwork,
+    requestSwitchToTestnet,
     dismissError,
   };
 }
