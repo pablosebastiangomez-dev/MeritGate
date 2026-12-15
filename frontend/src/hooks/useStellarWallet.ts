@@ -19,6 +19,8 @@ export type WalletStatus =
   | 'not_installed'
   | 'error';
 
+export type WalletErrorScope = 'header' | 'modal' | null;
+
 export interface StellarWalletState {
   status: WalletStatus;
   address: string | null;
@@ -29,7 +31,8 @@ export interface StellarWalletState {
   balanceLoading: boolean;
   balanceError: string | null;
   errorMessage: string | null;
-  connect: () => Promise<void>;
+  errorScope: WalletErrorScope;
+  connect: (scope?: 'header' | 'modal') => Promise<void>;
   disconnect: () => void;
   refreshBalance: () => Promise<void>;
   dismissError: () => void;
@@ -64,6 +67,7 @@ export function useStellarWallet(): StellarWalletState {
   const [balanceLoading, setBalanceLoading] = useState<boolean>(false);
   const [balanceError, setBalanceError] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorScope, setErrorScope] = useState<WalletErrorScope>(null);
 
   const addressRef = useRef<string | null>(address);
   const networkRef = useRef<string | null>(network);
@@ -176,9 +180,10 @@ export function useStellarWallet(): StellarWalletState {
     };
   }, [status, loadBalance]);
 
-  const connect = useCallback(async () => {
+  const connect = useCallback(async (scope: 'header' | 'modal' = 'header') => {
     setStatus('connecting');
     setErrorMessage(null);
+    setErrorScope(null);
     try {
       const session = await connectFreighterWallet();
       writeWalletFlag(true);
@@ -193,6 +198,7 @@ export function useStellarWallet(): StellarWalletState {
       setNetwork(null);
       setNetworkPassphrase(null);
       setBalance(null);
+      setErrorScope(scope);
       if (err instanceof WalletError && err.code === 'NOT_INSTALLED') {
         setStatus('not_installed');
         setErrorMessage(err.message);
@@ -216,6 +222,7 @@ export function useStellarWallet(): StellarWalletState {
     setBalanceLoading(false);
     setBalanceError(null);
     setErrorMessage(null);
+    setErrorScope(null);
   }, []);
 
   const refreshBalance = useCallback(async () => {
@@ -225,6 +232,7 @@ export function useStellarWallet(): StellarWalletState {
 
   const dismissError = useCallback(() => {
     setErrorMessage(null);
+    setErrorScope(null);
     if (status === 'error' || status === 'not_installed') {
       setStatus('disconnected');
     }
@@ -243,6 +251,7 @@ export function useStellarWallet(): StellarWalletState {
     balanceLoading,
     balanceError,
     errorMessage,
+    errorScope,
     connect,
     disconnect,
     refreshBalance,

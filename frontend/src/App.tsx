@@ -80,6 +80,13 @@ export function App() {
 
   const nowStamp = () => new Date().toISOString().slice(0, 16).replace('T', ' ');
 
+  const handleSelectView = (view: ActiveView) => {
+    setActiveView(view);
+    if (wallet.errorMessage) {
+      wallet.dismissError();
+    }
+  };
+
   const handleToggleOrganizerCohort = () => {
     setOrganizer((prev) => {
       const nextEarly = !prev.earlyAdopter;
@@ -267,7 +274,7 @@ export function App() {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setActiveView(item.id)}
+                  onClick={() => handleSelectView(item.id)}
                   className={`inline-flex items-center gap-2 border px-3.5 py-1.5 text-xs transition ${
                     active
                       ? 'border-ink-primary bg-muted font-medium text-ink-primary'
@@ -307,7 +314,7 @@ export function App() {
             ) : (
               <button
                 type="button"
-                onClick={() => void wallet.connect()}
+                onClick={() => void wallet.connect('header')}
                 disabled={wallet.status === 'connecting'}
                 className="inline-flex items-center gap-1.5 border border-ink-primary bg-ink-primary px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-paper transition hover:bg-ink-secondary disabled:opacity-60"
               >

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  LATEST_TESTNET_DEPLOYMENT,
   SOROBAN_CONFIG,
   fetchLiveMeritGateSnapshot,
   findDeploymentByContractId,
@@ -8,6 +9,7 @@ import {
 } from '../lib/sorobanClient';
 
 const STORAGE_CONTRACT_KEY = 'meritgate:contractId';
+const STORAGE_DEFAULT_VERSION_KEY = 'meritgate:defaultVersion';
 
 export interface SorobanQueryParams {
   contractId: string;
@@ -18,6 +20,14 @@ export interface SorobanQueryParams {
 
 function readStoredContractId(): string {
   try {
+    const storedDefaultVersion = window.localStorage.getItem(STORAGE_DEFAULT_VERSION_KEY);
+    if (storedDefaultVersion !== LATEST_TESTNET_DEPLOYMENT.version) {
+      // Automatically migrate stale contract selections when a newer default release ships (e.g. v1.20)
+      window.localStorage.removeItem(STORAGE_CONTRACT_KEY);
+      window.localStorage.setItem(STORAGE_DEFAULT_VERSION_KEY, LATEST_TESTNET_DEPLOYMENT.version);
+      return SOROBAN_CONFIG.contractId;
+    }
+
     const stored = window.localStorage.getItem(STORAGE_CONTRACT_KEY);
     if (stored && isValidContractId(stored)) {
       return stored.trim();

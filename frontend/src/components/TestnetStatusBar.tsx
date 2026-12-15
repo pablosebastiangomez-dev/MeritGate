@@ -212,9 +212,19 @@ export function TestnetStatusBar({
           >
             <span>{activeDeployment ? activeDeployment.version : formatShortAddress(snapshot.contractId)}</span>
             {isCustomContract && (
-              <span className="border border-[#D9BE7B] bg-[#FBF3DF] px-1 text-[9px] uppercase text-[#7A5410]">
-                Custom
-              </span>
+              <>
+                <span className="border border-[#D9BE7B] bg-[#FBF3DF] px-1 text-[9px] uppercase text-[#7A5410]">
+                  Custom
+                </span>
+                <button
+                  type="button"
+                  onClick={onResetContract}
+                  className="font-mono text-[10px] text-[#7A5410] underline underline-offset-2 hover:text-ink-primary"
+                  title={`Reset to default ${LATEST_TESTNET_DEPLOYMENT.version} Testnet contract`}
+                >
+                  Reset {LATEST_TESTNET_DEPLOYMENT.version}
+                </button>
+              </>
             )}
           </span>
 
@@ -383,8 +393,10 @@ export function TestnetStatusBar({
         </div>
       )}
 
-      {/* Wallet Detection / Connection Feedback */}
-      {(wallet.status === 'not_installed' || wallet.status === 'error') && wallet.errorMessage && (
+      {/* Wallet Detection / Connection Feedback (scoped strictly to header connect actions) */}
+      {(wallet.status === 'not_installed' || wallet.status === 'error') &&
+        wallet.errorMessage &&
+        wallet.errorScope === 'header' && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-2.5 font-mono text-[11px] text-[#7A5410]">
           <div className="flex flex-wrap items-center gap-2">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />

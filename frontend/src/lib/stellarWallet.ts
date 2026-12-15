@@ -164,10 +164,13 @@ export async function connectFreighterWallet(): Promise<ConnectedWalletSession> 
 
   const access = await requestAccess();
   if (access.error) {
-    const msg = extractFreighterError(access.error);
+    const rawMsg = extractFreighterError(access.error);
+    const isUserRejection = /reject|cancel|declin|denied/i.test(rawMsg);
     throw new WalletError(
       'REJECTED',
-      msg || 'Wallet connection request was declined in Freighter.',
+      isUserRejection
+        ? 'Freighter connection was cancelled. You can continue in read-only mode or connect anytime.'
+        : rawMsg || 'Wallet connection request was declined in Freighter.',
     );
   }
 
@@ -189,21 +192,24 @@ export async function connectFreighterWallet(): Promise<ConnectedWalletSession> 
 
 /**
  * Silently restores an existing authorized Freighter session on page reload.
- * Returns null if Freighter is absent, locked, or no longer authorized.
+ * Strictly passive: only calls isConnected / isAllowed / getAddress / getNetwork
+ * and NEVER triggers interactive Freighter prompts or throws user-facing errors.
  */
 export async function restoreFreighterSession(): Promise<ConnectedWalletSession | null> {
   try {
     const conn = await isConnected();
-    if (!conn?.isConnected) return null;
+    if (!conn?.isConnected || conn.error) return null;
 
     const allowed = await isAllowed();
-    if (!allowed?.isAllowed) return null;
+    if (!allowed?.isAllowed || allowed.error) return null;
 
     const addrRes = await getAddress();
+    if (addrRes.error) return null;
     const address = addrRes.address?.trim() ?? '';
     if (!isValidStellarPublicKey(address)) return null;
 
     const net = await getNetwork();
+    if (net.error) return null;
     return {
       address,
       network: net.network || 'UNKNOWN',

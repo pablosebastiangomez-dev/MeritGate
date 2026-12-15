@@ -46,7 +46,16 @@ export function TestnetPaymentModal({
   if (!open) return null;
 
   const isConnected = wallet.status === 'connected' && Boolean(wallet.address);
-  const canSubmit = isConnected && !wallet.isNetworkMismatch && !submitting;
+  const isUnfunded = Boolean(isConnected && wallet.balance && !wallet.balance.funded);
+  const canSubmit = isConnected && !wallet.isNetworkMismatch && !isUnfunded && !submitting;
+
+  const handleClose = () => {
+    setError(null);
+    if (wallet.errorScope === 'modal') {
+      wallet.dismissError();
+    }
+    onClose();
+  };
 
   const handleCopyHash = async (hash: string) => {
     try {
@@ -137,7 +146,7 @@ export function TestnetPaymentModal({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="Close Testnet payment dialog"
             className="border border-hairline bg-paper p-1.5 text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
           >
@@ -160,13 +169,16 @@ export function TestnetPaymentModal({
               </div>
               <button
                 type="button"
-                onClick={() => void wallet.connect()}
+                onClick={() => void wallet.connect('modal')}
                 disabled={wallet.status === 'connecting'}
                 className="inline-flex items-center gap-2 border border-ink-primary bg-ink-primary px-3.5 py-2 font-mono text-xs text-paper transition hover:bg-ink-secondary disabled:opacity-50"
               >
                 <Wallet className="h-3.5 w-3.5" />
                 {wallet.status === 'connecting' ? 'Connecting…' : 'Connect Freighter Wallet'}
               </button>
+              {wallet.errorMessage && wallet.errorScope === 'modal' && (
+                <p className="text-xs text-[#8A2222]">{wallet.errorMessage}</p>
+              )}
             </div>
           ) : (
             <div className="border border-hairline bg-paper px-4 py-3 space-y-1.5 text-xs">
