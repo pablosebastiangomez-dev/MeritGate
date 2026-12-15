@@ -16,7 +16,7 @@
 
 **MeritGate** is a Stellar Soroban protocol and editorial verification platform that enables curated event organizers to enforce portable, on-chain attendee reputation gating while settling pay-per-validated-attendee micro-fees via Stellar Asset Contracts (SAC).
 
-This document is structured as a **complete technical and Stellar security audit reference** covering every on-chain invariant, storage key, entrypoint, error code, typed contract event, deterministic scoring formula, off-chain AI review guardrail, Supabase Row-Level Security (RLS) policy, frontend Soroban RPC & Freighter wallet architecture, editorial 60-30-10 UI design system, Vite bundle optimization, CI verification pipeline, and live Stellar Testnet transaction history (`v1.1` through `v1.21`).
+This document is structured as a **complete technical and Stellar security audit reference** covering every on-chain invariant, storage key, entrypoint, error code, typed contract event, deterministic scoring formula, off-chain AI review guardrail, Supabase Row-Level Security (RLS) policy, frontend Soroban RPC & Freighter wallet architecture, editorial 60-30-10 UI design system, Vite bundle optimization, CI verification pipeline, and live Stellar Testnet transaction history (`v1.1` through `v1.20`, plus post-`v1.20` UI/UX and wallet lifecycle hardening).
 
 ---
 
@@ -28,7 +28,8 @@ This document is structured as a **complete technical and Stellar security audit
 | **Automatic Check-In Exclusion & 3-Strike Escalation** | Attendees marked `Restricted` or with `tier.rank() < event.min_tier.rank()` are rejected on-chain. Repeated exclusion attempts (`>= 3`) recorded via `record_exclusion_attempt` automatically escalate the attendee to `Tier::Restricted` with `trust_score <= 25`. | Soroban (`validate_checkin`, `record_exclusion_attempt`) |
 | **Audited Rehabilitation** | `Restricted` attendees cannot be re-evaluated until rehabilitated via `rehabilitate_attendee`, which requires a non-zero 32-byte `audit_hash`, restores `Tier::New` (`trust_score = 50`), and resets `excluded_attempts = 0`. | Soroban (`rehabilitate_attendee`) |
 | **Curated Organizer Lifecycle & `5 → 3` Free Quota** | Organizers require admin approval before hosting events or validating check-ins. Early adopters receive `5` free events; standard organizers receive `3`. Revocation immediately halts event creation and check-in validation. | Soroban (`approve_organizer`, `revoke_organizer`, `create_event`) |
-| **Event Lifecycle Freeze** | Organizers close finished events via `close_event` with a non-zero 32-byte `closing_hash`, freezing subsequent check-ins, exclusion recording, and fee settlements (`EventAlreadyClosed`). | Soroban (`close_event`) |
+| **Event Lifecycle Freeze** | Organizers close finished events via `close_event` with a non-zero 32-byte `closing_hash`, freezing subsequent check-ins, exclusion recording, fee settlements, and co-organizer assignments (`EventAlreadyClosed`). | Soroban (`close_event`) |
+| **Delegated Event Co-Organizers (`v1.20`)** | Platform `admin` or the event's primary `organizer` can assign delegated co-organizers to an open event via `assign_event_co_organizer` with a non-zero 32-byte `assignment_hash`. Rejects closed events (`EventAlreadyClosed`), self-assignment (`InvalidInput`), and duplicates (`AlreadyAssigned = 14`); persisted under `DataKey::EventCoOrganizer(event_id, co_organizer)` and queryable via `get_event_co_organizer`. | Soroban (`assign_event_co_organizer`, `get_event_co_organizer`) |
 | **Pay-Per-Validated-Attendee SAC Fees** | While `free_events_remaining > 0`, events run at `0` fee. Once quota reaches `0`, events require `allow_fee_mode = true` and lock `fee_per_checkin`. Fees settle atomically to `treasury` via `token::Client::transfer` both per check-in (`validate_checkin`) and in idempotent batches (`settle_validation_fee`). | Soroban (`token::Client::transfer`, `settle_validation_fee`) |
 | **Deterministic AI Audit Anchoring** | Post-event organizer reviews pass through Zod schema validation, emotive/affinity bias dampening, and `<untrusted_review>` prompt-injection isolation before anchoring a 32-byte SHA-256 `audit_hash` on-chain (`update_attendee_tier` / `evaluate_reputation_tier`). | AI Review Auditor + Soroban |
 
@@ -72,13 +73,34 @@ flowchart LR
 
 ---
 
-## 4. Soroban Smart Contract Specification (`contracts/merit_gate`)
+## 4. End-to-End Testnet Walkthrough (3-Minute Verification)
+
+Reviewers and developers can verify MeritGate live on Stellar Testnet in under three minutes using the production app (`https://frontend-roan-one-69.vercel.app`):
+
+### Step 1: Read-Only Soroban RPC Inspection (No Wallet Required)
+1. Open `https://frontend-roan-one-69.vercel.app`. On load, `sorobanClient.ts` executes zero-fee, simulation-only Soroban RPC reads (`get_config`, `get_organizer`, `get_event`, `get_attendee`, `check_eligibility`) against `https://soroban-testnet.stellar.org`.
+2. In `TestnetStatusBar` at the top of the workspace, confirm the **`Live Testnet RPC`** status badge is active (distinct from `Preview / Fallback`), the contract selector is pinned to **`v1.20`** (`CDQXXKPEAPXIX3E345XAS4IHT5I7O4WE2EO2DS3D2K5ZE2TLZCG4FSVK`), and the default inspected event is **`#3001`**.
+3. Optionally expand the runtime inspector in `TestnetStatusBar` to switch between verified deployment presets (`v1.20` → `v1.10`) or paste any custom `C...` contract ID, `G...` organizer/attendee address, or Event ID (persisted locally in `localStorage` with one-click **Reset v1.20**).
+
+### Step 2: Connect Freighter on `TESTNET` & Verify Live Horizon Balance
+1. Click **Connect Wallet** in the top navigation bar and approve the site connection in the **Freighter** browser extension (`@stellar/freighter-api`). Ensure Freighter is switched to **`TESTNET`** (if set to Mainnet or Futurenet, `TestnetStatusBar` displays a clear network mismatch warning).
+2. Inspect the connected wallet strip in `TestnetStatusBar`: it displays your truncated `G...` public key (with one-click copy + `Copied` feedback) and live XLM balance queried from Stellar Testnet Horizon (`https://horizon-testnet.stellar.org/accounts/<G...>`).
+3. If your Testnet keypair has not been funded yet (`404` from Horizon), MeritGate handles it gracefully as **`0.00 XLM · Unfunded Testnet`** and provides a direct **Friendbot** funding link (`https://friendbot.stellar.org`). Once funded, click refresh to see the updated balance and use **Use Connected Wallet** to inspect your own `G...` address as Organizer, Attendee, or both.
+
+### Step 3: Walk Through All Three Verification Views
+1. **Organizer Console:** Verify the `Verified Organizer` badge, `5 → 3` free event quota progress bar (or fee-active micro-fee indicator), minimum reputation tier gating policy, interactive check-in roster (eligible vs automatically excluded attempts), and the **Post-Event AI Review Auditor** panel with live bias/anomaly evaluation and copyable 64-char SHA-256 `AUDIT HASH`.
+2. **Attendee Pass:** Review the live on-chain Testnet state banner, switch across all four canonical tiers (`Gold`, `Silver`, `New`, `Restricted`) to inspect the Trust Index gauge bar, copyable `G...` address & latest `audit_hash`, AI-synthesized trust summary, and upcoming event `Eligible` vs `Restricted` gating decisions.
+3. **Verification Ledger:** Confirm the live on-chain Event KPI metrics (validated check-ins, excluded attempts, settled fees), toggle activity filter tabs (`All activity`, `Check-ins`, `Tier updates`, `Fees`), and copy transaction/audit hashes directly from the ledger rows.
+
+---
+
+## 5. Soroban Smart Contract Specification (`contracts/merit_gate`)
 
 - **SDK & Toolchain:** `soroban-sdk = "25.0.1"`, `#![no_std]`, Rust Edition 2021, compiled to `wasm32v1-none` with `opt-level = "z"`, `lto = true`, `codegen-units = 1`, `overflow-checks = true`, `strip = "symbols"`, and `panic = "abort"`.
 - **Latest Compiled Artifact (`v1.20`):** `29,555 bytes` optimized WASM (`0c6007601d0dd6a14ba0348e411ec7c85f8d99cd3db3a933445a20839b7cd531`), **21 exported functions**, **0 Clippy warnings**, **14/14 unit tests passing**.
 - **Atomic Initialization:** Uses Soroban Protocol 22+ `__constructor(admin, auditor, treasury, fee_token, fee_per_checkin)` to prevent front-running between deployment and initialization.
 
-### 4.1 Storage Layout (`DataKey`)
+### 5.1 Storage Layout (`DataKey`)
 
 | Key (`DataKey`) | Storage Tier | Value Type | Purpose |
 | :--- | :--- | :--- | :--- |
@@ -91,7 +113,7 @@ flowchart LR
 | `DataKey::ReputationEval(Address)` | `Persistent` | `ReputationEvaluationReceipt` | Latest deterministic reputation evaluation audit trail for an attendee. |
 | `DataKey::EventCoOrganizer(u64, Address)` | `Persistent` | `CoOrganizerAssignmentReceipt` | Delegated co-organizer assignment record keyed by `(event_id, co_organizer)` with audit hash and timestamp. |
 
-### 4.2 Authorization & Access Control Matrix (All 21 Exported Functions)
+### 5.2 Authorization & Access Control Matrix (All 21 Exported Functions)
 
 | Entrypoint | Required Signer (`require_auth`) | State Transitions & Guards |
 | :--- | :--- | :--- |
@@ -112,7 +134,7 @@ flowchart LR
 | `check_eligibility` | Read-only | Returns `false` if `event.closed` or attendee is `Restricted` / below `min_tier`; `true` otherwise. |
 | `get_config`, `get_organizer`, `get_event`, `get_attendee`, `get_checkin`, `get_event_co_organizer` | Read-only | Pure persistent/instance state queries consumed by the frontend Soroban RPC read client. |
 
-### 4.3 Canonical Error Codes (`MeritGateError`)
+### 5.3 Canonical Error Codes (`MeritGateError`)
 
 | Code | Variant | Trigger Condition |
 | :---: | :--- | :--- |
@@ -131,7 +153,7 @@ flowchart LR
 | `13` | `AlreadySettled` | Duplicate `(event_id, settlement_id)` submitted to `settle_validation_fee` |
 | `14` | `AlreadyAssigned` | Duplicate `(event_id, co_organizer)` submitted to `assign_event_co_organizer` |
 
-### 4.4 Typed Contract Events (`#[contractevent]`)
+### 5.4 Typed Contract Events (`#[contractevent]`)
 
 All 11 state-changing events use Soroban SDK v25 `#[contractevent]` structs (zero deprecated `events().publish` warnings):
 1. `OrganizerApprovedEvent { organizer, early_adopter, free_events_granted }`
@@ -146,7 +168,7 @@ All 11 state-changing events use Soroban SDK v25 `#[contractevent]` structs (zer
 10. `ReputationTierEvaluatedEvent { attendee, previous_tier, new_tier, previous_score, new_score, validated_checkins, excluded_attempts, audit_hash }`
 11. `CoOrganizerAssignedEvent { event_id, organizer, co_organizer, assigned_by, assignment_hash }`
 
-### 4.5 Deterministic On-Chain Scoring Formula (`evaluate_reputation_tier`)
+### 5.5 Deterministic On-Chain Scoring Formula (`evaluate_reputation_tier`)
 
 ```text
 blended        = (previous_score + review_score) / 2
@@ -162,7 +184,7 @@ else                                                               -> New
 
 ---
 
-## 5. Security Architecture & Threat Model
+## 6. Security Architecture & Threat Model
 
 | Risk Vector | Mitigation Implemented |
 | :--- | :--- |
@@ -177,7 +199,31 @@ else                                                               -> New
 
 ---
 
-## 6. Frontend Architecture, Soroban RPC & Bundle Optimization (`frontend/`)
+## 7. Current Scope, Security Boundaries & Roadmap to Mainnet
+
+### On-Chain Enforcement vs. Off-Chain Execution Boundaries
+
+| Capability | Enforced Strictly On-Chain (Stellar Soroban) | Executed Off-Chain (AI Review Auditor / Frontend / Supabase) |
+| :--- | :--- | :--- |
+| **Access Control & Gating** | `require_auth()` on all mutations, manual organizer approval/revocation, `5 → 3` free quota accounting, `Restricted` & `min_tier` check-in exclusion, 3-strike auto-escalation, and `EventAlreadyClosed` freezes. | UI tier previews, persona inspection, and form validation prior to wallet submission. |
+| **Financial Fee Settlement** | Immutable `fee_per_checkin` lock at event creation, overflow-safe `checked_mul`, idempotent `DataKey::FeeSettlement` keys, and atomic SAC `token::Client::transfer` to `treasury`. | Horizon Testnet XLM balance display and fee previews (`0` private keys in browser). |
+| **AI Review Auditing & Integrity** | Deterministic `evaluate_reputation_tier` scoring formula and immutable `BytesN<32>` `audit_hash` anchoring (`update_attendee_tier`, `rehabilitate_attendee`, `evaluate_reputation_tier`). | Zod schema validation, emotive/affinity bias dampening, `<untrusted_review>` prompt-injection isolation, optional LLM synthesis, and canonical SHA-256 `audit_hash` computation in `services/ai-review-auditor`. |
+| **State Queries & Custody** | Authoritative persistent/instance storage (`DataKey`) and typed `#[contractevent]` emissions. | Simulation-only Soroban RPC reads (`Account(pubKey, '0')`), Freighter zero-custody wallet connection, and off-chain metadata/review storage in RLS-protected Supabase tables. |
+
+### Current Testnet Scope
+- **Live Testnet Protocol (`v1.20`):** All 21 Soroban contract functions, 14 unit/security tests, and 7 historical Testnet contract deployments (`v1.7` → `v1.20`) are deployed and verified on Stellar Testnet using the Native XLM SAC.
+- **Read-Only Live RPC + Interactive Preview UI:** The deployed Vercel frontend reads live on-chain state directly from Soroban Testnet RPC and Horizon while gracefully falling back to deterministic preview fixtures when inspecting unindexed historical feeds or offline environments.
+- **Co-Organizer Registry (`v1.20`):** `assign_event_co_organizer` and `get_event_co_organizer` anchor and verify delegated co-organizer assignments on-chain with non-zero `assignment_hash` audit trails; operational check-in and closure mutations currently remain restricted to the primary `event.organizer`.
+
+### Concrete Engineering Milestones Required Before Mainnet
+1. **Production Historical Event Indexer:** Replace preview/RPC-snapshot ledger feeds with a dedicated Stellar Soroban event indexer (e.g., Mercury / Galexie / RPC `getEvents` worker) streaming all 11 `#[contractevent]` types into the RLS-protected Supabase `verification_ledger` tables with cursor-based pagination and reorg safety.
+2. **Scoped Co-Organizer Operational Delegation & Revocation:** Extend `validate_checkin` and `record_exclusion_attempt` with opt-in role-scoped checks against `DataKey::EventCoOrganizer(event_id, caller)`, plus a `revoke_event_co_organizer` entrypoint for primary organizers and admins.
+3. **End-to-End Wallet-Signed Mutation Flows & Server-Side Auditor Deployment:** Wire Freighter transaction signing (`signTransaction` + Soroban `prepareTransaction` / `sendTransaction`) for organizer check-ins/closures and host `services/ai-review-auditor` behind authenticated server-side HTTPS endpoints with rate limiting and HSM/multisig auditor key custody.
+4. **External Smart Contract & SAC Security Audit:** Complete an independent third-party Soroban Rust audit covering storage TTL/archival extension policies (`extend_ttl` on `Instance` and `Persistent` entries), SAC fee-token allowlisting (e.g., USDC SAC on Mainnet), admin/treasury multisig governance, and contract upgradeability (`update_current_contract_wasm`) governance controls.
+
+---
+
+## 8. Frontend Architecture, Soroban RPC & Bundle Optimization (`frontend/`)
 
 - **Editorial Precision-Ledger UI & 60-30-10 Design System:**
   - **Color Discipline:** Calm dominant warm-cream neutral surfaces (`#F7F5F0` paper, `#FAF8F4` surface — avoiding pure `#FFFFFF`/`#000000` glare), soft secondary containers/borders (`#EFECE4` muted, `#DDD8CE` `1px` hairline, `#1C1B18` charcoal ink), and single primary CTA focus per active zone (demoting nav tabs, filter tabs, and preset chips to soft-selected states so primary actions stand out clearly).
@@ -201,7 +247,7 @@ else                                                               -> New
 
 ---
 
-## 7. Technology Stack & Repository Topology
+## 9. Technology Stack & Repository Topology
 
 | Layer | Technologies | Path |
 | :--- | :--- | :--- |
@@ -214,9 +260,9 @@ else                                                               -> New
 
 ---
 
-## 8. Continuous Integration & Verification Suite
+## 10. Continuous Integration & Verification Suite
 
-## CI / GitHub Actions
+### CI / GitHub Actions
 
 - **Workflow:** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (runs automatically on every `push` and `pull_request` to `main`, plus `workflow_dispatch`).
 - **Actions Dashboard:** `https://github.com/pablosebastiangomez-dev/MeritGate/actions`
@@ -250,7 +296,7 @@ Every push and pull request to `main` executes **three independent CI jobs** on 
 
 ---
 
-## 9. Complete Version History (`v1.1` → `v1.21`)
+## 11. Complete Version History (`v1.1` → `v1.20`)
 
 MeritGate increments the minor version (`1.x`) for each feature and engineering milestone:
 
@@ -271,14 +317,14 @@ MeritGate increments the minor version (`1.x`) for each feature and engineering 
 - **`v1.15` — New On-Chain Function `evaluate_reputation_tier` (Deterministic Promotion/Demotion):** Added on-chain deterministic trust-score & tier evaluation from stored check-ins/strikes + audited review score, unit test (13/13), and live Testnet promotion (`New → Silver`) TX.
 - **`v1.16` — Runtime Contract Selector (`localStorage`) & `v1.15` Default:** Added deployment preset buttons, custom `C...` input persisted in `localStorage`, and one-click `Reset v1.15` in `TestnetStatusBar`.
 - **`v1.17` — Versioned Deployment Manifest (`testnetDeployments.json`) & Vercel Build Hardening:** Centralized Testnet deployments + per-deployment `defaultEventId` in `frontend/src/config/testnetDeployments.json` and pinned `installCommand`/`buildCommand`/`outputDirectory` in `frontend/vercel.json`.
-- **`v1.18` — Vite Bundle Code-Splitting (`manualChunks`):** Split `@stellar/*`, `react-vendor`, and `icons-vendor` into dedicated chunks, reducing the main app bundle from `812.54 kB` to `62.10 kB` (`16.57 kB` gzip) with zero build warnings.
+- **`v1.18` — Vite Bundle Code-Splitting (`manualChunks`):** Split `@stellar/*`, `react-vendor`, and `icons-vendor` into dedicated chunks, reducing the main app bundle from `812.54 kB` to `62.10 kB` (`16.57 kB` gzip) at `v1.18` (currently **`80.19 kB`** / `20.75 kB` gzip after `v1.19`–`v1.20` wallet and UI features) with zero build warnings.
 - **`v1.19` — Stellar Wallet (Freighter) Connection & Live Testnet XLM Balance:** Added zero-custody Freighter wallet detection, persistent session restore, live Horizon Testnet XLM balance (with graceful `404` unfunded handling), network mismatch warnings, and one-click `Use Connected Wallet` inspector integration across all three views.
-- **`v1.20` — New On-Chain Function `assign_event_co_organizer` (Delegated Event Co-Organizers):** Added `assign_event_co_organizer` + `get_event_co_organizer` with `CoOrganizerAssignmentReceipt`, `CoOrganizerAssignedEvent`, `DataKey::EventCoOrganizer`, `AlreadyAssigned = 14`, unit test (`14/14`), and dedicated multi-actor Testnet TX.
-- **`v1.21` — UI/UX Audit & Art Direction Refinement:** Applied 60-30-10 neutral color discipline (`#F7F5F0`/`#FAF8F4`/`#EFECE4`/`#DDD8CE`/`#1C1B18`), `Plus Jakarta Sans` + `Inter` + `JetBrains Mono` typography, uniform `1.75` Lucide stroke weights, single primary CTA focus per zone, visual quota & Trust Index progress gauges, one-click copyable hashes/addresses with `Copied` feedback, contextual empty states, and hardened `WatchWalletChanges` revoked-session cleanup.
+- **`v1.20` — New On-Chain Function `assign_event_co_organizer` (Delegated Event Co-Organizers):** Added `assign_event_co_organizer` + `get_event_co_organizer` with `CoOrganizerAssignmentReceipt`, `CoOrganizerAssignedEvent`, `DataKey::EventCoOrganizer`, `AlreadyAssigned = 14`, unit test (`14/14`), and dedicated multi-actor Testnet TX (`0ea821d4…4abcb5`).
+- **Post-`v1.20` UI/UX & Wallet Hardening (on `main`, active contract `v1.20`):** Applied 60-30-10 neutral color discipline (`#F7F5F0`/`#FAF8F4`/`#EFECE4`/`#DDD8CE`/`#1C1B18`), `Plus Jakarta Sans` + `Inter` + `JetBrains Mono` typography, uniform `1.75` Lucide stroke weights, single primary CTA focus per zone, visual quota & Trust Index progress gauges, one-click copyable hashes/addresses with `Copied` feedback, contextual empty states, and hardened `WatchWalletChanges` revoked-session cleanup.
 
 ---
 
-## 10. Live Deployments & Stellar Testnet Verification
+## 12. Live Deployments & Stellar Testnet Verification
 
 ### Multi-Actor Testnet Identities Used
 - **`meritgate-admin` (Admin / Auditor / Treasury):** `GCZRT2JSG7JMFBLOLT4SWEBVQBO6DBWWUOPECO62N42J2PLXUXZZPBBO`
@@ -300,7 +346,7 @@ MeritGate increments the minor version (`1.x`) for each feature and engineering 
 
 ---
 
-## 11. Local Verification & Vercel Configuration
+## 13. Local Verification & Vercel Configuration
 
 ### Local Commands
 ```bash
@@ -333,10 +379,11 @@ Default Contract ID and Event ID load automatically from `frontend/src/config/te
 
 | Variable | Recommended Testnet Value |
 | :--- | :--- |
-| `VITE_SOROBAN_RPC_URL` | `https://soroban-testnet.stellar.org` |
+| `VITE_STELLAR_NETWORK` | `TESTNET` *(default)* |
+| `VITE_SOROBAN_RPC_URL` | `https://soroban-testnet.stellar.org` *(fallback alias: `VITE_STELLAR_RPC_URL`)* |
 | `VITE_HORIZON_TESTNET_URL` | `https://horizon-testnet.stellar.org` |
 | `VITE_STELLAR_NETWORK_PASSPHRASE` | `Test SDF Network ; September 2015` |
-| `VITE_SOROBAN_CONTRACT_ID` | `CDQXXKPEAPXIX3E345XAS4IHT5I7O4WE2EO2DS3D2K5ZE2TLZCG4FSVK` *(v1.20 default — switchable at runtime via `localStorage`)* |
+| `VITE_SOROBAN_CONTRACT_ID` | `CDQXXKPEAPXIX3E345XAS4IHT5I7O4WE2EO2DS3D2K5ZE2TLZCG4FSVK` *(v1.20 default — fallback alias: `VITE_MERITGATE_CONTRACT_ID`; switchable at runtime via `localStorage`)* |
 | `VITE_DEFAULT_ADMIN_ADDRESS` | `GCZRT2JSG7JMFBLOLT4SWEBVQBO6DBWWUOPECO62N42J2PLXUXZZPBBO` |
 | `VITE_DEFAULT_ORGANIZER_ADDRESS` | `GC3NERVWXH7RJ63JDX62ASTBR3UYCNMRYIKSEI7Y36MDRBSXTY73CLRW` |
 | `VITE_DEFAULT_ATTENDEE_ADDRESS` | `GAGNRMKT4ICBV34P3ELIPFON6775EVLJ2KEWXNWAUD4SLFWY6G677HCR` |
