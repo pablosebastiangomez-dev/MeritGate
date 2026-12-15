@@ -2,6 +2,7 @@ import {
   WatchWalletChanges,
   getAddress,
   getNetwork,
+  getNetworkDetails,
   isAllowed,
   isConnected,
   requestAccess,
@@ -23,6 +24,7 @@ export const HORIZON_TESTNET_URL =
 export const FREIGHTER_INSTALL_URL = 'https://www.freighter.app/';
 export const FRIENDBOT_TESTNET_URL = 'https://laboratory.stellar.org/#account-creator?network=test';
 export const DEFAULT_PAYMENT_MEMO = 'SHIP-S97KF8';
+export const STELLAR_TESTNET_PASSPHRASE = 'Test SDF Network ; September 2015';
 
 export function getStellarExpertTxUrl(txHash: string): string {
   return `https://stellar.expert/explorer/testnet/tx/${encodeURIComponent(txHash)}`;
@@ -82,12 +84,66 @@ export function isTestnetNetwork(
   network: string | null | undefined,
   networkPassphrase?: string | null,
 ): boolean {
-  const normalizedNet = (network ?? '').trim().toUpperCase();
-  if (normalizedNet === 'TESTNET') return true;
-  if (networkPassphrase && networkPassphrase.trim() === SOROBAN_CONFIG.networkPassphrase) {
+  const rawNet = (network ?? '').trim();
+  const upperNet = rawNet.toUpperCase();
+  const rawPass = (networkPassphrase ?? '').trim();
+  const upperPass = rawPass.toUpperCase();
+  const expectedPass = SOROBAN_CONFIG.networkPassphrase.trim().toUpperCase();
+  const canonicalPass = STELLAR_TESTNET_PASSPHRASE.toUpperCase();
+
+  if (
+    upperNet === 'TESTNET' ||
+    upperNet === 'TEST' ||
+    upperNet.includes('TESTNET') ||
+    upperNet === canonicalPass ||
+    upperNet === expectedPass
+  ) {
     return true;
   }
+
+  if (
+    rawPass.length > 0 &&
+    (upperPass === canonicalPass ||
+      upperPass === expectedPass ||
+      upperPass.includes('TEST SDF NETWORK'))
+  ) {
+    return true;
+  }
+
   return false;
+}
+
+/**
+ * Passively reads Freighter's active network name and passphrase without prompting.
+ * Falls back to getNetworkDetails() if getNetwork() omits either field.
+ */
+export async function readFreighterNetwork(): Promise<{
+  network: string;
+  networkPassphrase: string;
+}> {
+  const net = await getNetwork();
+  let network = (!net.error && net.network ? net.network.trim() : '') || '';
+  let networkPassphrase =
+    (!net.error && net.networkPassphrase ? net.networkPassphrase.trim() : '') || '';
+
+  if (!network || !networkPassphrase) {
+    try {
+      const details = await getNetworkDetails();
+      if (!details.error) {
+        if (!network && details.network) network = details.network.trim();
+        if (!networkPassphrase && details.networkPassphrase) {
+          networkPassphrase = details.networkPassphrase.trim();
+        }
+      }
+    } catch {
+      // Ignore fallback errors; use whatever getNetwork() returned
+    }
+  }
+
+  return {
+    network: network || 'UNKNOWN',
+    networkPassphrase,
+  };
 }
 
 export function formatXlmAmount(amount: number): string {
@@ -182,11 +238,11 @@ export async function connectFreighterWallet(): Promise<ConnectedWalletSession> 
     );
   }
 
-  const net = await getNetwork();
+  const net = await readFreighterNetwork();
   return {
     address,
-    network: net.network || 'UNKNOWN',
-    networkPassphrase: net.networkPassphrase || '',
+    network: net.network,
+    networkPassphrase: net.networkPassphrase,
   };
 }
 
@@ -208,12 +264,11 @@ export async function restoreFreighterSession(): Promise<ConnectedWalletSession 
     const address = addrRes.address?.trim() ?? '';
     if (!isValidStellarPublicKey(address)) return null;
 
-    const net = await getNetwork();
-    if (net.error) return null;
+    const net = await readFreighterNetwork();
     return {
       address,
-      network: net.network || 'UNKNOWN',
-      networkPassphrase: net.networkPassphrase || '',
+      network: net.network,
+      networkPassphrase: net.networkPassphrase,
     };
   } catch {
     return null;

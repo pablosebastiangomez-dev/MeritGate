@@ -5,6 +5,7 @@ import {
   connectFreighterWallet,
   fetchTestnetXlmBalance,
   isTestnetNetwork,
+  readFreighterNetwork,
   restoreFreighterSession,
   type TestnetBalanceResult,
 } from '../lib/stellarWallet';
@@ -26,6 +27,7 @@ export interface StellarWalletState {
   address: string | null;
   network: string | null;
   networkPassphrase: string | null;
+  isTestnet: boolean;
   isNetworkMismatch: boolean;
   balance: TestnetBalanceResult | null;
   balanceLoading: boolean;
@@ -35,6 +37,7 @@ export interface StellarWalletState {
   connect: (scope?: 'header' | 'modal') => Promise<void>;
   disconnect: () => void;
   refreshBalance: () => Promise<void>;
+  refreshNetwork: () => Promise<void>;
   dismissError: () => void;
 }
 
@@ -230,6 +233,17 @@ export function useStellarWallet(): StellarWalletState {
     await loadBalance(address);
   }, [address, loadBalance]);
 
+  const refreshNetwork = useCallback(async () => {
+    if (status !== 'connected') return;
+    try {
+      const net = await readFreighterNetwork();
+      setNetwork(net.network);
+      setNetworkPassphrase(net.networkPassphrase);
+    } catch {
+      // Passive check failed silently
+    }
+  }, [status]);
+
   const dismissError = useCallback(() => {
     setErrorMessage(null);
     setErrorScope(null);
@@ -238,14 +252,16 @@ export function useStellarWallet(): StellarWalletState {
     }
   }, [status]);
 
-  const isNetworkMismatch =
-    status === 'connected' && !isTestnetNetwork(network, networkPassphrase);
+  const isTestnet =
+    status === 'connected' && isTestnetNetwork(network, networkPassphrase);
+  const isNetworkMismatch = status === 'connected' && !isTestnet;
 
   return {
     status,
     address,
     network,
     networkPassphrase,
+    isTestnet,
     isNetworkMismatch,
     balance,
     balanceLoading,
@@ -255,6 +271,7 @@ export function useStellarWallet(): StellarWalletState {
     connect,
     disconnect,
     refreshBalance,
+    refreshNetwork,
     dismissError,
   };
 }

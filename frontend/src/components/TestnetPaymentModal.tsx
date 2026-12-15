@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -43,11 +43,18 @@ export function TestnetPaymentModal({
   const [result, setResult] = useState<TestnetPaymentResult | null>(null);
   const [copiedHash, setCopiedHash] = useState<boolean>(false);
 
-  if (!open) return null;
-
   const isConnected = wallet.status === 'connected' && Boolean(wallet.address);
   const isUnfunded = Boolean(isConnected && wallet.balance && !wallet.balance.funded);
-  const canSubmit = isConnected && !wallet.isNetworkMismatch && !isUnfunded && !submitting;
+  const canSubmit = isConnected && wallet.isTestnet && !isUnfunded && !submitting;
+
+  // Passively re-check Freighter's active network whenever the modal opens while connected
+  useEffect(() => {
+    if (open && isConnected) {
+      void wallet.refreshNetwork();
+    }
+  }, [open, isConnected, wallet.refreshNetwork]);
+
+  if (!open) return null;
 
   const handleClose = () => {
     setError(null);
@@ -75,7 +82,7 @@ export function TestnetPaymentModal({
       setError('Connect your Freighter wallet on Stellar Testnet first.');
       return;
     }
-    if (wallet.isNetworkMismatch) {
+    if (!wallet.isTestnet) {
       setError(
         `Freighter is currently on ${wallet.network || 'another network'}. Switch to TESTNET to send.`,
       );
@@ -214,12 +221,31 @@ export function TestnetPaymentModal({
                   )}
                 </span>
               </div>
-              {wallet.isNetworkMismatch && (
-                <div className="mt-2 flex items-center gap-1.5 border-t border-hairline pt-2 font-mono text-[11px] text-[#8A2222]">
-                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                  <span>
-                    Freighter is on {wallet.network || 'UNKNOWN'}. Switch Freighter to TESTNET before sending.
+              {wallet.isTestnet ? (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-ink-muted">
+                    Freighter Network
                   </span>
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-[#15803D]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#15803D]" />
+                    TESTNET
+                  </span>
+                </div>
+              ) : (
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-2 font-mono text-[11px] text-[#8A2222]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                    <span>
+                      Freighter is on {wallet.network || 'UNKNOWN'}. Switch Freighter to TESTNET before sending.
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void wallet.refreshNetwork()}
+                    className="underline underline-offset-2 hover:text-ink-primary"
+                  >
+                    Re-check
+                  </button>
                 </div>
               )}
             </div>
