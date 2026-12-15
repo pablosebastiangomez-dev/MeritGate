@@ -124,7 +124,7 @@ export function AttendeePass({
 
       {/* Primary Pass Card + AI Trust Summary */}
       <div className="grid grid-cols-1 gap-7 lg:grid-cols-12">
-        <section className="ledger-card p-6 sm:p-7 lg:col-span-5 flex flex-col justify-between gap-6">
+        <section className="ledger-card-elevated p-6 sm:p-7 lg:col-span-5 flex flex-col justify-between gap-6">
           <div className="space-y-5">
             <div className="flex items-start justify-between gap-3">
               <div>

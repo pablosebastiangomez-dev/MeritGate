@@ -203,7 +203,7 @@ export function OrganizerConsole({
               <button
                 type="button"
                 onClick={onCreateEvent}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 border border-ink-primary bg-ink-primary px-4 py-2.5 text-xs font-medium text-paper transition hover:bg-ink-secondary"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 border border-ink-primary/80 bg-white px-4 py-2.5 text-xs font-medium text-ink-primary transition hover:bg-muted"
               >
                 <Plus className="h-3.5 w-3.5" />
                 {isFeeActive ? 'Create Fee Event' : 'Use 1 Free Event'}
@@ -211,7 +211,7 @@ export function OrganizerConsole({
               <button
                 type="button"
                 onClick={onToggleOrganizerCohort}
-                className="inline-flex items-center justify-center border border-hairline bg-surface px-3.5 py-2 text-xs text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
+                className="inline-flex items-center justify-center border border-hairline bg-paper px-3.5 py-2 text-xs text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
               >
                 Switch 5 → 3 Cohort
               </button>
@@ -256,8 +256,8 @@ export function OrganizerConsole({
       {/* Main Split: Check-In Roster + Post-Event AI Review Panel */}
       <div className="grid grid-cols-1 gap-7 xl:grid-cols-12">
         {/* Check-In Roster */}
-        <section className="ledger-card xl:col-span-7">
-          <div className="flex items-center justify-between gap-4 border-b border-hairline px-6 py-5">
+        <section className="ledger-card-elevated xl:col-span-7">
+          <div className="flex items-center justify-between gap-4 border-b border-hairline/70 px-6 py-5">
             <div>
               <h2 className="font-editorial text-lg font-semibold text-ink-primary">
                 Check-In Roster
@@ -279,31 +279,61 @@ export function OrganizerConsole({
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-hairline">
+            <div className="divide-y divide-hairline/70">
               {attendees.map((attendee) => {
                 const isEligible =
                   attendee.tier !== 'Restricted' &&
                   TIER_RANK[attendee.tier] >= TIER_RANK[minTier];
                 const isBusy = busyAttendeeId === attendee.id;
+                const initials = attendee.displayName
+                  .split(' ')
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .map((part) => part[0]?.toUpperCase() ?? '')
+                  .join('');
+                const scoreBarColor =
+                  attendee.trustScore >= 80
+                    ? 'bg-[#15803D]'
+                    : attendee.trustScore >= 50
+                      ? 'bg-[#B45309]'
+                      : 'bg-[#B91C1C]/75';
+                const clampedScore = Math.min(100, Math.max(0, attendee.trustScore));
 
                 return (
                   <div
                     key={attendee.id}
-                    className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-paper/60 sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-3 px-6 py-4 transition-colors hover:bg-paper/60 sm:flex-row sm:items-center sm:justify-between"
                   >
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium text-sm text-ink-primary">
-                        {attendee.displayName}
-                      </span>
-                      <TierBadge tier={attendee.tier} />
-                      <span className="font-mono text-[11px] text-ink-muted">
-                        IDX {attendee.trustScore}/100
-                      </span>
+                  <div className="flex items-start gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center border border-hairline/80 bg-paper font-mono text-[11px] font-medium text-ink-secondary"
+                    >
+                      {initials}
+                    </span>
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium text-sm text-ink-primary">
+                          {attendee.displayName}
+                        </span>
+                        <TierBadge tier={attendee.tier} />
+                        <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-ink-muted tabular-nums">
+                          <span>IDX {attendee.trustScore}/100</span>
+                          <span
+                            className="inline-block h-1.5 w-10 overflow-hidden bg-muted"
+                            aria-hidden="true"
+                          >
+                            <span
+                              className={`block h-full transition-all duration-300 ${scoreBarColor}`}
+                              style={{ width: `${clampedScore}%` }}
+                            />
+                          </span>
+                        </span>
+                      </div>
+                      <p className="font-mono text-xs text-ink-muted">
+                        {formatShortAddress(attendee.walletAddress)} · {attendee.validatedCheckins} verified events
+                      </p>
                     </div>
-                    <p className="font-mono text-xs text-ink-muted">
-                      {formatShortAddress(attendee.walletAddress)} · {attendee.validatedCheckins} verified events
-                    </p>
                   </div>
 
                   <div className="flex items-center gap-2">
@@ -347,8 +377,8 @@ export function OrganizerConsole({
         </section>
 
         {/* Post-Event Review + AI Summary Panel */}
-        <section className="ledger-card xl:col-span-5 flex flex-col">
-          <div className="border-b border-hairline px-6 py-5">
+        <section className="ledger-card-elevated xl:col-span-5 flex flex-col">
+          <div className="border-b border-hairline/70 px-6 py-5">
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-ink-primary" />
               <h2 className="font-editorial text-lg font-semibold text-ink-primary">

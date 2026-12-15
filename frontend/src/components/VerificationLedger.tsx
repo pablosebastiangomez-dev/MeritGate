@@ -134,8 +134,8 @@ export function VerificationLedger({
       </section>
 
       {/* Filter Tabs + Ledger Table */}
-      <section className="ledger-card">
-        <div className="flex flex-col gap-3 border-b border-hairline px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <section className="ledger-card-elevated">
+        <div className="flex flex-col gap-3 border-b border-hairline/70 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap gap-2">
             {FILTER_TABS.map((tab) => {
               const active = filter === tab.id;

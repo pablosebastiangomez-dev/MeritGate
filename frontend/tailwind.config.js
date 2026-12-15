@@ -4,12 +4,12 @@ export default {
   theme: {
     extend: {
       colors: {
-        paper: '#F7F5F0',
-        surface: '#FAF8F4',
+        paper: '#F6F5F0',
+        surface: '#FAF9F5',
         muted: '#EFECE4',
         hairline: '#DDD8CE',
         ink: {
-          primary: '#1C1B18',
+          primary: '#141413',
           secondary: '#57544D',
           muted: '#7E7A70',
         },

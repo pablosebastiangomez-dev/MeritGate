@@ -170,18 +170,18 @@ export function TestnetStatusBar({
   return (
     <section
       aria-label="Stellar Testnet RPC and Wallet Status"
-      className="ledger-card mb-7 px-4 py-4 sm:px-6"
+      className="mb-5 border-b border-hairline/80 pb-3"
     >
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        {/* Left: Data Source + Contract ID + Sync Metadata */}
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        {/* Left: Compact single-line telemetry */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px]">
           <span
-            className={`inline-flex items-center gap-1.5 border px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.08em] font-medium ${
+            className={`inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.08em] font-medium ${
               loading && !snapshot.lastSyncedAt
-                ? 'border-hairline bg-paper text-ink-secondary'
+                ? 'text-ink-secondary'
                 : isLive
-                  ? 'border-[#A7CFC0] bg-[#E8F3EE] text-[#1C5542]'
-                  : 'border-[#D9BE7B] bg-[#FBF3DF] text-[#7A5410]'
+                  ? 'text-[#15803D]'
+                  : 'text-[#B45309]'
             }`}
           >
             <span
@@ -189,8 +189,8 @@ export function TestnetStatusBar({
                 loading && !snapshot.lastSyncedAt
                   ? 'bg-ink-muted animate-pulse'
                   : isLive
-                    ? 'bg-[#2A7A5E]'
-                    : 'bg-[#B37D1B]'
+                    ? 'bg-[#15803D]'
+                    : 'bg-[#B45309]'
               }`}
             />
             {loading && !snapshot.lastSyncedAt
@@ -200,14 +200,16 @@ export function TestnetStatusBar({
                 : 'Preview / Fallback'}
           </span>
 
+          <span className="text-hairline" aria-hidden="true">|</span>
+
           <div
             title={snapshot.contractId}
-            className="inline-flex items-center gap-1.5 border border-hairline bg-paper px-2.5 py-1 font-mono text-[11px] text-ink-primary tabular-nums"
+            className="inline-flex items-center gap-1.5 font-mono text-[11px] text-ink-secondary tabular-nums"
           >
             <span className="text-[10px] uppercase tracking-[0.06em] text-ink-muted">
               {activeDeployment ? activeDeployment.version : 'Contract'}
             </span>
-            <span className="font-medium">{formatShortAddress(snapshot.contractId)}</span>
+            <span className="font-medium text-ink-primary">{formatShortAddress(snapshot.contractId)}</span>
             {isCustomContract && (
               <span className="border border-[#D9BE7B] bg-[#FBF3DF] px-1 text-[9px] uppercase text-[#7A5410]">
                 Custom
@@ -217,12 +219,12 @@ export function TestnetStatusBar({
               type="button"
               onClick={handleCopyContract}
               title={`Copy Contract ID (${snapshot.contractId})`}
-              className="ml-0.5 inline-flex items-center gap-1 text-ink-muted transition hover:text-ink-primary"
+              className="inline-flex items-center gap-0.5 text-ink-muted transition hover:text-ink-primary"
             >
               {copied ? (
                 <>
-                  <Check className="h-3 w-3 text-[#1C5542]" />
-                  <span className="text-[10px] text-[#1C5542]">Copied</span>
+                  <Check className="h-3 w-3 text-[#15803D]" />
+                  <span className="text-[10px] text-[#15803D]">Copied</span>
                 </>
               ) : (
                 <Copy className="h-3 w-3" />
@@ -239,18 +241,20 @@ export function TestnetStatusBar({
             </a>
           </div>
 
+          <span className="hidden sm:inline text-hairline" aria-hidden="true">|</span>
+
           <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-ink-muted tabular-nums">
             EVENT #{query.eventId} · {formattedSync}
           </span>
         </div>
 
-        {/* Right: Reset + Inspector Toggle + Refresh */}
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Right: Discreet technical controls */}
+        <div className="flex flex-wrap items-center gap-1.5">
           {isCustomContract && (
             <button
               type="button"
               onClick={onResetContract}
-              className="inline-flex items-center gap-1.5 border border-[#D9BE7B] bg-[#FBF3DF] px-2.5 py-1.5 font-mono text-[11px] text-[#7A5410] transition hover:border-ink-primary"
+              className="inline-flex items-center gap-1 px-2 py-1 font-mono text-[10px] text-[#B45309] transition hover:bg-[#FBF3DF]"
               title={`Reset to default ${LATEST_TESTNET_DEPLOYMENT.version} Testnet contract`}
             >
               <RotateCcw className="h-3 w-3" />
@@ -262,24 +266,24 @@ export function TestnetStatusBar({
             type="button"
             onClick={() => setInspectorOpen((v) => !v)}
             aria-expanded={inspectorOpen}
-            className={`inline-flex items-center gap-1.5 border px-2.5 py-1.5 font-mono text-[11px] transition ${
+            className={`inline-flex items-center gap-1.5 px-2 py-1 font-mono text-[10px] uppercase tracking-[0.05em] transition ${
               inspectorOpen
-                ? 'border-ink-primary bg-muted text-ink-primary'
-                : 'border-hairline bg-paper text-ink-secondary hover:border-ink-primary hover:text-ink-primary'
+                ? 'bg-muted text-ink-primary font-medium'
+                : 'text-ink-muted hover:bg-muted/60 hover:text-ink-primary'
             }`}
           >
             <SlidersHorizontal className="h-3 w-3" />
-            {inspectorOpen ? 'Hide Inspector' : 'RPC Inspector'}
+            {inspectorOpen ? 'Close RPC Tools' : 'RPC Tools'}
           </button>
 
           <button
             type="button"
             onClick={onRefresh}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 border border-hairline bg-paper px-3 py-1.5 text-xs font-medium text-ink-primary transition hover:border-ink-primary disabled:opacity-50"
+            className="inline-flex items-center gap-1 px-2 py-1 font-mono text-[10px] uppercase tracking-[0.05em] text-ink-secondary transition hover:bg-muted/60 hover:text-ink-primary disabled:opacity-50"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            {loading ? 'Syncing…' : 'Refresh'}
+            <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
+            {loading ? 'Syncing…' : 'Sync'}
           </button>
         </div>
       </div>

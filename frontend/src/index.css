@@ -5,8 +5,8 @@
 @layer base {
   html {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    background-color: #F7F5F0;
-    color: #1C1B18;
+    background-color: #F6F5F0;
+    color: #141413;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -25,13 +25,17 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid #1C1B18;
+    outline: 2px solid #141413;
     outline-offset: 2px;
   }
 }
 
 .ledger-card {
-  @apply bg-surface border border-hairline shadow-[0_1px_2px_rgba(28,27,24,0.03)];
+  @apply bg-surface border border-hairline/80 shadow-[0_1px_2px_rgba(20,20,19,0.025)];
+}
+
+.ledger-card-elevated {
+  @apply bg-white border border-hairline/75 shadow-[0_2px_8px_rgba(0,0,0,0.04)];
 }
 
 .ledger-rule {
