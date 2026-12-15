@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Check,
+  ChevronDown,
   Copy,
   ExternalLink,
   LogOut,
@@ -172,9 +173,9 @@ export function TestnetStatusBar({
       aria-label="Stellar Testnet RPC and Wallet Status"
       className="mb-5 border-b border-hairline/80 pb-3"
     >
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        {/* Left: Compact single-line telemetry */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* Left: Essential single-line telemetry only */}
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px]">
           <span
             className={`inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.08em] font-medium ${
               loading && !snapshot.lastSyncedAt
@@ -200,90 +201,54 @@ export function TestnetStatusBar({
                 : 'Preview / Fallback'}
           </span>
 
-          <span className="text-hairline" aria-hidden="true">|</span>
+          <span className="text-hairline" aria-hidden="true">·</span>
 
-          <div
+          <span
             title={snapshot.contractId}
-            className="inline-flex items-center gap-1.5 font-mono text-[11px] text-ink-secondary tabular-nums"
+            className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-ink-primary tabular-nums"
           >
-            <span className="text-[10px] uppercase tracking-[0.06em] text-ink-muted">
-              {activeDeployment ? activeDeployment.version : 'Contract'}
-            </span>
-            <span className="font-medium text-ink-primary">{formatShortAddress(snapshot.contractId)}</span>
+            <span>{activeDeployment ? activeDeployment.version : formatShortAddress(snapshot.contractId)}</span>
             {isCustomContract && (
               <span className="border border-[#D9BE7B] bg-[#FBF3DF] px-1 text-[9px] uppercase text-[#7A5410]">
                 Custom
               </span>
             )}
-            <button
-              type="button"
-              onClick={handleCopyContract}
-              title={`Copy Contract ID (${snapshot.contractId})`}
-              className="inline-flex items-center gap-0.5 text-ink-muted transition hover:text-ink-primary"
-            >
-              {copied ? (
-                <>
-                  <Check className="h-3 w-3 text-[#15803D]" />
-                  <span className="text-[10px] text-[#15803D]">Copied</span>
-                </>
-              ) : (
-                <Copy className="h-3 w-3" />
-              )}
-            </button>
-            <a
-              href={getContractExplorerUrl(snapshot.contractId)}
-              target="_blank"
-              rel="noreferrer"
-              title="Inspect Contract on Stellar Lab"
-              className="text-ink-muted transition hover:text-ink-primary"
-            >
-              <ExternalLink className="h-3 w-3" />
-            </a>
-          </div>
+          </span>
 
-          <span className="hidden sm:inline text-hairline" aria-hidden="true">|</span>
+          <span className="text-hairline" aria-hidden="true">·</span>
 
-          <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-ink-muted tabular-nums">
-            EVENT #{query.eventId} · {formattedSync}
+          <span className="font-mono text-[11px] text-ink-secondary tabular-nums">
+            Event #{query.eventId}
           </span>
         </div>
 
-        {/* Right: Discreet technical controls */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          {isCustomContract && (
-            <button
-              type="button"
-              onClick={onResetContract}
-              className="inline-flex items-center gap-1 px-2 py-1 font-mono text-[10px] text-[#B45309] transition hover:bg-[#FBF3DF]"
-              title={`Reset to default ${LATEST_TESTNET_DEPLOYMENT.version} Testnet contract`}
-            >
-              <RotateCcw className="h-3 w-3" />
-              Reset {LATEST_TESTNET_DEPLOYMENT.version}
-            </button>
-          )}
+        {/* Right: Clear Sync action + clean disclosure for contract/RPC tools */}
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 border border-hairline bg-white px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.05em] text-ink-primary transition hover:border-ink-primary disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
+            {loading ? 'Syncing…' : 'Sync'}
+          </button>
 
           <button
             type="button"
             onClick={() => setInspectorOpen((v) => !v)}
             aria-expanded={inspectorOpen}
-            className={`inline-flex items-center gap-1.5 px-2 py-1 font-mono text-[10px] uppercase tracking-[0.05em] transition ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.05em] transition ${
               inspectorOpen
-                ? 'bg-muted text-ink-primary font-medium'
+                ? 'bg-muted font-medium text-ink-primary'
                 : 'text-ink-muted hover:bg-muted/60 hover:text-ink-primary'
             }`}
           >
             <SlidersHorizontal className="h-3 w-3" />
-            {inspectorOpen ? 'Close RPC Tools' : 'RPC Tools'}
-          </button>
-
-          <button
-            type="button"
-            onClick={onRefresh}
-            disabled={loading}
-            className="inline-flex items-center gap-1 px-2 py-1 font-mono text-[10px] uppercase tracking-[0.05em] text-ink-secondary transition hover:bg-muted/60 hover:text-ink-primary disabled:opacity-50"
-          >
-            <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
-            {loading ? 'Syncing…' : 'Sync'}
+            <span>Contract &amp; RPC</span>
+            <ChevronDown
+              className={`h-3 w-3 transition-transform ${inspectorOpen ? 'rotate-180' : ''}`}
+            />
           </button>
         </div>
       </div>
@@ -441,8 +406,64 @@ export function TestnetStatusBar({
       {inspectorOpen && (
         <form
           onSubmit={handleApplyQuery}
-          className="mt-3 space-y-3 border-t border-hairline pt-3"
+          className="ledger-card-elevated mt-3 space-y-4 p-4"
         >
+          {/* Active Contract Details, Copy, Explorer & Reset */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline/70 pb-3">
+            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+              <span className="text-[10px] uppercase tracking-[0.08em] text-ink-muted">
+                Active Contract
+              </span>
+              <span className="font-medium text-ink-primary" title={snapshot.contractId}>
+                {formatShortAddress(snapshot.contractId)}
+              </span>
+              <button
+                type="button"
+                onClick={handleCopyContract}
+                title={`Copy Contract ID (${snapshot.contractId})`}
+                className="inline-flex items-center gap-1 border border-hairline bg-paper px-2 py-0.5 text-[10px] text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
+              >
+                {copied ? (
+                  <>
+                    <Check className="h-3 w-3 text-[#15803D]" />
+                    <span className="text-[#15803D]">Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3 w-3" />
+                    <span>Copy ID</span>
+                  </>
+                )}
+              </button>
+              <a
+                href={getContractExplorerUrl(snapshot.contractId)}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 border border-hairline bg-paper px-2 py-0.5 text-[10px] text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
+              >
+                <span>Stellar Lab</span>
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-ink-muted tabular-nums">
+                Synced {formattedSync}
+              </span>
+              {isCustomContract && (
+                <button
+                  type="button"
+                  onClick={onResetContract}
+                  className="inline-flex items-center gap-1 border border-[#D9BE7B] bg-[#FBF3DF] px-2 py-0.5 font-mono text-[10px] text-[#7A5410] transition hover:border-ink-primary"
+                  title={`Reset to default ${LATEST_TESTNET_DEPLOYMENT.version} Testnet contract`}
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  Reset {LATEST_TESTNET_DEPLOYMENT.version}
+                </button>
+              )}
+            </div>
+          </div>
+
           {/* Preset Contract Switcher (persisted in localStorage, zero redeploy needed) */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
