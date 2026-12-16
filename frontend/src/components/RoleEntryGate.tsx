@@ -69,28 +69,28 @@ export function RoleEntryGate({ onSelectRole, onOpenPrivacy }: RoleEntryGateProp
         </button>
       </header>
 
-      {/* Focused Centerpiece: Meridian Badge + Editorial Headline + 2 Role Choices ONLY */}
+      {/* Focused Centerpiece: General Eyebrow + Editorial Headline + 2 Role Choices ONLY */}
       <main className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-6 py-10 text-center">
-        {/* Meridian Builders · BA Visual Event Badge */}
+        {/* General Event-Agnostic Badge */}
         <div className="mb-6 inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-hairline bg-white/95 px-4 py-1.5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
           <span className="h-2 w-2 rounded-full bg-[#C89D3C]" />
           <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-primary">
-            Meridian Builders · BA
+            Acceso a eventos
           </span>
           <span className="text-hairline" aria-hidden="true">·</span>
-          <span className="text-xs text-ink-secondary">Acceso al encuentro</span>
+          <span className="text-xs text-ink-secondary">Pases y organización</span>
         </div>
 
         {/* Big E4C-Style Editorial Welcome Heading */}
         <h1 className="max-w-3xl font-editorial text-4xl sm:text-5xl md:text-[54px] font-bold leading-[1.08] tracking-tight text-ink-primary">
-          Bienvenido a tu espacio de análisis de{' '}
+          Bienvenido a{' '}
           <span className="font-accent italic font-normal underline decoration-[#C89D3C] decoration-2 underline-offset-4">
-            asistentes de eventos.
+            MeritGate.
           </span>
         </h1>
 
         <p className="mt-5 max-w-xl text-base leading-relaxed text-ink-secondary">
-          Seleccioná cómo querés ingresar para abrir únicamente las herramientas correspondientes a tu perfil.
+          Elegí cómo querés entrar para acceder a las herramientas de gestión del evento o a tu pase de asistente.
         </p>
 
         {/* Exclusively Two Clear Role Selection Cards */}
@@ -155,7 +155,7 @@ export function RoleEntryGate({ onSelectRole, onOpenPrivacy }: RoleEntryGateProp
 
       {/* Clean Minimal Footer */}
       <footer className="relative z-10 mx-auto w-full max-w-5xl px-6 py-5 text-center text-[11px] text-ink-muted">
-        MeritGate · Meridian Builders · BA
+        MeritGate · Gestión de accesos y pases
       </footer>
     </div>
   );
