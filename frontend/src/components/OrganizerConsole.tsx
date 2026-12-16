@@ -327,17 +327,7 @@ export function OrganizerConsole({
       {/* Compact Sub-Navigation only when inside Check-In or Post-Evento */}
       {activeTab !== 'hub' && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setActiveTab('hub')}
-              className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-3.5 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Volver al Inicio
-            </button>
-
-            <div className="inline-flex rounded-full border border-hairline bg-muted/70 p-0.5">
+          <div className="inline-flex rounded-full border border-hairline bg-muted/70 p-0.5">
               {(
                 [
                   { id: 'hub', label: 'Inicio', icon: Compass },
@@ -363,7 +353,6 @@ export function OrganizerConsole({
                   </button>
                 );
               })}
-            </div>
           </div>
 
           <span className="text-xs font-medium text-ink-muted">{organizer.name}</span>
@@ -1078,6 +1067,23 @@ export function OrganizerConsole({
               )}
             </section>
           </div>
+        </div>
+      )}
+
+      {/* Prominent Bottom Back Button */}
+      {activeTab !== 'hub' && (
+        <div className="flex items-center justify-center sm:justify-start border-t border-hairline pt-6">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('hub');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="inline-flex w-full sm:w-auto items-center justify-center gap-2.5 rounded-full border-2 border-ink-primary bg-white px-6 py-3 text-sm font-semibold text-ink-primary shadow-[0_4px_14px_rgba(15,23,42,0.08)] transition hover:bg-ink-primary hover:text-paper"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Volver al Inicio</span>
+          </button>
         </div>
       )}
     </div>
