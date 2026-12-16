@@ -41,7 +41,7 @@ export function TestnetPaymentModal({
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<TestnetPaymentResult | null>(null);
-  const [copiedHash, setCopiedHash] = useState<boolean>(false);
+  const [copiedField, setCopiedField] = useState<'hash' | 'url' | null>(null);
 
   const isConnected = wallet.status === 'connected' && Boolean(wallet.address);
   const isUnfunded = Boolean(isConnected && wallet.balance && !wallet.balance.funded);
@@ -64,11 +64,11 @@ export function TestnetPaymentModal({
     onClose();
   };
 
-  const handleCopyHash = async (hash: string) => {
+  const handleCopy = async (field: 'hash' | 'url', value: string) => {
     try {
-      await navigator.clipboard.writeText(hash);
-      setCopiedHash(true);
-      setTimeout(() => setCopiedHash(false), 1800);
+      await navigator.clipboard.writeText(value);
+      setCopiedField(field);
+      setTimeout(() => setCopiedField(null), 1800);
     } catch {
       // Clipboard unavailable
     }
@@ -387,31 +387,75 @@ export function TestnetPaymentModal({
                 </span>
               </div>
 
-              <div className="space-y-1 font-mono text-[11px] text-[#1C5542]">
-                <p>
-                  Memo: <span className="font-semibold">{result.memo || '—'}</span>
-                </p>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="truncate" title={result.txHash}>
-                    TX: {result.txHash}
+              <div className="space-y-2.5 font-mono text-[11px] text-[#1C5542]">
+                <div className="flex flex-wrap items-center justify-between gap-2 border border-[#A7CFC0]/80 bg-white/80 px-2.5 py-1.5">
+                  <span className="text-[10px] uppercase tracking-[0.06em] text-[#1C5542]/80">
+                    Memo (plain text)
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => void handleCopyHash(result.txHash)}
-                    className="shrink-0 inline-flex items-center gap-1 border border-[#A7CFC0] bg-white px-2 py-0.5 text-[10px] text-[#1C5542] transition hover:border-[#1C5542]"
+                  <span className="font-semibold text-[#1C5542] select-all">
+                    {result.memo || '—'}
+                  </span>
+                </div>
+
+                <div className="space-y-1 border border-[#A7CFC0]/80 bg-white/80 px-2.5 py-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] uppercase tracking-[0.06em] text-[#1C5542]/80">
+                      Confirmed TX Hash
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopy('hash', result.txHash)}
+                      className="shrink-0 inline-flex items-center gap-1 border border-[#A7CFC0] bg-white px-2 py-0.5 text-[10px] text-[#1C5542] transition hover:border-[#1C5542]"
+                    >
+                      {copiedField === 'hash' ? (
+                        <>
+                          <Check className="h-3 w-3" />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3 w-3" />
+                          Copy TX
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <p className="break-all text-[11px] font-medium text-[#1C5542] select-all">
+                    {result.txHash}
+                  </p>
+                </div>
+
+                <div className="space-y-1 border border-[#A7CFC0]/80 bg-white/80 px-2.5 py-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] uppercase tracking-[0.06em] text-[#1C5542]/80">
+                      Stellar Expert Link
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopy('url', result.explorerUrl)}
+                      className="shrink-0 inline-flex items-center gap-1 border border-[#A7CFC0] bg-white px-2 py-0.5 text-[10px] text-[#1C5542] transition hover:border-[#1C5542]"
+                    >
+                      {copiedField === 'url' ? (
+                        <>
+                          <Check className="h-3 w-3" />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3 w-3" />
+                          Copy Link
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <a
+                    href={result.explorerUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block break-all text-[11px] underline underline-offset-2 text-[#1C5542] hover:text-ink-primary"
                   >
-                    {copiedHash ? (
-                      <>
-                        <Check className="h-3 w-3" />
-                        Copied
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3 w-3" />
-                        Copy TX
-                      </>
-                    )}
-                  </button>
+                    {result.explorerUrl}
+                  </a>
                 </div>
               </div>
 
@@ -421,7 +465,7 @@ export function TestnetPaymentModal({
                 rel="noreferrer"
                 className="inline-flex w-full items-center justify-center gap-2 border border-[#1C5542] bg-white px-3.5 py-2 font-mono text-xs font-medium text-[#1C5542] transition hover:bg-[#1C5542] hover:text-white"
               >
-                <span>View on Stellar Expert Testnet</span>
+                <span>Open on Stellar Expert Testnet</span>
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
             </div>
