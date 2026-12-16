@@ -5,9 +5,9 @@ export default {
     extend: {
       colors: {
         paper: '#F7F6F1',
-        surface: '#FAF9F5',
+        surface: '#FCFBF7',
         muted: '#EFECE4',
-        hairline: '#E2DFD5',
+        hairline: '#E5E2D9',
         ink: {
           primary: '#111827',
           secondary: '#4B5563',

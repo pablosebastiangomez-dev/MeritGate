@@ -44,8 +44,8 @@ const NAV_ITEMS: Array<{
   shortLabel: string;
   icon: typeof LayoutDashboard;
 }> = [
-  { id: 'organizer', label: 'Panel del Evento', shortLabel: 'Evento', icon: LayoutDashboard },
-  { id: 'attendee', label: 'Pase de Invitado', shortLabel: 'Pase', icon: IdCard },
+  { id: 'organizer', label: 'Organizador', shortLabel: 'Organizador', icon: LayoutDashboard },
+  { id: 'attendee', label: 'Asistente', shortLabel: 'Asistente', icon: IdCard },
   { id: 'ledger', label: 'Historial', shortLabel: 'Historial', icon: BookOpenCheck },
 ];
 

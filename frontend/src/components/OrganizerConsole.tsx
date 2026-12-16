@@ -73,42 +73,42 @@ function MeridianEventPoster({
 
   return (
     <div className="relative overflow-hidden rounded-3xl border border-hairline bg-white p-6 shadow-[0_12px_32px_rgba(15,23,42,0.06)]">
-      {/* Meridian Lisbon-inspired curved golden/amber/olive geometric track lines */}
+      {/* Meridian Lisbon-inspired curved golden (#C89D3C) geometric track lines */}
       <svg
-        viewBox="0 0 420 340"
+        viewBox="0 0 420 360"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-90"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
       >
         <defs>
           <linearGradient id="meridianGold" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#D97706" stopOpacity="0.28" />
-            <stop offset="50%" stopColor="#B45309" stopOpacity="0.16" />
-            <stop offset="100%" stopColor="#65A30D" stopOpacity="0.22" />
+            <stop offset="0%" stopColor="#C89D3C" stopOpacity="0.34" />
+            <stop offset="55%" stopColor="#C89D3C" stopOpacity="0.18" />
+            <stop offset="100%" stopColor="#15803D" stopOpacity="0.16" />
           </linearGradient>
         </defs>
         <path
-          d="M-30 280 C 90 250, 160 110, 310 60 C 365 42, 410 35, 450 25"
+          d="M-30 295 C 95 260, 165 115, 315 62 C 368 44, 412 36, 455 24"
           stroke="url(#meridianGold)"
-          strokeWidth="22"
+          strokeWidth="24"
           strokeLinecap="round"
         />
         <path
-          d="M-20 315 C 120 285, 195 145, 340 95 C 390 78, 425 72, 455 64"
-          stroke="#B45309"
-          strokeOpacity="0.16"
+          d="M-20 330 C 125 295, 198 150, 345 98 C 392 80, 428 74, 460 66"
+          stroke="#C89D3C"
+          strokeOpacity="0.32"
           strokeWidth="2"
         />
         <path
-          d="M-10 335 C 140 300, 220 175, 365 125 C 405 112, 435 106, 460 100"
-          stroke="#4D7C0F"
-          strokeOpacity="0.18"
+          d="M-10 350 C 145 310, 225 180, 370 130 C 408 116, 438 110, 465 104"
+          stroke="#C89D3C"
+          strokeOpacity="0.22"
           strokeWidth="1.5"
           strokeDasharray="4 6"
         />
-        <circle cx="356" cy="52" r="46" stroke="#D97706" strokeOpacity="0.2" strokeWidth="1.5" />
-        <circle cx="356" cy="52" r="28" fill="#FEF3C7" fillOpacity="0.45" />
+        <circle cx="358" cy="54" r="48" stroke="#C89D3C" strokeOpacity="0.28" strokeWidth="1.5" />
+        <circle cx="358" cy="54" r="28" fill="#C89D3C" fillOpacity="0.12" />
       </svg>
 
       {/* Poster Content */}
@@ -155,19 +155,19 @@ function MeridianEventPoster({
           </div>
         </div>
 
-        {/* Sample Attendee Preview Rows */}
+        {/* Sample Attendee Preview Rows (pseudonymized, no sensitive behavioral scores exposed) */}
         <div className="space-y-2.5">
-          {featured.map((person) => (
+          {featured.map((person, idx) => (
             <div
               key={person.id}
               className="flex items-center justify-between gap-3 rounded-xl border border-hairline/80 bg-white/95 px-3.5 py-2.5 shadow-[0_1px_3px_rgba(15,23,42,0.03)]"
             >
               <div className="min-w-0">
                 <p className="truncate text-xs font-semibold text-ink-primary">
-                  {person.displayName}
+                  Invitado #0{idx + 1} · {person.checkedInCurrentEvent ? 'Pase acreditado' : 'Pase verificado'}
                 </p>
                 <p className="text-[11px] text-ink-secondary">
-                  Nivel {TIER_LABELS[person.tier]} · Participación {person.trustScore}/100
+                  Acceso nivel {TIER_LABELS[person.tier]} · Buenos Aires
                 </p>
               </div>
               <span
@@ -193,9 +193,9 @@ function MeridianEventPoster({
         {/* Participation Indicators */}
         <div className="grid grid-cols-3 gap-2 pt-1">
           {[
-            { label: 'Puntualidad', value: '96%', color: 'bg-[#15803D]' },
-            { label: 'Participación', value: '92%', color: 'bg-[#B45309]' },
-            { label: 'Aporte', value: '89%', color: 'bg-[#4D7C0F]' },
+            { label: 'Puntualidad', value: 'Activa', color: 'bg-[#15803D]' },
+            { label: 'Participación', value: 'En vivo', color: 'bg-[#C89D3C]' },
+            { label: 'Privacidad', value: 'Protegida', color: 'bg-[#111827]' },
           ].map((metric) => (
             <div
               key={metric.label}
@@ -205,7 +205,7 @@ function MeridianEventPoster({
                 <span className="text-[10px] font-medium text-ink-secondary">{metric.label}</span>
                 <span className={`h-1.5 w-1.5 rounded-full ${metric.color}`} />
               </div>
-              <p className="mt-1 font-editorial text-sm font-semibold text-ink-primary tabular-nums">
+              <p className="mt-1 font-editorial text-xs font-semibold text-ink-primary">
                 {metric.value}
               </p>
             </div>
@@ -377,68 +377,74 @@ export function OrganizerConsole({
           <section className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center pt-2">
             {/* Left Column */}
             <div className="space-y-6 lg:col-span-6">
-              {/* Clear Role Entry Switcher (Organizer vs Guest) */}
-              <div
-                role="group"
-                aria-label="Seleccioná tu rol"
-                className="inline-flex flex-wrap items-center gap-1 rounded-full border border-hairline bg-muted/80 p-1"
-              >
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-ink-primary shadow-[0_1px_2px_rgba(15,23,42,0.08)]">
-                  <UserCheck className="h-3.5 w-3.5 text-[#15803D]" />
-                  Soy organizador
-                </span>
-                {onSwitchToGuestPass && (
-                  <button
-                    type="button"
-                    onClick={onSwitchToGuestPass}
-                    className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-ink-secondary transition hover:bg-white/70 hover:text-ink-primary"
-                  >
-                    <IdCard className="h-3.5 w-3.5" />
-                    Tengo pase de invitado
-                  </button>
-                )}
-              </div>
-
               <div className="inline-flex items-center gap-2 rounded-full border border-hairline bg-white px-3.5 py-1.5 text-xs font-medium text-ink-secondary shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-                <span className="h-2 w-2 rounded-full bg-[#15803D]" />
-                <span>Análisis de asistencia y participación · Meridian Builders BA</span>
+                <span className="h-2 w-2 rounded-full bg-[#C89D3C]" />
+                <span>Meridian Builders · BA · Gestión de eventos</span>
               </div>
 
-              <h1 className="font-editorial text-4xl sm:text-5xl font-bold leading-[1.1] tracking-tight text-ink-primary">
+              <h1 className="font-editorial text-4xl sm:text-5xl font-bold leading-[1.08] tracking-tight text-ink-primary">
                 Bienvenido a tu espacio de análisis de{' '}
-                <span className="font-accent italic font-normal underline decoration-[#B45309]/70 decoration-2 underline-offset-4">
+                <span className="font-accent italic font-normal underline decoration-[#C89D3C] decoration-2 underline-offset-4">
                   asistentes de eventos.
                 </span>
               </h1>
 
               <p className="max-w-xl text-base leading-relaxed text-ink-secondary">
-                Validá ingresos en puerta, revisá la participación de cada invitado y evaluá el
-                desempeño de tus encuentros en un solo lugar.
+                Elegí cómo querés entrar: gestioná acreditaciones y participación como organizador,
+                o accedé a tu pase y registro como asistente.
               </p>
 
-              {/* Two Clean CTAs */}
-              <div className="flex flex-wrap items-center gap-4 pt-1">
+              {/* Centerpiece Role Entry Selector: Organizador vs. Asistente */}
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 pt-1">
                 <button
                   type="button"
                   onClick={() => setActiveTab('checkin')}
-                  className="inline-flex items-center gap-2 rounded-full bg-ink-primary px-6 py-3 text-sm font-medium text-paper shadow-[0_4px_12px_rgba(15,23,42,0.14)] transition hover:bg-ink-secondary"
+                  className="group flex flex-col justify-between gap-4 rounded-2xl border-2 border-ink-primary bg-ink-primary p-5 text-left text-paper shadow-[0_8px_20px_rgba(17,24,39,0.14)] transition hover:bg-ink-secondary"
                 >
-                  <span>Explorar asistentes</span>
-                  <ArrowRight className="h-4 w-4" />
+                  <div className="space-y-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-paper">
+                      <UserCheck className="h-3 w-3" />
+                      Organizador
+                    </span>
+                    <h2 className="font-editorial text-lg font-bold text-paper">
+                      Entrar como Organizador
+                    </h2>
+                    <p className="text-xs leading-relaxed text-paper/80">
+                      Acreditá ingresos en puerta, filtrá invitados y evaluá participación.
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-paper">
+                    <span>Abrir acreditación</span>
+                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => setActiveTab('post_event')}
-                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-ink-primary transition hover:bg-muted/70"
+                  onClick={() => onSwitchToGuestPass?.()}
+                  className="group flex flex-col justify-between gap-4 rounded-2xl border-2 border-hairline bg-white p-5 text-left text-ink-primary shadow-[0_4px_14px_rgba(15,23,42,0.05)] transition hover:border-ink-primary"
                 >
-                  <span>Evaluar participación</span>
-                  <ArrowRight className="h-4 w-4 text-ink-secondary" />
+                  <div className="space-y-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FBF3DF] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#7A5410]">
+                      <IdCard className="h-3 w-3" />
+                      Asistente
+                    </span>
+                    <h2 className="font-editorial text-lg font-bold text-ink-primary">
+                      Entrar como Asistente
+                    </h2>
+                    <p className="text-xs leading-relaxed text-ink-secondary">
+                      Consultá tu pase personal, tu estado de acceso y próximos encuentros.
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-primary">
+                    <span>Ver mi pase</span>
+                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </span>
                 </button>
               </div>
 
-              {/* Friendly Plan Pill (Zero Crypto Jargon) */}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hairline/90 bg-white/80 px-4 py-3 text-xs">
+              {/* Friendly Plan Pill + Secondary Post-Event Shortcut */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hairline/90 bg-surface px-4 py-3 text-xs">
                 <div className="flex items-center gap-2.5">
                   <CheckCircle2
                     className={`h-4 w-4 shrink-0 ${
@@ -458,14 +464,23 @@ export function OrganizerConsole({
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={onCreateEvent}
-                  className="inline-flex items-center gap-1 rounded-full border border-hairline bg-paper px-3 py-1.5 text-xs font-medium text-ink-primary transition hover:border-ink-primary hover:bg-white"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  Nuevo evento
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('post_event')}
+                    className="inline-flex items-center gap-1 rounded-full border border-hairline bg-white px-3 py-1.5 text-xs font-medium text-ink-primary transition hover:border-ink-primary"
+                  >
+                    Evaluar evento
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onCreateEvent}
+                    className="inline-flex items-center gap-1 rounded-full border border-hairline bg-paper px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Nuevo evento
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -483,7 +498,7 @@ export function OrganizerConsole({
           <section className="grid grid-cols-1 gap-6 border-y border-hairline py-7 md:grid-cols-3 md:divide-x md:divide-hairline">
             <div className="space-y-1.5 md:pr-6">
               <span className="font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-ink-muted">
-                EVENTO ACTIVO
+                EVENTO
               </span>
               <h2 className="font-editorial text-lg font-semibold text-ink-primary">
                 Meridian Builders · BA
@@ -495,25 +510,25 @@ export function OrganizerConsole({
 
             <div className="space-y-1.5 md:px-6">
               <span className="font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-ink-muted">
-                ASISTENCIA EN PUERTA
+                INGRESO EN PUERTA
               </span>
               <h2 className="font-editorial text-lg font-semibold text-ink-primary tabular-nums">
                 {validatedCount} de {attendees.length} acreditados
               </h2>
               <p className="text-xs leading-relaxed text-ink-secondary">
-                Registro rápido en tiempo real desde cualquier dispositivo.
+                Control rápido en tiempo real desde cualquier dispositivo.
               </p>
             </div>
 
             <div className="space-y-1.5 md:pl-6">
               <span className="font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-ink-muted">
-                ANÁLISIS DE PARTICIPACIÓN
+                SEGUIMIENTO
               </span>
               <h2 className="font-editorial text-lg font-semibold text-ink-primary">
-                {latestAudit ? 'Evaluación registrada' : 'Listo para evaluar'}
+                Ingreso y participación en un solo lugar
               </h2>
               <p className="text-xs leading-relaxed text-ink-secondary">
-                Métricas simples de puntualidad, aporte y nivel de cada invitado.
+                Flujos separados para organizadores y asistentes con privacidad protegida.
               </p>
             </div>
           </section>
