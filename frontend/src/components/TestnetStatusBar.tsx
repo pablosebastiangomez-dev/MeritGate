@@ -235,8 +235,20 @@ export function TestnetStatusBar({
           </span>
         </div>
 
-        {/* Right: Clear Sync action + Testnet Pay + clean disclosure for contract/RPC tools */}
+        {/* Right: Clear Sync action + Testnet Pay + Connect Wallet + clean disclosure for contract/RPC tools */}
         <div className="flex flex-wrap items-center gap-1.5">
+          {wallet.status !== 'connected' && (
+            <button
+              type="button"
+              onClick={() => void wallet.connect('header')}
+              disabled={wallet.status === 'connecting'}
+              className="inline-flex items-center gap-1.5 border border-ink-primary bg-ink-primary px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.05em] font-medium text-paper transition hover:bg-ink-secondary disabled:opacity-50"
+            >
+              <Wallet className="h-3 w-3" />
+              {wallet.status === 'connecting' ? 'Conectando…' : 'Conectar billetera'}
+            </button>
+          )}
+
           {onOpenPayment && (
             <button
               type="button"

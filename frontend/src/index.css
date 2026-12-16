@@ -5,15 +5,15 @@
 @layer base {
   html {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    background-color: #F6F5F0;
-    color: #141413;
+    background-color: #F7F6F1;
+    color: #111827;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   h1, h2, h3, .font-editorial {
     font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
   }
 
   svg.lucide {
@@ -25,17 +25,17 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid #141413;
+    outline: 2px solid #111827;
     outline-offset: 2px;
   }
 }
 
 .ledger-card {
-  @apply bg-surface border border-hairline/80 shadow-[0_1px_2px_rgba(20,20,19,0.025)];
+  @apply rounded-2xl bg-surface border border-hairline/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)];
 }
 
 .ledger-card-elevated {
-  @apply bg-white border border-hairline/75 shadow-[0_2px_8px_rgba(0,0,0,0.04)];
+  @apply rounded-2xl bg-white border border-hairline/80 shadow-[0_4px_16px_rgba(15,23,42,0.045)];
 }
 
 .ledger-rule {

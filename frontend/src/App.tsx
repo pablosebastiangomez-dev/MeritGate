@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import {
-  AlertTriangle,
+  ArrowRight,
   BookOpenCheck,
+  ChevronDown,
   HelpCircle,
   IdCard,
   LayoutDashboard,
   Mail,
-  Wallet,
+  SlidersHorizontal,
 } from 'lucide-react';
 import {
   INITIAL_ATTENDEES,
@@ -22,7 +23,7 @@ import type {
   ReputationTier,
 } from './types/meritgate';
 import { TIER_RANK } from './types/meritgate';
-import { buildSimulatedTxHash, formatShortAddress, SOROBAN_CONFIG } from './lib/sorobanClient';
+import { buildSimulatedTxHash, formatShortAddress } from './lib/sorobanClient';
 import type { TestnetPaymentResult } from './lib/stellarWallet';
 import { useSorobanState } from './hooks/useSorobanState';
 import { useStellarWallet } from './hooks/useStellarWallet';
@@ -35,10 +36,15 @@ import { TestnetStatusBar } from './components/TestnetStatusBar';
 
 type ActiveView = 'organizer' | 'attendee' | 'ledger';
 
-const NAV_ITEMS: Array<{ id: ActiveView; label: string; shortLabel: string; icon: typeof LayoutDashboard }> = [
-  { id: 'organizer', label: 'Consola de Organizador', shortLabel: 'Organizador', icon: LayoutDashboard },
-  { id: 'attendee', label: 'Pase de Asistente', shortLabel: 'Pase', icon: IdCard },
-  { id: 'ledger', label: 'Registro de Verificación', shortLabel: 'Registro', icon: BookOpenCheck },
+const NAV_ITEMS: Array<{
+  id: ActiveView;
+  label: string;
+  shortLabel: string;
+  icon: typeof LayoutDashboard;
+}> = [
+  { id: 'organizer', label: 'Panel del Evento', shortLabel: 'Evento', icon: LayoutDashboard },
+  { id: 'attendee', label: 'Pase de Invitado', shortLabel: 'Pase', icon: IdCard },
+  { id: 'ledger', label: 'Historial', shortLabel: 'Historial', icon: BookOpenCheck },
 ];
 
 export function App() {
@@ -51,6 +57,9 @@ export function App() {
   const [eventNumber, setEventNumber] = useState<number>(12);
   const [helpOpen, setHelpOpen] = useState<boolean>(false);
   const [paymentOpen, setPaymentOpen] = useState<boolean>(false);
+  const [techDrawerOpen, setTechDrawerOpen] = useState<boolean>(false);
+  const [checkInJumpSignal, setCheckInJumpSignal] = useState<number>(0);
+
   const { query, snapshot, loading, isCustomContract, refresh, updateQuery, resetContract } =
     useSorobanState();
   const wallet = useStellarWallet();
@@ -76,7 +85,7 @@ export function App() {
     }
   }, [snapshot]);
 
-  const currentEventTitle = `Mesa Redonda de Seguridad Soroban #${eventNumber}`;
+  const currentEventTitle = `Meridian Builders · BA (#${eventNumber})`;
 
   const nowStamp = () => new Date().toISOString().slice(0, 16).replace('T', ' ');
 
@@ -85,6 +94,11 @@ export function App() {
     if (wallet.errorMessage) {
       wallet.dismissError();
     }
+  };
+
+  const handleTryCheckIn = () => {
+    setActiveView('organizer');
+    setCheckInJumpSignal((n) => n + 1);
   };
 
   const handleToggleOrganizerCohort = () => {
@@ -107,7 +121,6 @@ export function App() {
       freeEventsRemaining: Math.max(0, prev.freeEventsRemaining - 1),
       eventsCreated: prev.eventsCreated + 1,
     }));
-    // Reset current-event check-in flags for the newly opened event
     setAttendees((prev) => prev.map((a) => ({ ...a, checkedInCurrentEvent: false })));
   };
 
@@ -130,8 +143,8 @@ export function App() {
         status: 'Excluded',
         detail:
           attendee.tier === 'Restricted'
-            ? 'Rechazado on-chain: nivel Restringido excluido automáticamente'
-            : `Rechazado on-chain: nivel ${attendee.tier} por debajo del umbral mínimo ${minTier}`,
+            ? 'Ingreso bloqueado: invitado en estado Restringido'
+            : `Ingreso bloqueado: nivel ${attendee.tier} por debajo del umbral ${minTier}`,
         hash: tx.txHash,
         feeXlm: 0,
       };
@@ -173,8 +186,8 @@ export function App() {
         subjectAddress: attendee.walletAddress,
         status: 'Validated',
         detail: isFeeActive
-          ? `Nivel ${attendee.tier} admitido · Modo con comisión activo`
-          : `Nivel ${attendee.tier} admitido · Cupo de eventos gratuitos activo`,
+          ? 'Ingreso confirmado · Plan pago activo'
+          : 'Ingreso confirmado · Plan inicial sin costo',
         hash: tx.txHash,
         feeXlm: 0,
       },
@@ -189,7 +202,7 @@ export function App() {
         subjectName: attendee.displayName,
         subjectAddress: attendee.walletAddress,
         status: 'Fee Settled',
-        detail: 'Microcomisión por asistente validado transferida a la tesorería en Soroban',
+        detail: 'Liquidación por asistente acreditado registrada',
         hash: tx.txHash,
         feeXlm,
       });
@@ -218,11 +231,11 @@ export function App() {
       id: `led-tier-${Date.now()}`,
       timestamp: nowStamp(),
       category: 'tier_update',
-      eventTitle: `Auditoría IA · ${currentEventTitle}`,
+      eventTitle: `Evaluación · ${currentEventTitle}`,
       subjectName: attendee.displayName,
       subjectAddress: attendee.walletAddress,
       status: 'Tier Committed',
-      detail: `${attendee.tier} → ${result.recommendedTier} (Confianza ${result.trustScore}/100) · Hash de auditoría anclado`,
+      detail: `Nivel actualizado (${result.trustScore}/100) · Registro verificado`,
       hash: result.auditHash,
       feeXlm: 0,
     };
@@ -247,26 +260,29 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-paper text-ink-primary pb-20 md:pb-12">
-      {/* Editorial Top Header */}
-      <header className="sticky top-0 z-20 border-b border-hairline bg-paper/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center border border-ink-primary bg-ink-primary font-editorial text-base font-semibold text-paper">
+    <div className="min-h-screen bg-paper text-ink-primary pb-24 md:pb-12">
+      {/* Clean E4C-Inspired Top Navigation Bar */}
+      <header className="sticky top-0 z-20 border-b border-hairline/80 bg-paper/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+          {/* Brand Mark */}
+          <button
+            type="button"
+            onClick={() => handleSelectView('organizer')}
+            className="flex items-center gap-2.5 text-left"
+          >
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-ink-primary font-editorial text-sm font-bold text-paper">
               M
             </div>
-            <div className="flex items-baseline gap-2.5">
-              <span className="font-editorial text-lg font-semibold tracking-tight text-ink-primary">
-                MeritGate
-              </span>
-              <span className="hidden sm:inline-block border-l border-hairline pl-2.5 font-mono text-[11px] text-ink-muted">
-                Soroban · {SOROBAN_CONFIG.network}
-              </span>
-            </div>
-          </div>
+            <span className="font-editorial text-lg font-bold tracking-tight text-ink-primary">
+              MeritGate
+            </span>
+          </button>
 
-          {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-1.5" aria-label="Vistas principales">
+          {/* Centered Rounded Pill Switcher */}
+          <nav
+            className="hidden md:flex items-center gap-1 rounded-full border border-hairline/90 bg-muted/75 p-1"
+            aria-label="Vistas principales"
+          >
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = activeView === item.id;
@@ -275,10 +291,10 @@ export function App() {
                   key={item.id}
                   type="button"
                   onClick={() => handleSelectView(item.id)}
-                  className={`inline-flex items-center gap-2 border px-3.5 py-1.5 text-xs transition ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs transition ${
                     active
-                      ? 'border-ink-primary bg-muted font-medium text-ink-primary'
-                      : 'border-transparent text-ink-secondary hover:border-hairline hover:bg-surface hover:text-ink-primary'
+                      ? 'bg-white font-semibold text-ink-primary shadow-[0_1px_3px_rgba(15,23,42,0.08)]'
+                      : 'text-ink-secondary hover:text-ink-primary'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -288,76 +304,40 @@ export function App() {
             })}
           </nav>
 
-          {/* Wallet Connect & Help Trigger */}
+          {/* Single Primary CTA + Discreet Help */}
           <div className="flex items-center gap-2">
-            {wallet.status === 'connected' && wallet.address ? (
-              <div
-                title={`${wallet.address}${wallet.isNetworkMismatch ? ` · Freighter en ${wallet.network ?? 'otra red'} (cambiá a TESTNET)` : ' · Freighter conectada'}`}
-                className={`inline-flex items-center gap-1.5 border px-2.5 py-1.5 font-mono text-[11px] tabular-nums ${
-                  wallet.isNetworkMismatch
-                    ? 'border-[#D9BE7B] bg-[#FBF3DF] text-[#7A5410]'
-                    : 'border-[#A7CFC0] bg-[#E8F3EE] text-[#1C5542]'
-                }`}
-              >
-                {wallet.isNetworkMismatch ? (
-                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                ) : (
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#2A7A5E]" />
-                )}
-                <span>{formatShortAddress(wallet.address)}</span>
-                {wallet.balance && (
-                  <span className="hidden sm:inline border-l border-current/25 pl-1.5 font-semibold">
-                    {wallet.balance.funded ? `${wallet.balance.xlm} XLM` : '0.00 XLM'}
-                  </span>
-                )}
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void wallet.connect('header')}
-                disabled={wallet.status === 'connecting'}
-                className="inline-flex items-center gap-1.5 border border-ink-primary bg-ink-primary px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-paper transition hover:bg-ink-secondary disabled:opacity-60"
-              >
-                <Wallet className="h-3.5 w-3.5" />
-                {wallet.status === 'connecting' ? 'Conectando…' : 'Conectar Billetera'}
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={handleTryCheckIn}
+              className="inline-flex items-center gap-1.5 rounded-full bg-ink-primary px-4 py-2 text-xs font-medium text-paper transition hover:bg-ink-secondary"
+            >
+              <span>Probar acreditación</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
 
             <button
               type="button"
               onClick={() => setHelpOpen(true)}
               aria-label="Abrir centro de ayuda y soporte"
-              className="inline-flex items-center gap-1.5 border border-hairline bg-surface px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-ink-secondary transition hover:border-ink-primary hover:bg-paper hover:text-ink-primary"
+              className="inline-flex items-center justify-center rounded-full border border-hairline bg-white p-2 text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
+              title="Ayuda y soporte"
             >
-              <HelpCircle className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Ayuda</span>
+              <HelpCircle className="h-4 w-4" />
             </button>
           </div>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="mx-auto max-w-6xl px-4 py-7 sm:px-6 sm:py-9">
-        <TestnetStatusBar
-          snapshot={snapshot}
-          query={query}
-          loading={loading}
-          isCustomContract={isCustomContract}
-          wallet={wallet}
-          onRefresh={refresh}
-          onUpdateQuery={updateQuery}
-          onResetContract={resetContract}
-          onOpenPayment={() => setPaymentOpen(true)}
-        />
-
+      {/* Main Content — Clean, Generous Editorial Whitespace */}
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
         {activeView === 'organizer' && (
           <OrganizerConsole
             organizer={organizer}
             attendees={attendees}
             minTier={minTier}
             currentEventTitle={currentEventTitle}
-            dataSource={snapshot.dataSource}
             liveEvent={snapshot.event}
+            checkInJumpSignal={checkInJumpSignal}
             onChangeMinTier={setMinTier}
             onToggleOrganizerCohort={handleToggleOrganizerCohort}
             onCreateEvent={handleCreateEvent}
@@ -388,25 +368,60 @@ export function App() {
         )}
       </main>
 
-      {/* Editorial Support Footer */}
-      <footer className="mx-auto mt-8 max-w-6xl px-4 sm:px-6">
-        <div className="flex flex-col gap-2 border-t border-hairline pt-4 text-xs text-ink-secondary sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
-              MeritGate · Stellar Soroban
-            </span>
+      {/* Footer + Collapsed-By-Default Progressive Disclosure for Technical Controls */}
+      <footer className="mx-auto mt-10 max-w-6xl px-4 sm:px-6">
+        {techDrawerOpen && (
+          <div className="mb-6 rounded-2xl border border-hairline bg-white/90 p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+            <div className="mb-3 flex items-center justify-between">
+              <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
+                Opciones técnicas · Red Stellar Testnet, Contratos Soroban y Billetera Freighter
+              </span>
+            </div>
+            <TestnetStatusBar
+              snapshot={snapshot}
+              query={query}
+              loading={loading}
+              isCustomContract={isCustomContract}
+              wallet={wallet}
+              onRefresh={refresh}
+              onUpdateQuery={updateQuery}
+              onResetContract={resetContract}
+              onOpenPayment={() => setPaymentOpen(true)}
+            />
+          </div>
+        )}
+
+        <div className="flex flex-col gap-3 border-t border-hairline pt-5 text-xs text-ink-secondary sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="font-medium text-ink-primary">MeritGate</span>
             <button
               type="button"
               onClick={() => setHelpOpen(true)}
-              className="inline-flex items-center gap-1 font-mono text-[11px] text-ink-primary underline underline-offset-4 hover:text-ink-secondary"
+              className="inline-flex items-center gap-1 text-ink-secondary transition hover:text-ink-primary"
             >
-              <HelpCircle className="h-3 w-3" />
-              Ayuda y Solución de Problemas
+              <HelpCircle className="h-3.5 w-3.5" />
+              Ayuda y soporte
+            </button>
+            <button
+              type="button"
+              onClick={() => setTechDrawerOpen((v) => !v)}
+              aria-expanded={techDrawerOpen}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] transition ${
+                techDrawerOpen
+                  ? 'border-ink-primary bg-muted font-medium text-ink-primary'
+                  : 'border-hairline bg-surface text-ink-muted hover:border-ink-primary hover:text-ink-primary'
+              }`}
+            >
+              <SlidersHorizontal className="h-3 w-3" />
+              <span>Opciones técnicas</span>
+              <ChevronDown
+                className={`h-3 w-3 transition-transform ${techDrawerOpen ? 'rotate-180' : ''}`}
+              />
             </button>
           </div>
           <a
             href={`mailto:${SUPPORT_EMAIL}?subject=Soporte%20MeritGate`}
-            className="inline-flex items-center gap-1.5 font-mono text-[11px] text-ink-primary hover:underline underline-offset-4"
+            className="inline-flex items-center gap-1.5 text-ink-secondary transition hover:text-ink-primary"
           >
             <Mail className="h-3.5 w-3.5 text-ink-muted" />
             {SUPPORT_EMAIL}
@@ -425,7 +440,7 @@ export function App() {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Vistas móviles"
-        className="fixed bottom-0 inset-x-0 z-20 grid grid-cols-3 border-t border-hairline bg-surface md:hidden"
+        className="fixed bottom-0 inset-x-0 z-20 grid grid-cols-3 border-t border-hairline bg-white/95 backdrop-blur md:hidden"
       >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -437,7 +452,7 @@ export function App() {
               onClick={() => handleSelectView(item.id)}
               className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] transition ${
                 active
-                  ? 'border-t-2 border-ink-primary bg-muted font-medium text-ink-primary'
+                  ? 'border-t-2 border-ink-primary bg-paper font-semibold text-ink-primary'
                   : 'text-ink-secondary hover:bg-paper'
               }`}
             >

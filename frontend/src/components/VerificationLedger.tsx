@@ -82,17 +82,15 @@ export function VerificationLedger({
     <div className="space-y-7">
       <div>
         <span className="text-xs font-medium text-ink-muted">
-          Trazabilidad de auditoría · Stellar Soroban ·{' '}
-          {dataSource === 'live_rpc' ? 'Testnet RPC en vivo' : 'Modo vista previa'}
+          Registro de ingresos y evaluaciones
         </span>
-        <h1 className="mt-1 font-editorial text-2xl sm:text-3xl font-semibold text-ink-primary">
-          Registro de Verificación
+        <h1 className="mt-1 font-editorial text-2xl sm:text-3xl font-bold text-ink-primary">
+          Historial de Actividad
         </h1>
         {dataSource === 'live_rpc' && liveEvent && (
-          <p className="mt-1.5 font-mono text-xs text-ink-secondary tabular-nums">
-            Evento #{liveEvent.eventId} ({liveEvent.closed ? 'Cerrado' : 'Abierto'}) ·{' '}
-            {liveEvent.validatedCheckins} validados · {liveEvent.excludedAttempts} excluidos ·{' '}
-            {liveEvent.totalFeesCollectedXlm.toFixed(2)} XLM recaudados
+          <p className="mt-1.5 text-xs text-ink-secondary tabular-nums">
+            Evento #{liveEvent.eventId} ({liveEvent.closed ? 'Finalizado' : 'En curso'}) ·{' '}
+            {liveEvent.validatedCheckins} acreditados · {liveEvent.excludedAttempts} sin acceso
           </p>
         )}
       </div>
@@ -101,33 +99,33 @@ export function VerificationLedger({
       <section className="grid grid-cols-1 gap-5 sm:grid-cols-3">
         <div className="ledger-card p-6">
           <div className="flex items-center justify-between text-ink-secondary">
-            <span className="text-xs font-medium">Check-Ins Validados</span>
+            <span className="text-xs font-medium">Ingresos Confirmados</span>
             <UserCheck className="h-4 w-4 text-[#1C5542]" />
           </div>
           <p className="mt-3 font-editorial text-4xl font-semibold text-ink-primary tabular-nums">
             {validatedCount}
           </p>
           <p className="mt-1.5 text-xs text-ink-secondary">
-            Asistentes admitidos que cumplen el umbral del evento
+            Invitados acreditados en puerta
           </p>
         </div>
 
         <div className="ledger-card p-6">
           <div className="flex items-center justify-between text-ink-secondary">
-            <span className="text-xs font-medium">Intentos Excluidos</span>
+            <span className="text-xs font-medium">Accesos Bloqueados</span>
             <ShieldAlert className="h-4 w-4 text-[#8A2222]" />
           </div>
           <p className="mt-3 font-editorial text-4xl font-semibold text-ink-primary tabular-nums">
             {excludedCount}
           </p>
           <p className="mt-1.5 text-xs text-ink-secondary">
-            Bloqueados por estado Restringido o nivel inferior al requerido
+            Invitados sin acceso por regla del encuentro
           </p>
         </div>
 
         <div className="ledger-card p-6">
           <div className="flex items-center justify-between text-ink-secondary">
-            <span className="text-xs font-medium">Comisiones Liquidadas</span>
+            <span className="text-xs font-medium">Pagos Registrados</span>
             <Coins className="h-4 w-4 text-[#7A5410]" />
           </div>
           <p className="mt-3 font-editorial text-4xl font-semibold text-ink-primary tabular-nums">

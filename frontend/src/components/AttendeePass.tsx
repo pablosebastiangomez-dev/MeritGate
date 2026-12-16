@@ -60,10 +60,10 @@ export function AttendeePass({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <span className="text-xs font-medium text-ink-muted">
-            Credencial verificable · Stellar Soroban
+            Perfil verificable de participación
           </span>
-          <h1 className="mt-1 font-editorial text-2xl sm:text-3xl font-semibold text-ink-primary">
-            Pase de Asistente
+          <h1 className="mt-1 font-editorial text-2xl sm:text-3xl font-bold text-ink-primary">
+            Pase de Invitado
           </h1>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -74,10 +74,10 @@ export function AttendeePass({
                 key={a.id}
                 type="button"
                 onClick={() => onSelectAttendee(a.id)}
-                className={`border px-3 py-1.5 text-xs transition ${
+                className={`rounded-full border px-3.5 py-1.5 text-xs transition ${
                   active
-                    ? 'border-ink-primary bg-muted font-medium text-ink-primary'
-                    : 'border-hairline bg-surface text-ink-secondary hover:border-ink-primary hover:text-ink-primary'
+                    ? 'border-ink-primary bg-muted font-semibold text-ink-primary'
+                    : 'border-hairline bg-white text-ink-secondary hover:border-ink-primary hover:text-ink-primary'
                 }`}
               >
                 {a.displayName.split(' ')[0]} · {TIER_LABELS[a.tier]}
@@ -221,7 +221,7 @@ export function AttendeePass({
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-ink-primary" />
               <h3 className="font-editorial text-lg font-semibold text-ink-primary">
-                Resumen de Confianza Auditado por IA
+                Resumen de Participación
               </h3>
             </div>
             <p className="text-sm leading-relaxed text-ink-primary">{attendee.aiSummary}</p>
