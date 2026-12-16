@@ -390,7 +390,6 @@ export function App() {
             onCreateEvent={handleCreateEvent}
             onValidateCheckin={handleValidateCheckin}
             onCommitAiAudit={handleCommitAiAudit}
-            onSwitchToGuestPass={() => handleSelectRole('attendee')}
             onOpenPrivacy={() => setPrivacyOpen(true)}
           />
         )}

@@ -6,7 +6,6 @@ import {
   Check,
   CheckCircle2,
   Compass,
-  IdCard,
   Lock,
   MapPin,
   MessageSquareText,
@@ -42,7 +41,6 @@ interface OrganizerConsoleProps {
   onCreateEvent: () => void;
   onValidateCheckin: (attendee: AttendeeProfile) => Promise<void>;
   onCommitAiAudit: (attendee: AttendeeProfile, result: AiAuditResult) => Promise<void>;
-  onSwitchToGuestPass?: () => void;
   onOpenPrivacy?: () => void;
 }
 
@@ -232,7 +230,6 @@ export function OrganizerConsole({
   onCreateEvent,
   onValidateCheckin,
   onCommitAiAudit,
-  onSwitchToGuestPass,
   onOpenPrivacy,
 }: OrganizerConsoleProps) {
   const [activeTab, setActiveTab] = useState<OrganizerTab>('hub');
@@ -373,77 +370,50 @@ export function OrganizerConsole({
       {/* TAB 1: EDITORIAL WELCOME HUB (E4C + MERIDIAN LISBON) */}
       {activeTab === 'hub' && (
         <div className="space-y-10">
-          {/* 2-Column Editorial Hero */}
+          {/* 2-Column Editorial Organizer Hero (100% Organizer-focused) */}
           <section className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center pt-2">
             {/* Left Column */}
             <div className="space-y-6 lg:col-span-6">
               <div className="inline-flex items-center gap-2 rounded-full border border-hairline bg-white px-3.5 py-1.5 text-xs font-medium text-ink-secondary shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
                 <span className="h-2 w-2 rounded-full bg-[#C89D3C]" />
-                <span>Meridian Builders · BA · Gestión de eventos</span>
+                <span>Meridian Builders · BA · Panel de Organizador</span>
               </div>
 
               <h1 className="font-editorial text-4xl sm:text-5xl font-bold leading-[1.08] tracking-tight text-ink-primary">
-                Bienvenido a tu espacio de análisis de{' '}
+                Gestioná tu evento y{' '}
                 <span className="font-accent italic font-normal underline decoration-[#C89D3C] decoration-2 underline-offset-4">
-                  asistentes de eventos.
+                  acreditaciones en puerta.
                 </span>
               </h1>
 
               <p className="max-w-xl text-base leading-relaxed text-ink-secondary">
-                Elegí cómo querés entrar: gestioná acreditaciones y participación como organizador,
-                o accedé a tu pase y registro como asistente.
+                Validá ingresos en tiempo real, filtrá la lista de invitados y registrá evaluaciones
+                de participación al finalizar el encuentro.
               </p>
 
-              {/* Centerpiece Role Entry Selector: Organizador vs. Asistente */}
-              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 pt-1">
+              {/* Organizer-only Primary Actions */}
+              <div className="flex flex-wrap items-center gap-3.5 pt-1">
                 <button
                   type="button"
                   onClick={() => setActiveTab('checkin')}
-                  className="group flex flex-col justify-between gap-4 rounded-2xl border-2 border-ink-primary bg-ink-primary p-5 text-left text-paper shadow-[0_8px_20px_rgba(17,24,39,0.14)] transition hover:bg-ink-secondary"
+                  className="inline-flex items-center gap-2 rounded-full bg-ink-primary px-6 py-3 text-sm font-medium text-paper shadow-[0_6px_16px_rgba(17,24,39,0.14)] transition hover:bg-ink-secondary"
                 >
-                  <div className="space-y-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-paper">
-                      <UserCheck className="h-3 w-3" />
-                      Organizador
-                    </span>
-                    <h2 className="font-editorial text-lg font-bold text-paper">
-                      Entrar como Organizador
-                    </h2>
-                    <p className="text-xs leading-relaxed text-paper/80">
-                      Acreditá ingresos en puerta, filtrá invitados y evaluá participación.
-                    </p>
-                  </div>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-paper">
-                    <span>Abrir acreditación</span>
-                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                  </span>
+                  <UserCheck className="h-4 w-4" />
+                  <span>Abrir control de ingreso</span>
+                  <ArrowRight className="h-4 w-4" />
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => onSwitchToGuestPass?.()}
-                  className="group flex flex-col justify-between gap-4 rounded-2xl border-2 border-hairline bg-white p-5 text-left text-ink-primary shadow-[0_4px_14px_rgba(15,23,42,0.05)] transition hover:border-ink-primary"
+                  onClick={() => setActiveTab('post_event')}
+                  className="inline-flex items-center gap-2 rounded-full border border-ink-primary/80 bg-white px-5 py-3 text-sm font-medium text-ink-primary transition hover:bg-muted"
                 >
-                  <div className="space-y-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FBF3DF] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#7A5410]">
-                      <IdCard className="h-3 w-3" />
-                      Asistente
-                    </span>
-                    <h2 className="font-editorial text-lg font-bold text-ink-primary">
-                      Entrar como Asistente
-                    </h2>
-                    <p className="text-xs leading-relaxed text-ink-secondary">
-                      Consultá tu pase personal, tu estado de acceso y próximos encuentros.
-                    </p>
-                  </div>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-primary">
-                    <span>Ver mi pase</span>
-                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                  </span>
+                  <MessageSquareText className="h-4 w-4" />
+                  <span>Evaluar participación</span>
                 </button>
               </div>
 
-              {/* Friendly Plan Pill + Secondary Post-Event Shortcut */}
+              {/* Organizer Quota & Event Creation */}
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hairline/90 bg-surface px-4 py-3 text-xs">
                 <div className="flex items-center gap-2.5">
                   <CheckCircle2
@@ -464,23 +434,14 @@ export function OrganizerConsole({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('post_event')}
-                    className="inline-flex items-center gap-1 rounded-full border border-hairline bg-white px-3 py-1.5 text-xs font-medium text-ink-primary transition hover:border-ink-primary"
-                  >
-                    Evaluar evento
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onCreateEvent}
-                    className="inline-flex items-center gap-1 rounded-full border border-hairline bg-paper px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    Nuevo evento
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={onCreateEvent}
+                  className="inline-flex items-center gap-1 rounded-full border border-hairline bg-white px-3.5 py-1.5 text-xs font-medium text-ink-primary transition hover:border-ink-primary"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Nuevo evento
+                </button>
               </div>
             </div>
 
