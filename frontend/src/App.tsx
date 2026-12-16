@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  ArrowRight,
+  ArrowLeftRight,
   BookOpenCheck,
   ChevronDown,
   HelpCircle,
@@ -28,6 +28,7 @@ import { buildSimulatedTxHash, formatShortAddress } from './lib/sorobanClient';
 import type { TestnetPaymentResult } from './lib/stellarWallet';
 import { useSorobanState } from './hooks/useSorobanState';
 import { useStellarWallet } from './hooks/useStellarWallet';
+import { RoleEntryGate, type MvpRole } from './components/RoleEntryGate';
 import { OrganizerConsole } from './components/OrganizerConsole';
 import { AttendeePass } from './components/AttendeePass';
 import { VerificationLedger } from './components/VerificationLedger';
@@ -36,21 +37,12 @@ import { PrivacyTermsModal } from './components/PrivacyTermsModal';
 import { TestnetPaymentModal } from './components/TestnetPaymentModal';
 import { TestnetStatusBar } from './components/TestnetStatusBar';
 
-type ActiveView = 'organizer' | 'attendee' | 'ledger';
-
-const NAV_ITEMS: Array<{
-  id: ActiveView;
-  label: string;
-  shortLabel: string;
-  icon: typeof LayoutDashboard;
-}> = [
-  { id: 'organizer', label: 'Organizador', shortLabel: 'Organizador', icon: LayoutDashboard },
-  { id: 'attendee', label: 'Asistente', shortLabel: 'Asistente', icon: IdCard },
-  { id: 'ledger', label: 'Historial', shortLabel: 'Historial', icon: BookOpenCheck },
-];
+type OrganizerView = 'console' | 'ledger';
 
 export function App() {
-  const [activeView, setActiveView] = useState<ActiveView>('organizer');
+  // Strict MVP entry gate: null on initial load until user picks Soy organizador or Soy asistente
+  const [selectedRole, setSelectedRole] = useState<MvpRole | null>(null);
+  const [organizerView, setOrganizerView] = useState<OrganizerView>('console');
   const [organizer, setOrganizer] = useState<OrganizerState>(INITIAL_ORGANIZER);
   const [attendees, setAttendees] = useState<AttendeeProfile[]>(INITIAL_ATTENDEES);
   const [selectedAttendeeId] = useState<string>(INITIAL_ATTENDEES[0].id);
@@ -61,7 +53,6 @@ export function App() {
   const [privacyOpen, setPrivacyOpen] = useState<boolean>(false);
   const [paymentOpen, setPaymentOpen] = useState<boolean>(false);
   const [techDrawerOpen, setTechDrawerOpen] = useState<boolean>(false);
-  const [checkInJumpSignal, setCheckInJumpSignal] = useState<number>(0);
 
   const { query, snapshot, loading, isCustomContract, refresh, updateQuery, resetContract } =
     useSorobanState();
@@ -89,19 +80,24 @@ export function App() {
   }, [snapshot]);
 
   const currentEventTitle = `Meridian Builders · BA (#${eventNumber})`;
-
   const nowStamp = () => new Date().toISOString().slice(0, 16).replace('T', ' ');
 
-  const handleSelectView = (view: ActiveView) => {
-    setActiveView(view);
+  const handleSelectRole = (role: MvpRole) => {
+    setSelectedRole(role);
+    setOrganizerView('console');
     if (wallet.errorMessage) {
       wallet.dismissError();
     }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleTryCheckIn = () => {
-    setActiveView('organizer');
-    setCheckInJumpSignal((n) => n + 1);
+  const handleReturnToRoleGate = () => {
+    setSelectedRole(null);
+    setTechDrawerOpen(false);
+    if (wallet.errorMessage) {
+      wallet.dismissError();
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleToggleOrganizerCohort = () => {
@@ -262,67 +258,105 @@ export function App() {
     setLedger((prev) => [paymentEntry, ...prev]);
   };
 
+  // STRICT ENTRY GATE: before a role is selected, render ONLY the clean MVP role-choice screen
+  if (selectedRole === null) {
+    return (
+      <>
+        <RoleEntryGate
+          onSelectRole={handleSelectRole}
+          onOpenPrivacy={() => setPrivacyOpen(true)}
+        />
+        <PrivacyTermsModal open={privacyOpen} onClose={() => setPrivacyOpen(false)} />
+      </>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-paper text-ink-primary pb-24 md:pb-12">
-      {/* Clean E4C-Inspired Top Navigation Bar */}
+      {/* Role-Scoped Top Navigation Bar */}
       <header className="sticky top-0 z-20 border-b border-hairline/80 bg-paper/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
-          {/* Brand Mark */}
-          <button
-            type="button"
-            onClick={() => handleSelectView('organizer')}
-            className="flex items-center gap-2.5 text-left"
-          >
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-ink-primary font-editorial text-sm font-bold text-paper">
-              M
-            </div>
-            <span className="font-editorial text-lg font-bold tracking-tight text-ink-primary">
-              MeritGate
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+          {/* Brand + Active Role Pill */}
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleReturnToRoleGate}
+              className="flex items-center gap-2.5 text-left"
+              title="Volver al selector de rol"
+            >
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-ink-primary font-editorial text-sm font-bold text-paper">
+                M
+              </div>
+              <span className="font-editorial text-lg font-bold tracking-tight text-ink-primary">
+                MeritGate
+              </span>
+            </button>
+            <span
+              className={`hidden sm:inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+                selectedRole === 'organizer'
+                  ? 'border-ink-primary/20 bg-muted text-ink-primary'
+                  : 'border-[#D9BE7B] bg-[#FBF3DF] text-[#7A5410]'
+              }`}
+            >
+              {selectedRole === 'organizer' ? 'Vista Organizador' : 'Vista Asistente'}
             </span>
-          </button>
+          </div>
 
-          {/* Centered Rounded Pill Switcher */}
-          <nav
-            className="hidden md:flex items-center gap-1 rounded-full border border-hairline/90 bg-muted/75 p-1"
-            aria-label="Vistas principales"
-          >
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const active = activeView === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleSelectView(item.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs transition ${
-                    active
-                      ? 'bg-white font-semibold text-ink-primary shadow-[0_1px_3px_rgba(15,23,42,0.08)]'
-                      : 'text-ink-secondary hover:text-ink-primary'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  {item.label}
-                </button>
-              );
-            })}
-          </nav>
+          {/* Center Navigation: Scoped Strictly to the Selected Role */}
+          {selectedRole === 'organizer' ? (
+            <nav
+              className="hidden md:flex items-center gap-1 rounded-full border border-hairline/90 bg-muted/75 p-1"
+              aria-label="Secciones de Organizador"
+            >
+              <button
+                type="button"
+                onClick={() => setOrganizerView('console')}
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs transition ${
+                  organizerView === 'console'
+                    ? 'bg-white font-semibold text-ink-primary shadow-[0_1px_3px_rgba(15,23,42,0.08)]'
+                    : 'text-ink-secondary hover:text-ink-primary'
+                }`}
+              >
+                <LayoutDashboard className="h-3.5 w-3.5" />
+                Panel de Organizador
+              </button>
+              <button
+                type="button"
+                onClick={() => setOrganizerView('ledger')}
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs transition ${
+                  organizerView === 'ledger'
+                    ? 'bg-white font-semibold text-ink-primary shadow-[0_1px_3px_rgba(15,23,42,0.08)]'
+                    : 'text-ink-secondary hover:text-ink-primary'
+                }`}
+              >
+                <BookOpenCheck className="h-3.5 w-3.5" />
+                Historial del Evento
+              </button>
+            </nav>
+          ) : (
+            <div className="hidden md:flex items-center gap-1.5 rounded-full border border-hairline/90 bg-white px-4 py-1.5 text-xs font-semibold text-ink-primary">
+              <IdCard className="h-3.5 w-3.5 text-[#7A5410]" />
+              <span>Mi Pase de Asistente</span>
+            </div>
+          )}
 
-          {/* Single Primary CTA + Discreet Help */}
+          {/* Right Actions: Cambiar rol (MVP) + Privacidad + Ayuda */}
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={handleTryCheckIn}
-              className="inline-flex items-center gap-1.5 rounded-full bg-ink-primary px-4 py-2 text-xs font-medium text-paper transition hover:bg-ink-secondary"
+              onClick={handleReturnToRoleGate}
+              className="inline-flex items-center gap-1.5 rounded-full border border-ink-primary bg-white px-3.5 py-1.5 text-xs font-semibold text-ink-primary transition hover:bg-ink-primary hover:text-paper"
+              title="Cambiar entre Soy organizador y Soy asistente (MVP)"
             >
-              <span>Probar acreditación</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <ArrowLeftRight className="h-3.5 w-3.5" />
+              <span>Cambiar rol (MVP)</span>
             </button>
 
             <button
               type="button"
               onClick={() => setPrivacyOpen(true)}
               aria-label="Abrir Privacidad y Términos"
-              className="hidden sm:inline-flex items-center gap-1 rounded-full border border-hairline bg-white px-3 py-2 text-xs font-medium text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
+              className="hidden sm:inline-flex items-center gap-1 rounded-full border border-hairline bg-white px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
               title="Privacidad y Términos"
             >
               <Scale className="h-3.5 w-3.5" />
@@ -342,27 +376,34 @@ export function App() {
         </div>
       </header>
 
-      {/* Main Content — Clean, Generous Editorial Whitespace */}
+      {/* Main Content: Strictly Scoped to the Selected Role */}
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-        {activeView === 'organizer' && (
+        {selectedRole === 'organizer' && organizerView === 'console' && (
           <OrganizerConsole
             organizer={organizer}
             attendees={attendees}
             minTier={minTier}
             currentEventTitle={currentEventTitle}
             liveEvent={snapshot.event}
-            checkInJumpSignal={checkInJumpSignal}
             onChangeMinTier={setMinTier}
             onToggleOrganizerCohort={handleToggleOrganizerCohort}
             onCreateEvent={handleCreateEvent}
             onValidateCheckin={handleValidateCheckin}
             onCommitAiAudit={handleCommitAiAudit}
-            onSwitchToGuestPass={() => handleSelectView('attendee')}
+            onSwitchToGuestPass={() => handleSelectRole('attendee')}
             onOpenPrivacy={() => setPrivacyOpen(true)}
           />
         )}
 
-        {activeView === 'attendee' && (
+        {selectedRole === 'organizer' && organizerView === 'ledger' && (
+          <VerificationLedger
+            entries={ledger}
+            dataSource={snapshot.dataSource}
+            liveEvent={snapshot.event}
+          />
+        )}
+
+        {selectedRole === 'attendee' && (
           <AttendeePass
             attendees={attendees}
             selectedAttendeeId={selectedAttendeeId}
@@ -371,16 +412,8 @@ export function App() {
             liveAttendee={snapshot.attendee}
             liveEvent={snapshot.event}
             liveEligible={snapshot.eligibleForEvent}
-            onSwitchToOrganizer={() => handleSelectView('organizer')}
+            onSwitchToOrganizer={() => handleSelectRole('organizer')}
             onOpenPrivacy={() => setPrivacyOpen(true)}
-          />
-        )}
-
-        {activeView === 'ledger' && (
-          <VerificationLedger
-            entries={ledger}
-            dataSource={snapshot.dataSource}
-            liveEvent={snapshot.event}
           />
         )}
       </main>
@@ -463,31 +496,38 @@ export function App() {
         onPaymentConfirmed={handlePaymentConfirmed}
       />
 
-      {/* Mobile Bottom Navigation */}
-      <nav
-        aria-label="Vistas móviles"
-        className="fixed bottom-0 inset-x-0 z-20 grid grid-cols-3 border-t border-hairline bg-white/95 backdrop-blur md:hidden"
-      >
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          const active = activeView === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => handleSelectView(item.id)}
-              className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] transition ${
-                active
-                  ? 'border-t-2 border-ink-primary bg-paper font-semibold text-ink-primary'
-                  : 'text-ink-secondary hover:bg-paper'
-              }`}
-            >
-              <Icon className="h-4 w-4" />
-              <span>{item.shortLabel}</span>
-            </button>
-          );
-        })}
-      </nav>
+      {/* Mobile Bottom Navigation (Organizer only: Console vs Historial) */}
+      {selectedRole === 'organizer' && (
+        <nav
+          aria-label="Vistas de organizador móvil"
+          className="fixed bottom-0 inset-x-0 z-20 grid grid-cols-2 border-t border-hairline bg-white/95 backdrop-blur md:hidden"
+        >
+          <button
+            type="button"
+            onClick={() => setOrganizerView('console')}
+            className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] transition ${
+              organizerView === 'console'
+                ? 'border-t-2 border-ink-primary bg-paper font-semibold text-ink-primary'
+                : 'text-ink-secondary hover:bg-paper'
+            }`}
+          >
+            <LayoutDashboard className="h-4 w-4" />
+            <span>Organizador</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setOrganizerView('ledger')}
+            className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] transition ${
+              organizerView === 'ledger'
+                ? 'border-t-2 border-ink-primary bg-paper font-semibold text-ink-primary'
+                : 'text-ink-secondary hover:bg-paper'
+            }`}
+          >
+            <BookOpenCheck className="h-4 w-4" />
+            <span>Historial</span>
+          </button>
+        </nav>
+      )}
     </div>
   );
 }
