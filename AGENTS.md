@@ -21,11 +21,14 @@ Repository: `https://github.com/pablosebastiangomez-dev/MeritGate`
    - Tier updates are committed on-chain with a deterministic SHA-256 `audit_hash` linking the off-chain evaluation payload to the Soroban ledger state.
 
 ## 2. Visual & UX Direction
-- Editorial, precision-ledger aesthetic on a warm cream/paper surface (`#F7F5F0`) with crisp `1px` structural borders, high-contrast typography, clean sans-serif body text, and monospace accents for Stellar addresses, transaction/audit hashes, quotas, and tiers.
-- Three primary views (fully responsive for desktop and mobile):
-  1. **Organizer Console:** manual approval badge, free event quota counter or fee-active indicator, tier filter & exclusion rules, check-in roster with tier badges and actions, and post-event review + AI audit summary panel.
-  2. **Attendee Pass:** current reputation tier (`Gold`, `Silver`, `New`, `Restricted`), trust index, AI-synthesized trust summary, event attendance history, and upcoming events with `Eligible` vs `Restricted` status.
-  3. **Verification Ledger:** summary metrics (validated check-ins, excluded attempts, fee settlements), activity filter tabs (`All activity`, `Check-ins`, `Tier updates`, `Fees`), and verifiable ledger table with statuses, hashes, and amounts.
+- **E4C Warm Editorial + Meridian Lisbon Geometry:** Warm off-white canvas (`#F7F6F1`), crisp surfaces (`#FCFBF7` / `#FFFFFF` elevated `rounded-2xl` cards), subtle hairlines (`#E5E2D9`), high-contrast ink (`#111827`), emerald active indicators (`#15803D`), and subtle curved golden linework (`#C89D3C`).
+- **Typography & Plain Spanish Copy:** `Plus Jakarta Sans` headings paired with italic underlined `Instrument Serif` accents, `Inter` for everyday Spanish UI copy (zero raw crypto/developer jargon on primary screens), and `JetBrains Mono` for technical drawer metrics.
+- **Strict MVP Role Entry Gate (`RoleEntryGate.tsx`):** On initial load (`selectedRole === null`), render ONLY the general, event-agnostic role selector (`Bienvenido a MeritGate.`) with strictly two choices (`Soy organizador` vs. `Soy asistente`), a transparent MVP notice, and `Privacidad y Términos`.
+- **Role-Scoped Dashboards & Privacy First:**
+  1. **Panel de Organizador (`OrganizerConsole.tsx` + `VerificationLedger.tsx`):** 2-tier layout (uncluttered Hero + live event poster + 3 actionable operational modules: `Cupo de eventos`, inline `Regla de acceso activa`, and `Evaluación post-evento`), plus dedicated `Check-In` (search, filters, attendance vs. review modes, bottom `← Volver al Inicio`) and `Post-Evento` tabs, and `Historial del Evento`.
+  2. **Pase de Asistente (`AttendeePass.tsx`):** Strictly confidential personal pass view (2-tier Hero + golden `PASE PERSONAL` card + 3 summary modules + `Próximos Encuentros` & `Mi Historial de Asistencia`) with zero exposure of other attendees' scores or evaluations.
+  3. **Data Minimization & Legal Notice (`PrivacyTermsModal.tsx`):** Use pseudonymized demo labels (`Invitado #01 · Pase Verificado`) rather than real personal names paired with behavioral scores, and keep `Privacidad y Términos` reachable from the header and footer.
+  4. **Progressive Disclosure (`Opciones técnicas`):** Keep Freighter wallet connection, Stellar Testnet RPC (`v1.20`), `Sincronizar`, `Contrato y RPC`, and `Pagar Testnet` (`TestnetPaymentModal.tsx`, memo `SHIP-S97KF8`) inside the collapsed-by-default footer drawer.
 
 ## 3. Tech Stack & Architecture
 - **Smart Contract (`contracts/merit_gate`):** Rust + Stellar Soroban (`soroban-sdk`) with comprehensive unit tests covering organizer approval (`5` vs `3` quota), event creation, tier updates with audit hashes, check-in gating, and fee settlement.
@@ -43,6 +46,7 @@ Repository: `https://github.com/pablosebastiangomez-dev/MeritGate`
 
 ## 5. Available Project Skills
 Use the skills in `.agents/skills/`, `.cursor/skills/`, and `.gemini/skills/`:
+- `meritgate-product-ux` — MeritGate E4C + Meridian editorial design system, Spanish plain-copy guidelines, strict MVP role gate, privacy/pseudonymization guardrails, and Freighter Testnet payment patterns.
 - `stellar-dev` & `stellar-setup` — Stellar Soroban smart contracts, Rust SDK, Stellar RPC, wallet integration, and security.
 - `owasp-top-10` & `web3-security` — Security auditing for smart contracts, backend services, Supabase RLS, and AI endpoints.
 - `vercel-react-best-practices`, `vercel-composition-patterns`, `web-design-guidelines` — React architecture, performance, and UI quality.
