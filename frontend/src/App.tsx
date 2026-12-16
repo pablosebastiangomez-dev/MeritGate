@@ -7,6 +7,7 @@ import {
   IdCard,
   LayoutDashboard,
   Mail,
+  Scale,
   SlidersHorizontal,
 } from 'lucide-react';
 import {
@@ -31,6 +32,7 @@ import { OrganizerConsole } from './components/OrganizerConsole';
 import { AttendeePass } from './components/AttendeePass';
 import { VerificationLedger } from './components/VerificationLedger';
 import { HelpSupportModal, SUPPORT_EMAIL } from './components/HelpSupportModal';
+import { PrivacyTermsModal } from './components/PrivacyTermsModal';
 import { TestnetPaymentModal } from './components/TestnetPaymentModal';
 import { TestnetStatusBar } from './components/TestnetStatusBar';
 
@@ -51,11 +53,12 @@ export function App() {
   const [activeView, setActiveView] = useState<ActiveView>('organizer');
   const [organizer, setOrganizer] = useState<OrganizerState>(INITIAL_ORGANIZER);
   const [attendees, setAttendees] = useState<AttendeeProfile[]>(INITIAL_ATTENDEES);
-  const [selectedAttendeeId, setSelectedAttendeeId] = useState<string>(INITIAL_ATTENDEES[0].id);
+  const [selectedAttendeeId] = useState<string>(INITIAL_ATTENDEES[0].id);
   const [ledger, setLedger] = useState<LedgerEntry[]>(INITIAL_LEDGER);
   const [minTier, setMinTier] = useState<Exclude<ReputationTier, 'Restricted'>>('New');
   const [eventNumber, setEventNumber] = useState<number>(12);
   const [helpOpen, setHelpOpen] = useState<boolean>(false);
+  const [privacyOpen, setPrivacyOpen] = useState<boolean>(false);
   const [paymentOpen, setPaymentOpen] = useState<boolean>(false);
   const [techDrawerOpen, setTechDrawerOpen] = useState<boolean>(false);
   const [checkInJumpSignal, setCheckInJumpSignal] = useState<number>(0);
@@ -317,6 +320,17 @@ export function App() {
 
             <button
               type="button"
+              onClick={() => setPrivacyOpen(true)}
+              aria-label="Abrir Privacidad y Términos"
+              className="hidden sm:inline-flex items-center gap-1 rounded-full border border-hairline bg-white px-3 py-2 text-xs font-medium text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
+              title="Privacidad y Términos"
+            >
+              <Scale className="h-3.5 w-3.5" />
+              <span>Privacidad</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setHelpOpen(true)}
               aria-label="Abrir centro de ayuda y soporte"
               className="inline-flex items-center justify-center rounded-full border border-hairline bg-white p-2 text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
@@ -343,6 +357,8 @@ export function App() {
             onCreateEvent={handleCreateEvent}
             onValidateCheckin={handleValidateCheckin}
             onCommitAiAudit={handleCommitAiAudit}
+            onSwitchToGuestPass={() => handleSelectView('attendee')}
+            onOpenPrivacy={() => setPrivacyOpen(true)}
           />
         )}
 
@@ -350,12 +366,13 @@ export function App() {
           <AttendeePass
             attendees={attendees}
             selectedAttendeeId={selectedAttendeeId}
-            onSelectAttendee={setSelectedAttendeeId}
             upcomingEvents={UPCOMING_EVENTS}
             dataSource={snapshot.dataSource}
             liveAttendee={snapshot.attendee}
             liveEvent={snapshot.event}
             liveEligible={snapshot.eligibleForEvent}
+            onSwitchToOrganizer={() => handleSelectView('organizer')}
+            onOpenPrivacy={() => setPrivacyOpen(true)}
           />
         )}
 
@@ -396,6 +413,14 @@ export function App() {
             <span className="font-medium text-ink-primary">MeritGate</span>
             <button
               type="button"
+              onClick={() => setPrivacyOpen(true)}
+              className="inline-flex items-center gap-1 text-ink-secondary transition hover:text-ink-primary"
+            >
+              <Scale className="h-3.5 w-3.5" />
+              Privacidad y Términos
+            </button>
+            <button
+              type="button"
               onClick={() => setHelpOpen(true)}
               className="inline-flex items-center gap-1 text-ink-secondary transition hover:text-ink-primary"
             >
@@ -430,6 +455,7 @@ export function App() {
       </footer>
 
       <HelpSupportModal open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <PrivacyTermsModal open={privacyOpen} onClose={() => setPrivacyOpen(false)} />
       <TestnetPaymentModal
         open={paymentOpen}
         wallet={wallet}

@@ -1,5 +1,15 @@
 import { useState } from 'react';
-import { Calendar, Check, CheckCircle2, Copy, FileCheck2, ShieldAlert, Sparkles } from 'lucide-react';
+import {
+  ArrowLeft,
+  Calendar,
+  Check,
+  CheckCircle2,
+  Copy,
+  FileCheck2,
+  Lock,
+  ShieldAlert,
+  Sparkles,
+} from 'lucide-react';
 import type { AttendeeProfile, UpcomingEvent } from '../types/meritgate';
 import { TIER_RANK } from '../types/meritgate';
 import {
@@ -14,23 +24,25 @@ import { TIER_LABELS, TierBadge } from './TierBadge';
 interface AttendeePassProps {
   attendees: AttendeeProfile[];
   selectedAttendeeId: string;
-  onSelectAttendee: (id: string) => void;
   upcomingEvents: UpcomingEvent[];
   dataSource: DataSourceMode;
   liveAttendee: OnChainAttendeeRecord | null;
   liveEvent: OnChainEventRecord | null;
   liveEligible: boolean | null;
+  onSwitchToOrganizer?: () => void;
+  onOpenPrivacy?: () => void;
 }
 
 export function AttendeePass({
   attendees,
   selectedAttendeeId,
-  onSelectAttendee,
   upcomingEvents,
   dataSource,
   liveAttendee,
   liveEvent,
   liveEligible,
+  onSwitchToOrganizer,
+  onOpenPrivacy,
 }: AttendeePassProps) {
   const [copiedField, setCopiedField] = useState<'address' | 'hash' | null>(null);
   const attendee = attendees.find((a) => a.id === selectedAttendeeId) ?? attendees[0];
@@ -56,35 +68,45 @@ export function AttendeePass({
 
   return (
     <div className="space-y-7">
-      {/* Selector de perfiles */}
+      {/* Encabezado de Pase Personal (sin exponer evaluaciones de terceros) */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <span className="text-xs font-medium text-ink-muted">
-            Perfil verificable de participación
+            Mi credencial personal · Vista de invitado
           </span>
           <h1 className="mt-1 font-editorial text-2xl sm:text-3xl font-bold text-ink-primary">
             Pase de Invitado
           </h1>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {attendees.map((a) => {
-            const active = a.id === attendee.id;
-            return (
-              <button
-                key={a.id}
-                type="button"
-                onClick={() => onSelectAttendee(a.id)}
-                className={`rounded-full border px-3.5 py-1.5 text-xs transition ${
-                  active
-                    ? 'border-ink-primary bg-muted font-semibold text-ink-primary'
-                    : 'border-hairline bg-white text-ink-secondary hover:border-ink-primary hover:text-ink-primary'
-                }`}
-              >
-                {a.displayName.split(' ')[0]} · {TIER_LABELS[a.tier]}
-              </button>
-            );
-          })}
+        {onSwitchToOrganizer && (
+          <button
+            type="button"
+            onClick={onSwitchToOrganizer}
+            className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-full border border-hairline bg-white px-4 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Ir al espacio de organizador
+          </button>
+        )}
+      </div>
+
+      {/* Aviso de privacidad y alcance personal del invitado */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-hairline bg-white/85 px-4 py-3 text-xs text-ink-secondary">
+        <div className="flex items-center gap-2">
+          <Lock className="h-3.5 w-3.5 shrink-0 text-[#15803D]" />
+          <span>
+            <strong>Vista confidencial:</strong> solo vos podés consultar tu propio pase, tu nivel de acceso y tus próximos encuentros. Las evaluaciones de otros asistentes no son visibles.
+          </span>
         </div>
+        {onOpenPrivacy && (
+          <button
+            type="button"
+            onClick={onOpenPrivacy}
+            className="font-medium text-ink-primary underline underline-offset-2 hover:text-ink-secondary"
+          >
+            Privacidad y Términos
+          </button>
+        )}
       </div>
 
       {/* Banner de estado on-chain en vivo */}

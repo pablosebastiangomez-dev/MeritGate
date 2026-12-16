@@ -21,12 +21,12 @@ export const INITIAL_ORGANIZER: OrganizerState = {
 export const INITIAL_ATTENDEES: AttendeeProfile[] = [
   {
     id: 'att-1',
-    displayName: 'Valentina Morales',
+    displayName: 'Invitado #01 · Pase Verificado',
     walletAddress: 'GA4K9L2M7P3Q8R5S1T6V9W2X4Y7Z3B5C8D1F4G6H9J2K5L8',
     tier: 'Gold',
     trustScore: 94,
     aiSummary:
-      'Asistente de alta confianza consistente en 9 salones técnicos curados. 100 % de puntualidad, cero cancelaciones tardías y alta coherencia en reseñas tras la normalización de sesgos.',
+      'Participación consistente en 9 encuentros curados. Puntualidad completa, cero inasistencias sin aviso y aportes constructivos verificados bajo criterios objetivos.',
     lastAuditHash: '0x8f4e2a9c1b7d6e3f5a0c8d2e4b6f9a1c3e5d7b9a2c4e6f8a0b1d3e5f7a9c2e4b',
     lastAuditDate: '2026-12-08',
     validatedCheckins: 9,
@@ -34,7 +34,7 @@ export const INITIAL_ATTENDEES: AttendeeProfile[] = [
     eventHistory: [
       {
         id: 'hist-1',
-        eventTitle: 'Mesa Redonda de Seguridad Soroban #12',
+        eventTitle: 'Meridian Builders · BA (#12)',
         organizerName: 'Meridian Builders Salon · BA',
         date: '2026-12-08',
         tierAtCheckin: 'Gold',
@@ -43,7 +43,7 @@ export const INITIAL_ATTENDEES: AttendeeProfile[] = [
       },
       {
         id: 'hist-2',
-        eventTitle: 'Cena de Fundadores de Protocolos LATAM',
+        eventTitle: 'Cena de Fundadores de Comunidad LATAM',
         organizerName: 'Círculo Cripto Sur',
         date: '2026-11-24',
         tierAtCheckin: 'Gold',
@@ -54,12 +54,12 @@ export const INITIAL_ATTENDEES: AttendeeProfile[] = [
   },
   {
     id: 'att-2',
-    displayName: 'Mateo Ferreyra',
+    displayName: 'Invitado #02 · Pase Verificado',
     walletAddress: 'GCV3N8P2Q6R9S4T7U1V5W8X2Y6Z9A3B7C1D4E8F2G5H9J3K',
     tier: 'Silver',
     trustScore: 78,
     aiSummary:
-      'Participante confiable en 4 eventos verificados. Un retraso menor en un taller fue ponderado de forma equilibrada frente a su aporte constructivo constante.',
+      'Participante confiable en 4 encuentros verificados. Una llegada tardía puntual fue ponderada de manera equilibrada frente a su participación constante.',
     lastAuditHash: '0x3c7d9e1f2a4b6c8d0e2f4a6b8c0d2e4f6a8b0c2d4e6f8a0b2c4d6e8f0a1b3c5d',
     lastAuditDate: '2026-12-05',
     validatedCheckins: 4,
@@ -67,7 +67,7 @@ export const INITIAL_ATTENDEES: AttendeeProfile[] = [
     eventHistory: [
       {
         id: 'hist-3',
-        eventTitle: 'Laboratorio de Arquitectura DeFi en Stellar',
+        eventTitle: 'Taller de Producto y Comunidad BA',
         organizerName: 'Meridian Builders Salon · BA',
         date: '2026-12-05',
         tierAtCheckin: 'Silver',
@@ -78,12 +78,12 @@ export const INITIAL_ATTENDEES: AttendeeProfile[] = [
   },
   {
     id: 'att-3',
-    displayName: 'Camila Benítez',
+    displayName: 'Invitado #03 · Pase Verificado',
     walletAddress: 'GD9R2S5T8U1V4W7X0Y3Z6A9B2C5D8E1F4G7H0J3K6L9M2N5',
     tier: 'New',
     trustScore: 56,
     aiSummary:
-      'Asistente recién incorporada con 1 check-in verificado. Historial limpio; elegible para encuentros abiertos y de nivel Nuevo mientras construye trayectoria.',
+      'Invitado recién incorporado con 1 encuentro verificado. Historial limpio y habilitado para encuentros abiertos y de nivel Nuevo.',
     lastAuditHash: '0x1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b',
     lastAuditDate: '2026-12-02',
     validatedCheckins: 1,
@@ -91,7 +91,7 @@ export const INITIAL_ATTENDEES: AttendeeProfile[] = [
     eventHistory: [
       {
         id: 'hist-4',
-        eventTitle: 'Noche de Bienvenida a Soroban',
+        eventTitle: 'Encuentro de Bienvenida · Comunidad BA',
         organizerName: 'Círculo Cripto Sur',
         date: '2026-12-02',
         tierAtCheckin: 'New',
@@ -102,12 +102,12 @@ export const INITIAL_ATTENDEES: AttendeeProfile[] = [
   },
   {
     id: 'att-4',
-    displayName: 'Lucas Roldán',
+    displayName: 'Invitado #04 · Acceso Restringido',
     walletAddress: 'GFA6B9C2D5E8F1G4H7J0K3L6M9N2P5Q8R1S4T7U0V3W6X9Y',
     tier: 'Restricted',
     trustScore: 22,
     aiSummary:
-      'Restringido tras dos inasistencias confirmadas consecutivas en encuentros con cupo limitado y una advertencia de conducta corroborada por registros deterministas. Excluido de check-ins restringidos.',
+      'Acceso restringido temporalmente tras dos inasistencias sin aviso en encuentros con cupo limitado. Sujeto a revisión y rehabilitación auditada.',
     lastAuditHash: '0xde45fa89bc12de34fa56bc78de90fa12bc34de56fa78bc90de12fa34bc56de78',
     lastAuditDate: '2026-12-01',
     validatedCheckins: 1,
@@ -115,7 +115,7 @@ export const INITIAL_ATTENDEES: AttendeeProfile[] = [
     eventHistory: [
       {
         id: 'hist-5',
-        eventTitle: 'Sesión Cerrada de Fundadores y Auditores',
+        eventTitle: 'Sesión Cerrada con Cupo Limitado',
         organizerName: 'Meridian Builders Salon · BA',
         date: '2026-12-01',
         tierAtCheckin: 'Restricted',
@@ -129,7 +129,7 @@ export const INITIAL_ATTENDEES: AttendeeProfile[] = [
 export const UPCOMING_EVENTS: UpcomingEvent[] = [
   {
     id: 'evt-204',
-    title: 'Briefing de Gobernanza del Protocolo Stellar',
+    title: 'Encuentro Abierto de Comunidad · Palermo',
     organizerName: 'Meridian Builders Salon · BA',
     date: '2026-12-18 · 19:00 ART',
     location: 'Palermo · Buenos Aires',
@@ -137,7 +137,7 @@ export const UPCOMING_EVENTS: UpcomingEvent[] = [
   },
   {
     id: 'evt-205',
-    title: 'Clínica de Auditoría Zero-Knowledge y Soroban',
+    title: 'Taller Práctico de Seguridad y Diseño',
     organizerName: 'Círculo Cripto Sur',
     date: '2026-12-21 · 18:30 ART',
     location: 'Recoleta · Buenos Aires',
@@ -145,7 +145,7 @@ export const UPCOMING_EVENTS: UpcomingEvent[] = [
   },
   {
     id: 'evt-206',
-    title: 'Cena de Curadores y Fundadores Nivel Oro',
+    title: 'Cena de Referentes y Organizadores · Nivel Oro',
     organizerName: 'Meridian Builders Salon · BA',
     date: '2026-12-27 · 20:30 ART',
     location: 'San Telmo · Buenos Aires',
@@ -158,11 +158,11 @@ export const INITIAL_LEDGER: LedgerEntry[] = [
     id: 'led-1',
     timestamp: '2026-12-12 06:42',
     category: 'checkin',
-    eventTitle: 'Mesa Redonda de Seguridad Soroban #12',
-    subjectName: 'Valentina Morales',
+    eventTitle: 'Meridian Builders · BA (#12)',
+    subjectName: 'Invitado #01 · Pase Verificado',
     subjectAddress: 'GA4K9L2M7P3Q8R5S1T6V9W2X4Y7Z3B5C8D1F4G6H9J2K5L8',
     status: 'Validated',
-    detail: 'Nivel Oro admitido · Cupo de eventos gratuitos activo',
+    detail: 'Nivel Oro admitido · Plan inicial sin costo',
     hash: '0x91c4e7a2b5d8f0132456789abcdef0123456789abcdef0123456789abcdef104',
     feeXlm: 0,
   },
@@ -170,11 +170,11 @@ export const INITIAL_LEDGER: LedgerEntry[] = [
     id: 'led-2',
     timestamp: '2026-12-12 06:35',
     category: 'checkin',
-    eventTitle: 'Mesa Redonda de Seguridad Soroban #12',
-    subjectName: 'Lucas Roldán',
+    eventTitle: 'Meridian Builders · BA (#12)',
+    subjectName: 'Invitado #04 · Acceso Restringido',
     subjectAddress: 'GFA6B9C2D5E8F1G4H7J0K3L6M9N2P5Q8R1S4T7U0V3W6X9Y',
     status: 'Excluded',
-    detail: 'Rechazado on-chain: nivel Restringido excluido',
+    detail: 'Acceso bloqueado: pase en estado Restringido',
     hash: '0xbb12cc34dd56ee78ff90aa11bb22cc33dd44ee55ff66aa77bb88cc99dd00ee11',
     feeXlm: 0,
   },
@@ -182,11 +182,11 @@ export const INITIAL_LEDGER: LedgerEntry[] = [
     id: 'led-3',
     timestamp: '2026-12-11 21:14',
     category: 'tier_update',
-    eventTitle: 'Auditoría IA #409',
-    subjectName: 'Mateo Ferreyra',
+    eventTitle: 'Evaluación de Participación #409',
+    subjectName: 'Invitado #02 · Pase Verificado',
     subjectAddress: 'GCV3N8P2Q6R9S4T7U1V5W8X2Y6Z9A3B7C1D4E8F2G5H9J3K',
     status: 'Tier Committed',
-    detail: 'Nuevo -> Plata (Confianza 78/100) · Hash de auditoría anclado',
+    detail: 'Nuevo -> Plata (Índice 78/100) · Evaluación registrada',
     hash: '0x3c7d9e1f2a4b6c8d0e2f4a6b8c0d2e4f6a8b0c2d4e6f8a0b2c4d6e8f0a1b3c5d',
     feeXlm: 0,
   },
@@ -194,11 +194,11 @@ export const INITIAL_LEDGER: LedgerEntry[] = [
     id: 'led-4',
     timestamp: '2026-12-10 19:50',
     category: 'fee',
-    eventTitle: 'Círculo Cripto Sur · Evento Pago #6',
-    subjectName: 'Valentina Morales',
+    eventTitle: 'Círculo Cripto Sur · Encuentro #6',
+    subjectName: 'Invitado #01 · Pase Verificado',
     subjectAddress: 'GA4K9L2M7P3Q8R5S1T6V9W2X4Y7Z3B5C8D1F4G6H9J2K5L8',
     status: 'Fee Settled',
-    detail: 'Microcomisión por asistente validado liquidada a la tesorería',
+    detail: 'Tarifa por asistente acreditado registrada',
     hash: '0x6e8f0a1b3c5d7e9f1a3b5c7d9e0f2a4b6c8d0e2f4a6b8c0d2e4f6a8b0c2d4e6f',
     feeXlm: 0.05,
   },

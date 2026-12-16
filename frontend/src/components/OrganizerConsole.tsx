@@ -6,6 +6,8 @@ import {
   Check,
   CheckCircle2,
   Compass,
+  IdCard,
+  Lock,
   MapPin,
   MessageSquareText,
   Plus,
@@ -40,6 +42,8 @@ interface OrganizerConsoleProps {
   onCreateEvent: () => void;
   onValidateCheckin: (attendee: AttendeeProfile) => Promise<void>;
   onCommitAiAudit: (attendee: AttendeeProfile, result: AiAuditResult) => Promise<void>;
+  onSwitchToGuestPass?: () => void;
+  onOpenPrivacy?: () => void;
 }
 
 const ADMIT_RULES: Array<{
@@ -163,7 +167,7 @@ function MeridianEventPoster({
                   {person.displayName}
                 </p>
                 <p className="text-[11px] text-ink-secondary">
-                  Nivel {TIER_LABELS[person.tier]} · Índice {person.trustScore}/100
+                  Nivel {TIER_LABELS[person.tier]} · Participación {person.trustScore}/100
                 </p>
               </div>
               <span
@@ -207,6 +211,11 @@ function MeridianEventPoster({
             </div>
           ))}
         </div>
+
+        <p className="flex items-center gap-1.5 text-[11px] text-ink-muted pt-0.5">
+          <Lock className="h-3 w-3 shrink-0" />
+          <span>Datos de demo pseudonimizados. En eventos reales se aplican criterios previos con consentimiento.</span>
+        </p>
       </div>
     </div>
   );
@@ -223,6 +232,8 @@ export function OrganizerConsole({
   onCreateEvent,
   onValidateCheckin,
   onCommitAiAudit,
+  onSwitchToGuestPass,
+  onOpenPrivacy,
 }: OrganizerConsoleProps) {
   const [activeTab, setActiveTab] = useState<OrganizerTab>('hub');
   const [selectedAttendeeId, setSelectedAttendeeId] = useState<string>(
@@ -366,6 +377,28 @@ export function OrganizerConsole({
           <section className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center pt-2">
             {/* Left Column */}
             <div className="space-y-6 lg:col-span-6">
+              {/* Clear Role Entry Switcher (Organizer vs Guest) */}
+              <div
+                role="group"
+                aria-label="Seleccioná tu rol"
+                className="inline-flex flex-wrap items-center gap-1 rounded-full border border-hairline bg-muted/80 p-1"
+              >
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-ink-primary shadow-[0_1px_2px_rgba(15,23,42,0.08)]">
+                  <UserCheck className="h-3.5 w-3.5 text-[#15803D]" />
+                  Soy organizador
+                </span>
+                {onSwitchToGuestPass && (
+                  <button
+                    type="button"
+                    onClick={onSwitchToGuestPass}
+                    className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-ink-secondary transition hover:bg-white/70 hover:text-ink-primary"
+                  >
+                    <IdCard className="h-3.5 w-3.5" />
+                    Tengo pase de invitado
+                  </button>
+                )}
+              </div>
+
               <div className="inline-flex items-center gap-2 rounded-full border border-hairline bg-white px-3.5 py-1.5 text-xs font-medium text-ink-secondary shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
                 <span className="h-2 w-2 rounded-full bg-[#15803D]" />
                 <span>Análisis de asistencia y participación · Meridian Builders BA</span>
@@ -754,12 +787,15 @@ export function OrganizerConsole({
                 {filteredAttendees.map((attendee) => {
                   const isEligible = isAttendeeEligible(attendee);
                   const isBusy = busyAttendeeId === attendee.id;
-                  const initials = attendee.displayName
-                    .split(' ')
-                    .filter(Boolean)
-                    .slice(0, 2)
-                    .map((part) => part[0]?.toUpperCase() ?? '')
-                    .join('');
+                  const tagMatch = attendee.displayName.match(/#\d+/);
+                  const initials = tagMatch
+                    ? tagMatch[0]
+                    : attendee.displayName
+                        .split(' ')
+                        .filter(Boolean)
+                        .slice(0, 2)
+                        .map((part) => part[0]?.toUpperCase() ?? '')
+                        .join('');
                   const scoreBarColor =
                     attendee.trustScore >= 80
                       ? 'bg-[#15803D]'
@@ -891,7 +927,17 @@ export function OrganizerConsole({
               </div>
               <p className="mt-1 text-xs text-ink-secondary">
                 Registrá puntualidad, conducta y aporte para actualizar de forma justa el perfil de
-                cada invitado.
+                cada invitado. En eventos reales, estos criterios se informan previamente con
+                consentimiento del asistente.{' '}
+                {onOpenPrivacy && (
+                  <button
+                    type="button"
+                    onClick={onOpenPrivacy}
+                    className="font-medium text-ink-primary underline underline-offset-2 hover:text-ink-secondary"
+                  >
+                    Ver Privacidad y Términos
+                  </button>
+                )}
               </p>
             </div>
 
