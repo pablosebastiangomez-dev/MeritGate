@@ -9,7 +9,7 @@ import {
   type OnChainAttendeeRecord,
   type OnChainEventRecord,
 } from '../lib/sorobanClient';
-import { TierBadge } from './TierBadge';
+import { TIER_LABELS, TierBadge } from './TierBadge';
 
 interface AttendeePassProps {
   attendees: AttendeeProfile[];
@@ -56,14 +56,14 @@ export function AttendeePass({
 
   return (
     <div className="space-y-7">
-      {/* Persona Switcher for Inspecting All 4 Tiers */}
+      {/* Selector de perfiles */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <span className="text-xs font-medium text-ink-muted">
-            Verifiable credential · Stellar Soroban
+            Credencial verificable · Stellar Soroban
           </span>
           <h1 className="mt-1 font-editorial text-2xl sm:text-3xl font-semibold text-ink-primary">
-            Attendee Pass
+            Pase de Asistente
           </h1>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -80,30 +80,30 @@ export function AttendeePass({
                     : 'border-hairline bg-surface text-ink-secondary hover:border-ink-primary hover:text-ink-primary'
                 }`}
               >
-                {a.displayName.split(' ')[0]} · {a.tier}
+                {a.displayName.split(' ')[0]} · {TIER_LABELS[a.tier]}
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Live On-Chain Queried Attendee Banner (when Testnet RPC responds) */}
+      {/* Banner de estado on-chain en vivo */}
       {dataSource === 'live_rpc' && liveAttendee && (
         <section className="ledger-card bg-paper px-5 py-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#1C5542]">
-                  Live Testnet On-Chain State
+                  Estado On-Chain en Vivo (Testnet)
                 </span>
                 <TierBadge tier={liveAttendee.tier} />
                 <span className="font-mono text-xs text-ink-primary">
-                  TRUST {liveAttendee.trustScore}/100
+                  CONFIANZA {liveAttendee.trustScore}/100
                 </span>
               </div>
               <p className="font-mono text-xs text-ink-muted">
                 {formatShortAddress(liveAttendee.address)} · {liveAttendee.validatedCheckins}{' '}
-                check-ins · {liveAttendee.excludedAttempts} excluded attempts · HASH{' '}
+                check-ins · {liveAttendee.excludedAttempts} intentos excluidos · HASH{' '}
                 {formatShortHash(liveAttendee.lastAuditHash)}
               </p>
             </div>
@@ -115,21 +115,21 @@ export function AttendeePass({
                     : 'border-[#DFB0B0] bg-[#FBEAEA] text-[#8A2222]'
                 }`}
               >
-                Event #{liveEvent.eventId}: {liveEligible ? 'Eligible' : liveEvent.closed ? 'Closed' : 'Restricted'}
+                Evento #{liveEvent.eventId}: {liveEligible ? 'Elegible' : liveEvent.closed ? 'Cerrado' : 'Restringido'}
               </span>
             )}
           </div>
         </section>
       )}
 
-      {/* Primary Pass Card + AI Trust Summary */}
+      {/* Tarjeta principal del pase + Resumen IA */}
       <div className="grid grid-cols-1 gap-7 lg:grid-cols-12">
         <section className="ledger-card-elevated p-6 sm:p-7 lg:col-span-5 flex flex-col justify-between gap-6">
           <div className="space-y-5">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <span className="text-xs font-medium text-ink-muted">
-                  Pass holder
+                  Titular del pase
                 </span>
                 <h2 className="mt-1 font-editorial text-2xl font-semibold text-ink-primary">
                   {attendee.displayName}
@@ -137,14 +137,14 @@ export function AttendeePass({
                 <button
                   type="button"
                   onClick={() => void handleCopy('address', attendee.walletAddress)}
-                  title={`Copy ${attendee.walletAddress}`}
+                  title={`Copiar ${attendee.walletAddress}`}
                   className="mt-1 inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted transition hover:text-ink-primary"
                 >
                   <span>{formatShortAddress(attendee.walletAddress)}</span>
                   {copiedField === 'address' ? (
                     <span className="inline-flex items-center gap-0.5 text-[10px] text-[#1C5542]">
                       <Check className="h-3 w-3" />
-                      Copied
+                      Copiado
                     </span>
                   ) : (
                     <Copy className="h-3 w-3" />
@@ -157,7 +157,7 @@ export function AttendeePass({
             <div className="grid grid-cols-2 gap-3 border-y border-hairline py-4">
               <div>
                 <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted">
-                  Trust Index
+                  Índice de Confianza
                 </span>
                 <p className="mt-1 font-editorial text-4xl font-medium leading-none text-ink-primary tabular-nums">
                   {attendee.trustScore}
@@ -175,7 +175,7 @@ export function AttendeePass({
               </div>
               <div className="border-l border-hairline pl-4">
                 <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted">
-                  Validated Events
+                  Eventos Validados
                 </span>
                 <p className="mt-1 font-editorial text-4xl font-medium leading-none text-ink-primary tabular-nums">
                   {attendee.validatedCheckins}
@@ -189,7 +189,7 @@ export function AttendeePass({
 
           <div className="space-y-1.5 bg-paper border border-hairline p-3 font-mono text-[11px]">
             <div className="flex items-center justify-between text-ink-muted">
-              <span>LATEST AUDIT HASH</span>
+              <span>ÚLTIMO HASH DE AUDITORÍA</span>
               <span>{attendee.lastAuditDate}</span>
             </div>
             <div className="flex items-center justify-between gap-2">
@@ -199,13 +199,13 @@ export function AttendeePass({
               <button
                 type="button"
                 onClick={() => void handleCopy('hash', attendee.lastAuditHash)}
-                title={`Copy ${attendee.lastAuditHash}`}
+                title={`Copiar ${attendee.lastAuditHash}`}
                 className="inline-flex shrink-0 items-center gap-1 text-ink-muted transition hover:text-ink-primary"
               >
                 {copiedField === 'hash' ? (
                   <>
                     <Check className="h-3 w-3 text-[#1C5542]" />
-                    <span className="text-[10px] text-[#1C5542]">Copied</span>
+                    <span className="text-[10px] text-[#1C5542]">Copiado</span>
                   </>
                 ) : (
                   <Copy className="h-3 w-3" />
@@ -215,13 +215,13 @@ export function AttendeePass({
           </div>
         </section>
 
-        {/* AI-Synthesized Trust Summary */}
+        {/* Resumen de Confianza sintetizado por IA */}
         <section className="ledger-card p-6 sm:p-7 lg:col-span-7 flex flex-col justify-between gap-6">
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-ink-primary" />
               <h3 className="font-editorial text-lg font-semibold text-ink-primary">
-                AI-Synthesized Trust Summary
+                Resumen de Confianza Auditado por IA
               </h3>
             </div>
             <p className="text-sm leading-relaxed text-ink-primary">{attendee.aiSummary}</p>
@@ -230,37 +230,37 @@ export function AttendeePass({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 border-t border-hairline pt-5">
             <div className="border border-hairline bg-paper p-3.5">
               <span className="text-[11px] font-medium text-ink-muted">
-                Bias filter
+                Filtro de sesgo
               </span>
-              <p className="mt-1 font-mono text-xs text-ink-primary">Active · Weighted</p>
+              <p className="mt-1 font-mono text-xs text-ink-primary">Activo · Ponderado</p>
             </div>
             <div className="border border-hairline bg-paper p-3.5">
               <span className="text-[11px] font-medium text-ink-muted">
-                On-chain proof
+                Prueba on-chain
               </span>
-              <p className="mt-1 font-mono text-xs text-ink-primary">SHA-256 Anchored</p>
+              <p className="mt-1 font-mono text-xs text-ink-primary">Anclado SHA-256</p>
             </div>
             <div className="border border-hairline bg-paper p-3.5">
               <span className="text-[11px] font-medium text-ink-muted">
-                Gate status
+                Estado de acceso
               </span>
               <p className="mt-1 font-mono text-xs text-ink-primary">
-                {attendee.tier === 'Restricted' ? 'Excluded' : `Admitted ≤ ${attendee.tier}`}
+                {attendee.tier === 'Restricted' ? 'Excluido' : `Admitido ≤ ${TIER_LABELS[attendee.tier]}`}
               </p>
             </div>
           </div>
         </section>
       </div>
 
-      {/* Upcoming Events Eligibility + Verified History */}
+      {/* Próximos eventos + Historial verificado */}
       <div className="grid grid-cols-1 gap-7 lg:grid-cols-12">
         <section className="ledger-card lg:col-span-6">
           <div className="flex items-center justify-between border-b border-hairline px-5 py-4">
             <div className="flex items-center gap-2">
               <Calendar className="h-4 w-4 text-ink-primary" />
-              <h3 className="font-editorial text-xl font-medium">Upcoming Curated Events</h3>
+              <h3 className="font-editorial text-xl font-medium">Próximos Eventos Curados</h3>
             </div>
-            <span className="font-mono text-[11px] text-ink-muted">LIVE TIER CHECK</span>
+            <span className="font-mono text-[11px] text-ink-muted">VERIFICACIÓN EN VIVO</span>
           </div>
 
           <div className="divide-y divide-hairline">
@@ -280,19 +280,19 @@ export function AttendeePass({
                       {evt.organizerName} · {evt.location}
                     </p>
                     <p className="mt-1 font-mono text-[11px] text-ink-muted">
-                      {evt.date} · REQUIRES {evt.minTier.toUpperCase()}+
+                      {evt.date} · REQUIERE {TIER_LABELS[evt.minTier].toUpperCase()}+
                     </p>
                   </div>
 
                   {eligible ? (
                     <span className="inline-flex items-center gap-1.5 self-start sm:self-center border border-[#A7CFC0] bg-[#E8F3EE] px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.06em] text-[#1C5542]">
                       <CheckCircle2 className="h-3.5 w-3.5" />
-                      Eligible
+                      Elegible
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1.5 self-start sm:self-center border border-[#DFB0B0] bg-[#FBEAEA] px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.06em] text-[#8A2222]">
                       <ShieldAlert className="h-3.5 w-3.5" />
-                      Restricted
+                      Restringido
                     </span>
                   )}
                 </div>
@@ -305,18 +305,18 @@ export function AttendeePass({
           <div className="flex items-center justify-between border-b border-hairline px-5 py-4">
             <div className="flex items-center gap-2">
               <FileCheck2 className="h-4 w-4 text-ink-primary" />
-              <h3 className="font-editorial text-xl font-medium">Verified Event History</h3>
+              <h3 className="font-editorial text-xl font-medium">Historial de Eventos Verificados</h3>
             </div>
             <span className="font-mono text-[11px] text-ink-muted">
-              {attendee.eventHistory.length} RECORDS
+              {attendee.eventHistory.length} REGISTROS
             </span>
           </div>
 
           {attendee.eventHistory.length === 0 ? (
             <div className="px-5 py-10 text-center">
-              <p className="text-sm font-medium text-ink-primary">No verified check-ins yet</p>
+              <p className="text-sm font-medium text-ink-primary">Todavía no hay check-ins verificados</p>
               <p className="mt-1 text-xs text-ink-secondary">
-                Validated check-ins from curated events will appear here with immutable Stellar transaction hashes.
+                Los check-ins validados en eventos curados aparecerán aquí con sus hashes inmutables en Stellar.
               </p>
             </div>
           ) : (
@@ -332,7 +332,7 @@ export function AttendeePass({
                           : 'border-[#DFB0B0] bg-[#FBEAEA] text-[#8A2222]'
                       }`}
                     >
-                      {item.outcome}
+                      {item.outcome === 'Validated' ? 'Validado' : 'Excluido'}
                     </span>
                   </div>
                   <p className="text-xs text-ink-secondary">

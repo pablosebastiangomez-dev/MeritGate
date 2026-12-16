@@ -35,10 +35,10 @@ import { TestnetStatusBar } from './components/TestnetStatusBar';
 
 type ActiveView = 'organizer' | 'attendee' | 'ledger';
 
-const NAV_ITEMS: Array<{ id: ActiveView; label: string; icon: typeof LayoutDashboard }> = [
-  { id: 'organizer', label: 'Organizer Console', icon: LayoutDashboard },
-  { id: 'attendee', label: 'Attendee Pass', icon: IdCard },
-  { id: 'ledger', label: 'Verification Ledger', icon: BookOpenCheck },
+const NAV_ITEMS: Array<{ id: ActiveView; label: string; shortLabel: string; icon: typeof LayoutDashboard }> = [
+  { id: 'organizer', label: 'Consola de Organizador', shortLabel: 'Organizador', icon: LayoutDashboard },
+  { id: 'attendee', label: 'Pase de Asistente', shortLabel: 'Pase', icon: IdCard },
+  { id: 'ledger', label: 'Registro de Verificación', shortLabel: 'Registro', icon: BookOpenCheck },
 ];
 
 export function App() {
@@ -76,7 +76,7 @@ export function App() {
     }
   }, [snapshot]);
 
-  const currentEventTitle = `Soroban Security Roundtable #${eventNumber}`;
+  const currentEventTitle = `Mesa Redonda de Seguridad Soroban #${eventNumber}`;
 
   const nowStamp = () => new Date().toISOString().slice(0, 16).replace('T', ' ');
 
@@ -130,8 +130,8 @@ export function App() {
         status: 'Excluded',
         detail:
           attendee.tier === 'Restricted'
-            ? 'Rejected on-chain: Restricted tier excluded'
-            : `Rejected on-chain: ${attendee.tier} below ${minTier} threshold`,
+            ? 'Rechazado on-chain: nivel Restringido excluido automáticamente'
+            : `Rechazado on-chain: nivel ${attendee.tier} por debajo del umbral mínimo ${minTier}`,
         hash: tx.txHash,
         feeXlm: 0,
       };
@@ -173,8 +173,8 @@ export function App() {
         subjectAddress: attendee.walletAddress,
         status: 'Validated',
         detail: isFeeActive
-          ? `${attendee.tier} tier admitted · Fee-active mode`
-          : `${attendee.tier} tier admitted · Free event quota active`,
+          ? `Nivel ${attendee.tier} admitido · Modo con comisión activo`
+          : `Nivel ${attendee.tier} admitido · Cupo de eventos gratuitos activo`,
         hash: tx.txHash,
         feeXlm: 0,
       },
@@ -189,7 +189,7 @@ export function App() {
         subjectName: attendee.displayName,
         subjectAddress: attendee.walletAddress,
         status: 'Fee Settled',
-        detail: 'Pay-per-validated-attendee Soroban micro-fee transferred to treasury',
+        detail: 'Microcomisión por asistente validado transferida a la tesorería en Soroban',
         hash: tx.txHash,
         feeXlm,
       });
@@ -218,11 +218,11 @@ export function App() {
       id: `led-tier-${Date.now()}`,
       timestamp: nowStamp(),
       category: 'tier_update',
-      eventTitle: `AI Review Audit · ${currentEventTitle}`,
+      eventTitle: `Auditoría IA · ${currentEventTitle}`,
       subjectName: attendee.displayName,
       subjectAddress: attendee.walletAddress,
       status: 'Tier Committed',
-      detail: `${attendee.tier} → ${result.recommendedTier} (Trust ${result.trustScore}/100) · Audit hash anchored`,
+      detail: `${attendee.tier} → ${result.recommendedTier} (Confianza ${result.trustScore}/100) · Hash de auditoría anclado`,
       hash: result.auditHash,
       feeXlm: 0,
     };
@@ -235,11 +235,11 @@ export function App() {
       id: `led-pay-${Date.now()}`,
       timestamp: nowStamp(),
       category: 'fee',
-      eventTitle: `Testnet XLM Payment · ${result.memo || 'MeritGate'}`,
+      eventTitle: `Pago XLM Testnet · ${result.memo || 'MeritGate'}`,
       subjectName: formatShortAddress(result.destination),
       subjectAddress: result.destination,
       status: 'Fee Settled',
-      detail: `Confirmed on Stellar Testnet (Ledger #${result.ledger}) · Memo: ${result.memo || '—'}`,
+      detail: `Confirmado en Stellar Testnet (Ledger #${result.ledger}) · Memo: ${result.memo || '—'}`,
       hash: result.txHash,
       feeXlm: Number(result.amountXlm) || 0,
     };
@@ -266,7 +266,7 @@ export function App() {
           </div>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-1.5" aria-label="Primary Views">
+          <nav className="hidden md:flex items-center gap-1.5" aria-label="Vistas principales">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = activeView === item.id;
@@ -292,7 +292,7 @@ export function App() {
           <div className="flex items-center gap-2">
             {wallet.status === 'connected' && wallet.address ? (
               <div
-                title={`${wallet.address}${wallet.isNetworkMismatch ? ` · Freighter on ${wallet.network ?? 'other network'} (switch to TESTNET)` : ' · Freighter connected'}`}
+                title={`${wallet.address}${wallet.isNetworkMismatch ? ` · Freighter en ${wallet.network ?? 'otra red'} (cambiá a TESTNET)` : ' · Freighter conectada'}`}
                 className={`inline-flex items-center gap-1.5 border px-2.5 py-1.5 font-mono text-[11px] tabular-nums ${
                   wallet.isNetworkMismatch
                     ? 'border-[#D9BE7B] bg-[#FBF3DF] text-[#7A5410]'
@@ -319,18 +319,18 @@ export function App() {
                 className="inline-flex items-center gap-1.5 border border-ink-primary bg-ink-primary px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-paper transition hover:bg-ink-secondary disabled:opacity-60"
               >
                 <Wallet className="h-3.5 w-3.5" />
-                {wallet.status === 'connecting' ? 'Connecting…' : 'Connect Wallet'}
+                {wallet.status === 'connecting' ? 'Conectando…' : 'Conectar Billetera'}
               </button>
             )}
 
             <button
               type="button"
               onClick={() => setHelpOpen(true)}
-              aria-label="Open Help and Troubleshooting"
+              aria-label="Abrir centro de ayuda y soporte"
               className="inline-flex items-center gap-1.5 border border-hairline bg-surface px-2.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-ink-secondary transition hover:border-ink-primary hover:bg-paper hover:text-ink-primary"
             >
               <HelpCircle className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Help</span>
+              <span className="hidden sm:inline">Ayuda</span>
             </button>
           </div>
         </div>
@@ -401,11 +401,11 @@ export function App() {
               className="inline-flex items-center gap-1 font-mono text-[11px] text-ink-primary underline underline-offset-4 hover:text-ink-secondary"
             >
               <HelpCircle className="h-3 w-3" />
-              Troubleshooting &amp; Help
+              Ayuda y Solución de Problemas
             </button>
           </div>
           <a
-            href={`mailto:${SUPPORT_EMAIL}?subject=MeritGate%20Support`}
+            href={`mailto:${SUPPORT_EMAIL}?subject=Soporte%20MeritGate`}
             className="inline-flex items-center gap-1.5 font-mono text-[11px] text-ink-primary hover:underline underline-offset-4"
           >
             <Mail className="h-3.5 w-3.5 text-ink-muted" />
@@ -424,7 +424,7 @@ export function App() {
 
       {/* Mobile Bottom Navigation */}
       <nav
-        aria-label="Mobile Views"
+        aria-label="Vistas móviles"
         className="fixed bottom-0 inset-x-0 z-20 grid grid-cols-3 border-t border-hairline bg-surface md:hidden"
       >
         {NAV_ITEMS.map((item) => {
@@ -434,7 +434,7 @@ export function App() {
             <button
               key={item.id}
               type="button"
-              onClick={() => setActiveView(item.id)}
+              onClick={() => handleSelectView(item.id)}
               className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] transition ${
                 active
                   ? 'border-t-2 border-ink-primary bg-muted font-medium text-ink-primary'
@@ -442,7 +442,7 @@ export function App() {
               }`}
             >
               <Icon className="h-4 w-4" />
-              <span>{item.label.split(' ')[0]}</span>
+              <span>{item.shortLabel}</span>
             </button>
           );
         })}

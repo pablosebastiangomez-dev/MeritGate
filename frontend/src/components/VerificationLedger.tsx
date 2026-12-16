@@ -11,11 +11,18 @@ import {
 type LedgerFilter = 'all' | LedgerCategory;
 
 const FILTER_TABS: Array<{ id: LedgerFilter; label: string }> = [
-  { id: 'all', label: 'All activity' },
+  { id: 'all', label: 'Toda la actividad' },
   { id: 'checkin', label: 'Check-ins' },
-  { id: 'tier_update', label: 'Tier updates' },
-  { id: 'fee', label: 'Fees' },
+  { id: 'tier_update', label: 'Cambios de nivel' },
+  { id: 'fee', label: 'Comisiones' },
 ];
+
+const STATUS_LABELS: Record<LedgerEntry['status'], string> = {
+  Validated: 'Validado',
+  Excluded: 'Excluido',
+  'Tier Committed': 'Nivel Confirmado',
+  'Fee Settled': 'Comisión Liquidada',
+};
 
 interface VerificationLedgerProps {
   entries: LedgerEntry[];
@@ -53,10 +60,10 @@ export function VerificationLedger({
 
   const emptyMessage =
     filter === 'fee'
-      ? 'No fee settlements recorded yet. Exhaust the free event quota in Organizer Console to trigger pay-per-validated-attendee fees.'
+      ? 'Todavía no hay liquidaciones de comisiones. Agotá el cupo gratuito en la Consola de Organizador o enviá un pago en Testnet para registrar movimientos.'
       : filter === 'tier_update'
-        ? 'No AI tier updates recorded yet. Submit a post-event review in Organizer Console to commit an audited tier transition.'
-        : 'No matching verification entries recorded for this filter.';
+        ? 'Todavía no hay actualizaciones de nivel con IA. Enviá una reseña post-evento en la Consola de Organizador para confirmar un cambio auditado.'
+        : 'No hay registros de verificación que coincidan con este filtro.';
 
   const statusBadgeClass = (status: LedgerEntry['status']) => {
     switch (status) {
@@ -75,17 +82,17 @@ export function VerificationLedger({
     <div className="space-y-7">
       <div>
         <span className="text-xs font-medium text-ink-muted">
-          Audit trail · Stellar Soroban ·{' '}
-          {dataSource === 'live_rpc' ? 'Live Testnet RPC' : 'Preview mode'}
+          Trazabilidad de auditoría · Stellar Soroban ·{' '}
+          {dataSource === 'live_rpc' ? 'Testnet RPC en vivo' : 'Modo vista previa'}
         </span>
         <h1 className="mt-1 font-editorial text-2xl sm:text-3xl font-semibold text-ink-primary">
-          Verification Ledger
+          Registro de Verificación
         </h1>
         {dataSource === 'live_rpc' && liveEvent && (
           <p className="mt-1.5 font-mono text-xs text-ink-secondary tabular-nums">
-            Event #{liveEvent.eventId} ({liveEvent.closed ? 'Closed' : 'Open'}) ·{' '}
-            {liveEvent.validatedCheckins} validated · {liveEvent.excludedAttempts} excluded ·{' '}
-            {liveEvent.totalFeesCollectedXlm.toFixed(2)} XLM collected
+            Evento #{liveEvent.eventId} ({liveEvent.closed ? 'Cerrado' : 'Abierto'}) ·{' '}
+            {liveEvent.validatedCheckins} validados · {liveEvent.excludedAttempts} excluidos ·{' '}
+            {liveEvent.totalFeesCollectedXlm.toFixed(2)} XLM recaudados
           </p>
         )}
       </div>
@@ -94,33 +101,33 @@ export function VerificationLedger({
       <section className="grid grid-cols-1 gap-5 sm:grid-cols-3">
         <div className="ledger-card p-6">
           <div className="flex items-center justify-between text-ink-secondary">
-            <span className="text-xs font-medium">Validated Check-Ins</span>
+            <span className="text-xs font-medium">Check-Ins Validados</span>
             <UserCheck className="h-4 w-4 text-[#1C5542]" />
           </div>
           <p className="mt-3 font-editorial text-4xl font-semibold text-ink-primary tabular-nums">
             {validatedCount}
           </p>
           <p className="mt-1.5 text-xs text-ink-secondary">
-            Admitted attendees meeting event tier thresholds
+            Asistentes admitidos que cumplen el umbral del evento
           </p>
         </div>
 
         <div className="ledger-card p-6">
           <div className="flex items-center justify-between text-ink-secondary">
-            <span className="text-xs font-medium">Excluded Attempts</span>
+            <span className="text-xs font-medium">Intentos Excluidos</span>
             <ShieldAlert className="h-4 w-4 text-[#8A2222]" />
           </div>
           <p className="mt-3 font-editorial text-4xl font-semibold text-ink-primary tabular-nums">
             {excludedCount}
           </p>
           <p className="mt-1.5 text-xs text-ink-secondary">
-            Blocked by Restricted status or minimum tier gate
+            Bloqueados por estado Restringido o nivel inferior al requerido
           </p>
         </div>
 
         <div className="ledger-card p-6">
           <div className="flex items-center justify-between text-ink-secondary">
-            <span className="text-xs font-medium">Fee Settlements</span>
+            <span className="text-xs font-medium">Comisiones Liquidadas</span>
             <Coins className="h-4 w-4 text-[#7A5410]" />
           </div>
           <p className="mt-3 font-editorial text-4xl font-semibold text-ink-primary tabular-nums">
@@ -128,7 +135,7 @@ export function VerificationLedger({
             <span className="ml-1.5 font-mono text-sm font-normal text-ink-muted">XLM</span>
           </p>
           <p className="mt-1.5 text-xs text-ink-secondary">
-            Settled after organizer free-event quota exhaustion
+            Liquidado tras agotar el cupo gratuito o pagos Testnet
           </p>
         </div>
       </section>
@@ -158,14 +165,14 @@ export function VerificationLedger({
             })}
           </div>
           <span className="font-mono text-xs text-ink-muted tabular-nums">
-            {filteredEntries.length} entries
+            {filteredEntries.length} registros
           </span>
         </div>
 
         {filteredEntries.length === 0 ? (
           <div className="px-5 py-12 text-center">
             <p className="font-editorial text-lg font-medium text-ink-primary">
-              No ledger entries for this category
+              Sin registros en esta categoría
             </p>
             <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-ink-secondary">
               {emptyMessage}
@@ -178,12 +185,12 @@ export function VerificationLedger({
               <table className="w-full border-collapse text-left">
                 <thead>
                   <tr className="border-b border-hairline bg-paper font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted">
-                    <th className="px-5 py-3 font-medium">Timestamp</th>
-                    <th className="px-5 py-3 font-medium">Event / Action</th>
-                    <th className="px-5 py-3 font-medium">Attendee</th>
-                    <th className="px-5 py-3 font-medium">Status</th>
-                    <th className="px-5 py-3 font-medium">Audit / Tx Hash</th>
-                    <th className="px-5 py-3 text-right font-medium">Fee</th>
+                    <th className="px-5 py-3 font-medium">Fecha y Hora</th>
+                    <th className="px-5 py-3 font-medium">Evento / Acción</th>
+                    <th className="px-5 py-3 font-medium">Asistente</th>
+                    <th className="px-5 py-3 font-medium">Estado</th>
+                    <th className="px-5 py-3 font-medium">Hash de Auditoría / TX</th>
+                    <th className="px-5 py-3 text-right font-medium">Comisión</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-hairline text-sm">
@@ -208,21 +215,21 @@ export function VerificationLedger({
                             entry.status,
                           )}`}
                         >
-                          {entry.status}
+                          {STATUS_LABELS[entry.status]}
                         </span>
                       </td>
                       <td className="px-5 py-3.5 font-mono text-xs text-ink-primary whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => void handleCopyHash(entry.id, entry.hash)}
-                          title={`Copy full hash: ${entry.hash}`}
+                          title={`Copiar hash completo: ${entry.hash}`}
                           className="inline-flex items-center gap-1.5 text-ink-primary transition hover:text-ink-secondary"
                         >
                           <span>{formatShortHash(entry.hash)}</span>
                           {copiedId === entry.id ? (
                             <span className="inline-flex items-center gap-0.5 text-[10px] text-[#1C5542]">
                               <Check className="h-3 w-3" />
-                              Copied
+                              Copiado
                             </span>
                           ) : (
                             <Copy className="h-3 w-3 text-ink-muted" />
@@ -260,7 +267,7 @@ export function VerificationLedger({
                         entry.status,
                       )}`}
                     >
-                      {entry.status}
+                      {STATUS_LABELS[entry.status]}
                     </span>
                   </div>
                   <p className="text-xs text-ink-secondary">{entry.detail}</p>
@@ -268,7 +275,7 @@ export function VerificationLedger({
                     <button
                       type="button"
                       onClick={() => void handleCopyHash(entry.id, entry.hash)}
-                      title={`Copy full hash: ${entry.hash}`}
+                      title={`Copiar hash completo: ${entry.hash}`}
                       className="inline-flex items-center gap-1 text-ink-muted transition hover:text-ink-primary"
                     >
                       <span>{formatShortHash(entry.hash)}</span>

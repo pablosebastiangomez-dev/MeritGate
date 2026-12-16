@@ -6,27 +6,27 @@ export const SUPPORT_EMAIL = 'pablosebastian.gomez@bue.edu.ar';
 const QUICK_HELP_ITEMS: Array<{ id: string; title: string; solution: string }> = [
   {
     id: 'checkin-excluded',
-    title: 'An attendee appears as Excluded or below minimum tier',
+    title: 'Un asistente aparece como Excluido o por debajo del nivel mínimo',
     solution:
-      'Check the active event gating policy in Organizer Console (Min: New, Silver, or Gold). Attendees in the Restricted tier are always excluded on-chain until a new post-event AI audit updates their standing.',
+      'Revisá la política de acceso activa en la Consola de Organizador (Mín: Nuevo, Plata u Oro). Los asistentes en nivel Restringido siempre quedan excluidos on-chain hasta que una auditoría post-evento o rehabilitación actualice su estado.',
   },
   {
     id: 'quota-fee-mode',
-    title: 'Free event quota reached 0 and fee-active mode started',
+    title: 'El cupo gratuito llegó a 0 y se activó el modo con comisión',
     solution:
-      'Early-adopter organizers receive 5 free events and standard organizers receive 3. Once remaining free events reach 0, each validated check-in settles the configured Stellar Soroban micro-fee to the protocol treasury.',
+      'Los organizadores pioneros (Early Adopter) reciben 5 eventos gratuitos y los estándar reciben 3. Cuando el cupo restante llega a 0, cada check-in validado liquida la microcomisión configurada en Stellar Soroban hacia la tesorería del protocolo.',
   },
   {
     id: 'ai-audit-hash',
-    title: 'How to verify an AI review summary and audit hash',
+    title: 'Cómo verificar el resumen de auditoría IA y su hash',
     solution:
-      'Every post-event review runs through deterministic anti-bias checks before generating a 32-byte SHA-256 audit hash. You can match the hash shown on the Attendee Pass against the Verification Ledger entry.',
+      'Cada reseña post-evento pasa por controles deterministas anti-sesgo antes de generar un hash de auditoría SHA-256 de 32 bytes. Podés contrastar el hash del Pase de Asistente con el asiento en el Registro de Verificación.',
   },
   {
     id: 'wallet-network',
-    title: 'Wallet connection or Stellar Testnet sync issue',
+    title: 'Problemas de conexión de billetera o sincronización con Stellar Testnet',
     solution:
-      'Ensure your Stellar wallet (e.g., Freighter) is switched to Stellar Testnet and refresh the page. If a transaction does not appear immediately, wait 5–10 seconds for ledger close and check the Verification Ledger tab.',
+      'Asegurate de que tu billetera Stellar (por ejemplo, Freighter) esté configurada en Stellar Testnet y recargá la página. Si una transacción no aparece de inmediato, esperá 5–10 segundos al cierre del ledger y revisá el Registro de Verificación.',
   },
 ];
 
@@ -47,7 +47,7 @@ export function HelpSupportModal({ open, onClose }: HelpSupportModalProps) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Fallback ignored if clipboard permission unavailable
+      // Clipboard unavailable
     }
   };
 
@@ -58,24 +58,24 @@ export function HelpSupportModal({ open, onClose }: HelpSupportModalProps) {
       aria-modal="true"
       aria-labelledby="help-modal-title"
     >
-      <div className="ledger-card w-full max-w-xl max-h-[88vh] overflow-y-auto shadow-lg">
+      <div className="ledger-card-elevated w-full max-w-xl max-h-[88vh] overflow-y-auto shadow-lg">
         {/* Header */}
         <div className="flex items-start justify-between border-b border-hairline px-5 py-4">
           <div>
             <div className="flex items-center gap-2">
               <HelpCircle className="h-4 w-4 text-ink-primary" />
               <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-muted">
-                MeritGate Help Center
+                Centro de Ayuda · MeritGate
               </span>
             </div>
             <h2 id="help-modal-title" className="mt-1 font-editorial text-2xl font-medium">
-              Quick Troubleshooting &amp; Support
+              Solución Rápida y Soporte
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close help panel"
+            aria-label="Cerrar panel de ayuda"
             className="border border-hairline bg-paper p-1.5 text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
           >
             <X className="h-4 w-4" />
@@ -114,11 +114,11 @@ export function HelpSupportModal({ open, onClose }: HelpSupportModalProps) {
         <div className="border-t border-hairline bg-paper p-5 space-y-3">
           <div>
             <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-muted">
-              Need Additional Help?
+              ¿Necesitás más ayuda?
             </span>
             <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
-              If your issue is not listed above, contact our support team directly by email with
-              your Stellar wallet address or transaction hash.
+              Si tu consulta no figura arriba, escribinos directamente por correo indicando tu
+              dirección pública de Stellar o el hash de la transacción.
             </p>
           </div>
 
@@ -131,14 +131,14 @@ export function HelpSupportModal({ open, onClose }: HelpSupportModalProps) {
                 className="inline-flex items-center gap-1.5 border border-hairline bg-paper px-2.5 py-1.5 font-mono text-[11px] text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
               >
                 {copied ? <Check className="h-3.5 w-3.5 text-[#1C5542]" /> : <Copy className="h-3.5 w-3.5" />}
-                {copied ? 'Copied' : 'Copy'}
+                {copied ? 'Copiado' : 'Copiar'}
               </button>
               <a
-                href={`mailto:${SUPPORT_EMAIL}?subject=MeritGate%20Support`}
+                href={`mailto:${SUPPORT_EMAIL}?subject=Soporte%20MeritGate`}
                 className="inline-flex items-center gap-1.5 border border-ink-primary bg-ink-primary px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-paper transition hover:bg-ink-secondary"
               >
                 <Mail className="h-3.5 w-3.5" />
-                Email Support
+                Escribir a Soporte
               </a>
             </div>
           </div>

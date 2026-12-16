@@ -2,9 +2,15 @@ import type { AiAuditResult, PostEventReviewInput, ReputationTier } from '../typ
 import { computeSha256Hex } from './sorobanClient';
 
 const BIASED_PHRASE_PATTERNS: Array<{ pattern: RegExp; label: string }> = [
-  { pattern: /\b(always|never|worst|terrible|idiot|stupid|horrible)\b/i, label: 'Absolute or emotive phrasing dampened' },
-  { pattern: /\b(friend|buddy|vip|favor|family)\b/i, label: 'Personal affinity signal neutralized' },
-  { pattern: /!{2,}/, label: 'High-arousal punctuation normalized' },
+  {
+    pattern: /\b(always|never|worst|terrible|idiot|stupid|horrible|siempre|nunca|peor|idiota|estúpido)\b/i,
+    label: 'Lenguaje absoluto o emotivo atenuado',
+  },
+  {
+    pattern: /\b(friend|buddy|vip|favor|family|amigo|amiga|conocido|familia)\b/i,
+    label: 'Señal de afinidad personal neutralizada',
+  },
+  { pattern: /!{2,}/, label: 'Puntuación enfática normalizada' },
 ];
 
 /**
@@ -26,7 +32,7 @@ export async function evaluatePostEventReview(
   }
 
   if (sanitizedNotes.length < 18) {
-    biasFlags.push('Short organizer note — deterministic weighting prioritized');
+    biasFlags.push('Nota breve del organizador — se priorizó ponderación determinista');
   }
 
   // Deterministic weighted score (0..100)
@@ -40,7 +46,7 @@ export async function evaluatePostEventReview(
 
   if (input.noShowOrDisruption) {
     trustScore = Math.min(trustScore, 28);
-    biasFlags.push('Verified conduct/no-show incident cap applied');
+    biasFlags.push('Se aplicó tope por incidente verificado de conducta o inasistencia');
   }
 
   trustScore = Math.max(5, Math.min(99, trustScore));
@@ -57,12 +63,12 @@ export async function evaluatePostEventReview(
   }
 
   const summary = input.noShowOrDisruption
-    ? `Flagged for verified attendance or conduct disruption at ${input.eventTitle}. Recommended Restricted status pending two-cycle cooldown; subjective language filtered.`
+    ? `Marcado por incidente verificado de asistencia o conducta en ${input.eventTitle}. Se recomienda estado Restringido sujeto a revisión; lenguaje subjetivo filtrado.`
     : recommendedTier === 'Gold'
-      ? `Consistent high-trust standing across curated events (${trustScore}/100). Strong punctuality (${input.punctualityScore}/5) and conduct (${input.conductScore}/5) verified with zero anomaly flags.`
+      ? `Reputación sólida y consistente en eventos curados (${trustScore}/100). Alta puntualidad (${input.punctualityScore}/5) y conducta (${input.conductScore}/5) verificadas sin anomalías.`
       : recommendedTier === 'Silver'
-        ? `Reliable community participant (${trustScore}/100) following ${input.eventTitle}. Positive conduct and contribution signals support Silver tier eligibility.`
-        : `Early-stage standing (${trustScore}/100). Additional validated check-ins needed before advancing to Silver or Gold tiers.`;
+        ? `Participante confiable de la comunidad (${trustScore}/100) tras ${input.eventTitle}. Las señales positivas de conducta y aporte respaldan el nivel Plata.`
+        : `Estado inicial (${trustScore}/100). Se requieren más check-ins validados para avanzar a nivel Plata u Oro.`;
 
   const evaluatedAt = new Date().toISOString();
   const canonicalPayload = JSON.stringify({

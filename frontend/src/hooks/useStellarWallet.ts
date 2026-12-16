@@ -98,7 +98,7 @@ export function useStellarWallet(): StellarWalletState {
       if (requestId !== balanceRequestIdRef.current) return;
       setBalance(null);
       setBalanceError(
-        err instanceof Error ? err.message : 'Unable to fetch Testnet XLM balance from Horizon.',
+        err instanceof Error ? err.message : 'No se pudo consultar el saldo XLM en Horizon Testnet.',
       );
     } finally {
       if (requestId === balanceRequestIdRef.current) {
@@ -216,7 +216,7 @@ export function useStellarWallet(): StellarWalletState {
       } else {
         setStatus('error');
         setErrorMessage(
-          err instanceof Error ? err.message : 'Unable to connect Freighter wallet.',
+          err instanceof Error ? err.message : 'No se pudo conectar la billetera Freighter.',
         );
       }
     }
@@ -269,7 +269,7 @@ export function useStellarWallet(): StellarWalletState {
     const onTestnet = await refreshNetwork();
     if (!onTestnet) {
       setSwitchNetworkHint(
-        'Freighter requires manual network switching: open the Freighter extension popup, change the top network dropdown from Mainnet/Public to Testnet, then click Re-check.',
+        'Freighter requiere cambiar de red manualmente: abrí la extensión Freighter, cambiá el selector superior de Mainnet/Public a Testnet y luego tocá Re-verificar.',
       );
     }
     return onTestnet;

@@ -123,19 +123,19 @@ export function TestnetStatusBar({
     const parsedEventId = Number(eventInput);
 
     if (!isValidContractId(trimmedContract)) {
-      setValidationError('Contract ID must be a valid 56-character Stellar C... contract address.');
+      setValidationError('El Contract ID debe ser una dirección Soroban C... válida de 56 caracteres.');
       return;
     }
     if (!isValidStellarPublicKey(trimmedOrg)) {
-      setValidationError('Organizer address must be a valid 56-character Stellar G... public key.');
+      setValidationError('La dirección del organizador debe ser una clave pública Stellar G... válida de 56 caracteres.');
       return;
     }
     if (!isValidStellarPublicKey(trimmedAtt)) {
-      setValidationError('Attendee address must be a valid 56-character Stellar G... public key.');
+      setValidationError('La dirección del asistente debe ser una clave pública Stellar G... válida de 56 caracteres.');
       return;
     }
     if (!Number.isInteger(parsedEventId) || parsedEventId <= 0) {
-      setValidationError('Event ID must be a positive integer.');
+      setValidationError('El ID de evento debe ser un número entero positivo.');
       return;
     }
 
@@ -166,14 +166,14 @@ export function TestnetStatusBar({
   const formattedSync = snapshot.lastSyncedAt
     ? snapshot.lastSyncedAt.slice(11, 19) + ' UTC'
     : loading
-      ? 'Syncing…'
-      : 'Pending';
+      ? 'Sincronizando…'
+      : 'Pendiente';
 
   const activeDeployment = findDeploymentByContractId(snapshot.contractId);
 
   return (
     <section
-      aria-label="Stellar Testnet RPC and Wallet Status"
+      aria-label="Estado de Stellar Testnet RPC y billetera"
       className="mb-5 border-b border-hairline/80 pb-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -198,10 +198,10 @@ export function TestnetStatusBar({
               }`}
             />
             {loading && !snapshot.lastSyncedAt
-              ? 'Connecting RPC…'
+              ? 'Conectando RPC…'
               : isLive
-                ? 'Live Testnet RPC'
-                : 'Preview / Fallback'}
+                ? 'Testnet RPC en vivo'
+                : 'Vista previa / Respaldo'}
           </span>
 
           <span className="text-hairline" aria-hidden="true">·</span>
@@ -214,15 +214,15 @@ export function TestnetStatusBar({
             {isCustomContract && (
               <>
                 <span className="border border-[#D9BE7B] bg-[#FBF3DF] px-1 text-[9px] uppercase text-[#7A5410]">
-                  Custom
+                  Personalizado
                 </span>
                 <button
                   type="button"
                   onClick={onResetContract}
                   className="font-mono text-[10px] text-[#7A5410] underline underline-offset-2 hover:text-ink-primary"
-                  title={`Reset to default ${LATEST_TESTNET_DEPLOYMENT.version} Testnet contract`}
+                  title={`Volver al contrato Testnet predeterminado ${LATEST_TESTNET_DEPLOYMENT.version}`}
                 >
-                  Reset {LATEST_TESTNET_DEPLOYMENT.version}
+                  Restablecer {LATEST_TESTNET_DEPLOYMENT.version}
                 </button>
               </>
             )}
@@ -231,7 +231,7 @@ export function TestnetStatusBar({
           <span className="text-hairline" aria-hidden="true">·</span>
 
           <span className="font-mono text-[11px] text-ink-secondary tabular-nums">
-            Event #{query.eventId}
+            Evento #{query.eventId}
           </span>
         </div>
 
@@ -242,10 +242,10 @@ export function TestnetStatusBar({
               type="button"
               onClick={onOpenPayment}
               className="inline-flex items-center gap-1.5 border border-[#A7CFC0] bg-[#E8F3EE] px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.05em] font-medium text-[#1C5542] transition hover:border-[#1C5542]"
-              title="Send a Stellar Testnet XLM payment via Freighter (memo SHIP-S97KF8)"
+              title="Enviar un pago XLM en Stellar Testnet vía Freighter (memo SHIP-S97KF8)"
             >
               <Send className="h-3 w-3" />
-              Testnet Pay
+              Pagar Testnet
             </button>
           )}
 
@@ -256,7 +256,7 @@ export function TestnetStatusBar({
             className="inline-flex items-center gap-1.5 border border-hairline bg-white px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.05em] text-ink-primary transition hover:border-ink-primary disabled:opacity-50"
           >
             <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
-            {loading ? 'Syncing…' : 'Sync'}
+            {loading ? 'Sincronizando…' : 'Sincronizar'}
           </button>
 
           <button
@@ -270,7 +270,7 @@ export function TestnetStatusBar({
             }`}
           >
             <SlidersHorizontal className="h-3 w-3" />
-            <span>Contract &amp; RPC</span>
+            <span>Contrato y RPC</span>
             <ChevronDown
               className={`h-3 w-3 transition-transform ${inspectorOpen ? 'rotate-180' : ''}`}
             />
@@ -292,18 +292,18 @@ export function TestnetStatusBar({
               title={wallet.address}
               className="inline-flex items-center gap-1.5 border border-hairline bg-paper px-2.5 py-1 font-mono text-[11px] text-ink-primary"
             >
-              <span className="text-[10px] uppercase tracking-[0.06em] text-ink-muted">Address</span>
+              <span className="text-[10px] uppercase tracking-[0.06em] text-ink-muted">Dirección</span>
               <span className="font-medium">{formatShortAddress(wallet.address)}</span>
               <button
                 type="button"
                 onClick={handleCopyWallet}
-                title={`Copy ${wallet.address}`}
+                title={`Copiar ${wallet.address}`}
                 className="ml-0.5 inline-flex items-center gap-1 text-ink-muted transition hover:text-ink-primary"
               >
                 {copiedWallet ? (
                   <>
                     <Check className="h-3 w-3 text-[#1C5542]" />
-                    <span className="text-[10px] text-[#1C5542]">Copied</span>
+                    <span className="text-[10px] text-[#1C5542]">Copiado</span>
                   </>
                 ) : (
                   <Copy className="h-3 w-3" />
@@ -313,27 +313,27 @@ export function TestnetStatusBar({
 
             {/* Live Testnet XLM Balance */}
             <div className="inline-flex items-center gap-1.5 border border-hairline bg-paper px-2.5 py-1 font-mono text-[11px] text-ink-primary tabular-nums">
-              <span className="text-[10px] uppercase tracking-[0.06em] text-ink-muted">Balance</span>
+              <span className="text-[10px] uppercase tracking-[0.06em] text-ink-muted">Saldo</span>
               {wallet.balanceLoading ? (
-                <span className="text-ink-secondary">Fetching XLM…</span>
+                <span className="text-ink-secondary">Consultando XLM…</span>
               ) : wallet.balanceError ? (
                 <span className="text-[#8A2222]" title={wallet.balanceError}>
-                  Horizon unavailable
+                  Horizon no disponible
                 </span>
               ) : wallet.balance ? (
                 wallet.balance.funded ? (
                   <span className="font-semibold text-[#1C5542]">{wallet.balance.xlm} XLM</span>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 text-[#7A5410]">
-                    <span>0.00 XLM · Unfunded Testnet</span>
+                    <span>0.00 XLM · Sin fondos Testnet</span>
                     <a
                       href={FRIENDBOT_TESTNET_URL}
                       target="_blank"
                       rel="noreferrer"
                       className="underline underline-offset-2 hover:text-ink-primary"
-                      title="Fund this Testnet address via Stellar Friendbot"
+                      title="Fondear esta dirección Testnet con Stellar Friendbot"
                     >
-                      Fund via Friendbot
+                      Fondear con Friendbot
                     </a>
                   </span>
                 )
@@ -344,7 +344,7 @@ export function TestnetStatusBar({
                 type="button"
                 onClick={() => void wallet.refreshBalance()}
                 disabled={wallet.balanceLoading}
-                title="Refresh Testnet XLM balance from Horizon"
+                title="Actualizar saldo XLM de Testnet desde Horizon"
                 className="ml-0.5 text-ink-muted transition hover:text-ink-primary disabled:opacity-40"
               >
                 <RefreshCw
@@ -358,7 +358,7 @@ export function TestnetStatusBar({
               <div className="inline-flex flex-wrap items-center gap-1.5 border border-[#D9BE7B] bg-[#FBF3DF] px-2.5 py-1 font-mono text-[10px] text-[#7A5410]">
                 <AlertTriangle className="h-3 w-3 shrink-0" />
                 <span className="uppercase tracking-[0.06em]">
-                  Wallet on {wallet.network || 'UNKNOWN'}
+                  Billetera en {wallet.network || 'DESCONOCIDA'}
                 </span>
                 <button
                   type="button"
@@ -366,7 +366,7 @@ export function TestnetStatusBar({
                   onClick={() => void wallet.requestSwitchToTestnet()}
                   className="border border-[#7A5410]/40 bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#7A5410] transition hover:border-ink-primary hover:text-ink-primary disabled:opacity-50"
                 >
-                  {wallet.networkChecking ? 'Checking…' : 'Switch to Testnet'}
+                  {wallet.networkChecking ? 'Verificando…' : 'Cambiar a Testnet'}
                 </button>
                 <button
                   type="button"
@@ -374,7 +374,7 @@ export function TestnetStatusBar({
                   onClick={() => void wallet.refreshNetwork()}
                   className="underline underline-offset-2 hover:text-ink-primary disabled:opacity-50"
                 >
-                  Re-check
+                  Re-verificar
                 </button>
               </div>
             )}
@@ -389,20 +389,20 @@ export function TestnetStatusBar({
                   ? 'border-[#A7CFC0] bg-[#E8F3EE] text-[#1C5542]'
                   : 'border-hairline bg-paper text-ink-primary hover:border-ink-primary'
               }`}
-              title="Inspect your connected Stellar address across Organizer Console, Attendee Pass, and Verification Ledger"
+              title="Inspeccionar tu dirección Stellar conectada en Consola, Pase y Registro"
             >
               <UserCheck className="h-3.5 w-3.5" />
-              {isInspectingConnectedWallet ? 'Inspecting Wallet' : 'Use Connected Wallet'}
+              {isInspectingConnectedWallet ? 'Inspeccionando billetera' : 'Usar billetera conectada'}
             </button>
 
             <button
               type="button"
               onClick={wallet.disconnect}
               className="inline-flex items-center gap-1.5 border border-hairline bg-paper px-2.5 py-1.5 font-mono text-[11px] text-ink-secondary transition hover:border-[#8A2222] hover:text-[#8A2222]"
-              title="Disconnect Freighter and return to read-only mode"
+              title="Desconectar Freighter y volver al modo solo lectura"
             >
               <LogOut className="h-3.5 w-3.5" />
-              Disconnect
+              Desconectar
             </button>
           </div>
         </div>
@@ -429,7 +429,7 @@ export function TestnetStatusBar({
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 border border-[#D9BE7B] bg-[#FBF3DF] px-2 py-0.5 text-[10px] uppercase tracking-[0.06em] text-[#7A5410] hover:border-ink-primary hover:text-ink-primary"
               >
-                Install Freighter
+                Instalar Freighter
                 <ExternalLink className="h-3 w-3" />
               </a>
             )}
@@ -437,7 +437,7 @@ export function TestnetStatusBar({
           <button
             type="button"
             onClick={wallet.dismissError}
-            aria-label="Dismiss wallet notice"
+            aria-label="Cerrar aviso de billetera"
             className="text-ink-muted hover:text-ink-primary"
           >
             <X className="h-3.5 w-3.5" />
@@ -447,7 +447,7 @@ export function TestnetStatusBar({
 
       {snapshot.error && (
         <p className="mt-2 border-t border-hairline pt-2 font-mono text-[11px] text-[#7A5410]">
-          RPC fallback active ({snapshot.error}). Displaying curated preview state until Testnet RPC responds.
+          Respaldo RPC activo ({snapshot.error}). Mostrando vista previa curada hasta que responda Testnet RPC.
         </p>
       )}
 
@@ -460,7 +460,7 @@ export function TestnetStatusBar({
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline/70 pb-3">
             <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
               <span className="text-[10px] uppercase tracking-[0.08em] text-ink-muted">
-                Active Contract
+                Contrato Activo
               </span>
               <span className="font-medium text-ink-primary" title={snapshot.contractId}>
                 {formatShortAddress(snapshot.contractId)}
@@ -468,18 +468,18 @@ export function TestnetStatusBar({
               <button
                 type="button"
                 onClick={handleCopyContract}
-                title={`Copy Contract ID (${snapshot.contractId})`}
+                title={`Copiar Contract ID (${snapshot.contractId})`}
                 className="inline-flex items-center gap-1 border border-hairline bg-paper px-2 py-0.5 text-[10px] text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
               >
                 {copied ? (
                   <>
                     <Check className="h-3 w-3 text-[#15803D]" />
-                    <span className="text-[#15803D]">Copied</span>
+                    <span className="text-[#15803D]">Copiado</span>
                   </>
                 ) : (
                   <>
                     <Copy className="h-3 w-3" />
-                    <span>Copy ID</span>
+                    <span>Copiar ID</span>
                   </>
                 )}
               </button>
@@ -496,17 +496,17 @@ export function TestnetStatusBar({
 
             <div className="flex items-center gap-2">
               <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-ink-muted tabular-nums">
-                Synced {formattedSync}
+                Sincronizado {formattedSync}
               </span>
               {isCustomContract && (
                 <button
                   type="button"
                   onClick={onResetContract}
                   className="inline-flex items-center gap-1 border border-[#D9BE7B] bg-[#FBF3DF] px-2 py-0.5 font-mono text-[10px] text-[#7A5410] transition hover:border-ink-primary"
-                  title={`Reset to default ${LATEST_TESTNET_DEPLOYMENT.version} Testnet contract`}
+                  title={`Volver al contrato Testnet predeterminado ${LATEST_TESTNET_DEPLOYMENT.version}`}
                 >
                   <RotateCcw className="h-3 w-3" />
-                  Reset {LATEST_TESTNET_DEPLOYMENT.version}
+                  Restablecer {LATEST_TESTNET_DEPLOYMENT.version}
                 </button>
               )}
             </div>
@@ -516,7 +516,7 @@ export function TestnetStatusBar({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted mr-1">
-                Testnet Deployments:
+                Despliegues Testnet:
               </span>
               {KNOWN_TESTNET_CONTRACTS.map((preset) => {
                 const active = query.contractId === preset.contractId;
@@ -540,28 +540,28 @@ export function TestnetStatusBar({
             {wallet.status === 'connected' && wallet.address && (
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
-                  Connected Wallet:
+                  Billetera conectada:
                 </span>
                 <button
                   type="button"
                   onClick={() => handleUseConnectedWallet('organizer')}
                   className="border border-hairline bg-paper px-2 py-0.5 font-mono text-[10px] text-ink-primary hover:border-ink-primary"
                 >
-                  Use as Organizer
+                  Usar como Organizador
                 </button>
                 <button
                   type="button"
                   onClick={() => handleUseConnectedWallet('attendee')}
                   className="border border-hairline bg-paper px-2 py-0.5 font-mono text-[10px] text-ink-primary hover:border-ink-primary"
                 >
-                  Use as Attendee
+                  Usar como Asistente
                 </button>
                 <button
                   type="button"
                   onClick={() => handleUseConnectedWallet('both')}
                   className="border border-ink-primary bg-ink-primary px-2 py-0.5 font-mono text-[10px] text-paper hover:bg-ink-secondary"
                 >
-                  Use Connected Wallet
+                  Usar en ambos
                 </button>
               </div>
             )}
@@ -570,7 +570,7 @@ export function TestnetStatusBar({
           <div className="grid grid-cols-1 gap-3.5 md:grid-cols-12">
             <div className="md:col-span-4">
               <label className="block text-xs font-medium text-ink-secondary">
-                Contract ID (C…) · Saved locally
+                Contract ID (C…) · Guardado local
               </label>
               <input
                 type="text"
@@ -581,7 +581,7 @@ export function TestnetStatusBar({
             </div>
             <div className="md:col-span-3">
               <label className="block text-xs font-medium text-ink-secondary">
-                Organizer (G…)
+                Organizador (G…)
               </label>
               <input
                 type="text"
@@ -592,7 +592,7 @@ export function TestnetStatusBar({
             </div>
             <div className="md:col-span-3">
               <label className="block text-xs font-medium text-ink-secondary">
-                Attendee (G…)
+                Asistente (G…)
               </label>
               <input
                 type="text"
@@ -603,7 +603,7 @@ export function TestnetStatusBar({
             </div>
             <div className="md:col-span-2 flex flex-col justify-between">
               <label className="block text-xs font-medium text-ink-secondary">
-                Event ID
+                ID Evento
               </label>
               <div className="mt-1.5 flex gap-1.5">
                 <input
@@ -616,7 +616,7 @@ export function TestnetStatusBar({
                 <button
                   type="submit"
                   className="inline-flex items-center justify-center border border-ink-primary bg-ink-primary px-3 py-2 text-xs text-paper hover:bg-ink-secondary"
-                  title="Query Stellar Testnet RPC"
+                  title="Consultar Stellar Testnet RPC"
                 >
                   <Search className="h-3.5 w-3.5" />
                 </button>

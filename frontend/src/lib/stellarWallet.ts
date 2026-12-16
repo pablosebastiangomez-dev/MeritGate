@@ -161,7 +161,7 @@ export function formatXlmAmount(amount: number): string {
 export async function fetchTestnetXlmBalance(publicKey: string): Promise<TestnetBalanceResult> {
   const trimmed = publicKey.trim();
   if (!isValidStellarPublicKey(trimmed)) {
-    throw new Error('Invalid Stellar G... public key.');
+    throw new Error('Clave pública Stellar G... inválida.');
   }
 
   const endpoint = `${HORIZON_TESTNET_URL.replace(/\/$/, '')}/accounts/${encodeURIComponent(trimmed)}`;
@@ -179,7 +179,7 @@ export async function fetchTestnetXlmBalance(publicKey: string): Promise<Testnet
   }
 
   if (!response.ok) {
-    throw new Error(`Horizon Testnet returned HTTP ${response.status}`);
+    throw new Error(`Horizon Testnet respondió HTTP ${response.status}`);
   }
 
   const data = (await response.json()) as {
@@ -214,7 +214,7 @@ export async function connectFreighterWallet(): Promise<ConnectedWalletSession> 
   if (!installed) {
     throw new WalletError(
       'NOT_INSTALLED',
-      'Freighter browser extension was not detected. Install Freighter to connect a Stellar Testnet wallet.',
+      'No se detectó la extensión Freighter. Instalá Freighter para conectar una billetera de Stellar Testnet.',
     );
   }
 
@@ -225,8 +225,8 @@ export async function connectFreighterWallet(): Promise<ConnectedWalletSession> 
     throw new WalletError(
       'REJECTED',
       isUserRejection
-        ? 'Freighter connection was cancelled. You can continue in read-only mode or connect anytime.'
-        : rawMsg || 'Wallet connection request was declined in Freighter.',
+        ? 'Se canceló la conexión con Freighter. Podés seguir en modo solo lectura o conectar en cualquier momento.'
+        : rawMsg || 'La solicitud de conexión fue rechazada en Freighter.',
     );
   }
 
@@ -234,7 +234,7 @@ export async function connectFreighterWallet(): Promise<ConnectedWalletSession> 
   if (!isValidStellarPublicKey(address)) {
     throw new WalletError(
       'LOCKED',
-      'Freighter did not return a valid G... public key. Unlock your Freighter wallet and try again.',
+      'Freighter no devolvió una clave pública G... válida. Desbloqueá tu billetera e intentá nuevamente.',
     );
   }
 
@@ -288,23 +288,23 @@ export async function sendTestnetXlmPayment(
   const parsedAmount = Number(input.amountXlm.trim());
 
   if (!isValidStellarPublicKey(sourceAddress)) {
-    throw new Error('Connect a valid Stellar Testnet wallet in Freighter first.');
+    throw new Error('Conectá primero una billetera válida de Stellar Testnet en Freighter.');
   }
   if (!isTestnetNetwork(input.network, input.networkPassphrase)) {
     throw new Error(
-      `Freighter is currently on ${input.network || 'another network'}. Switch Freighter to TESTNET before sending.`,
+      `Freighter está en ${input.network || 'otra red'}. Cambiá Freighter a TESTNET antes de enviar.`,
     );
   }
   if (!destination || !isValidStellarPublicKey(destination)) {
-    throw new Error('Destination must be a valid 56-character Stellar G... public key.');
+    throw new Error('El destino debe ser una clave pública Stellar G... válida de 56 caracteres.');
   }
   if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
-    throw new Error('Amount must be a positive XLM value greater than 0.');
+    throw new Error('El monto debe ser un valor positivo de XLM mayor a 0.');
   }
 
   const memoByteLength = new TextEncoder().encode(memoText).length;
   if (memoByteLength > 28) {
-    throw new Error('Stellar text memo must be 28 bytes or fewer.');
+    throw new Error('El memo de texto en Stellar debe tener 28 bytes o menos.');
   }
 
   // Format up to 7 decimals (Stellar stroop precision) without trailing noise
@@ -317,7 +317,7 @@ export async function sendTestnetXlmPayment(
     sourceAccount = await server.loadAccount(sourceAddress);
   } catch {
     throw new Error(
-      'Your Testnet account is not funded yet on Horizon. Fund it via Friendbot and retry.',
+      'Tu cuenta de Testnet todavía no tiene fondos en Horizon. Fondeala con Friendbot e intentá nuevamente.',
     );
   }
 
@@ -346,7 +346,7 @@ export async function sendTestnetXlmPayment(
 
   if (signed.error || !signed.signedTxXdr) {
     const errMsg = extractFreighterError(signed.error);
-    throw new Error(errMsg || 'Transaction signing was rejected in Freighter.');
+    throw new Error(errMsg || 'La firma de la transacción fue cancelada en Freighter.');
   }
 
   const signedTx = TransactionBuilder.fromXDR(signed.signedTxXdr, networkPassphrase);

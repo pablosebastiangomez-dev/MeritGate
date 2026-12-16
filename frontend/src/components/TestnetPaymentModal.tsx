@@ -47,7 +47,7 @@ export function TestnetPaymentModal({
   const isUnfunded = Boolean(isConnected && wallet.balance && !wallet.balance.funded);
   const canSubmit = isConnected && wallet.isTestnet && !isUnfunded && !submitting;
 
-  // Passively re-check Freighter's active network whenever the modal opens while connected
+  // Re-check Freighter network passively whenever the modal opens while connected
   useEffect(() => {
     if (open && isConnected) {
       void wallet.refreshNetwork();
@@ -79,31 +79,31 @@ export function TestnetPaymentModal({
     setError(null);
 
     if (!isConnected || !wallet.address) {
-      setError('Connect your Freighter wallet on Stellar Testnet first.');
+      setError('Conectá primero tu billetera Freighter en Stellar Testnet.');
       return;
     }
     if (!wallet.isTestnet) {
       setError(
-        `Freighter is currently on ${wallet.network || 'another network'}. Switch to TESTNET to send.`,
+        `Freighter está en ${wallet.network || 'otra red'}. Cambiá a TESTNET antes de enviar.`,
       );
       return;
     }
 
     const trimmedDest = destination.trim();
     if (!trimmedDest || !isValidStellarPublicKey(trimmedDest)) {
-      setError('Destination must be a valid 56-character Stellar G... public key.');
+      setError('El destino debe ser una clave pública Stellar G... válida de 56 caracteres.');
       return;
     }
 
     const numericAmount = Number(amountXlm.trim());
     if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
-      setError('Enter a positive XLM amount greater than 0.');
+      setError('Ingresá un monto positivo de XLM mayor a 0.');
       return;
     }
 
     const memoBytes = new TextEncoder().encode(memo.trim()).length;
     if (memoBytes > 28) {
-      setError('Memo must be 28 bytes or fewer.');
+      setError('El memo de texto no puede superar los 28 bytes.');
       return;
     }
 
@@ -121,7 +121,9 @@ export function TestnetPaymentModal({
       onPaymentConfirmed?.(confirmed);
       void wallet.refreshBalance();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Testnet payment failed. Please try again.');
+      setError(
+        err instanceof Error ? err.message : 'El pago en Testnet falló. Intentá nuevamente.',
+      );
     } finally {
       setSubmitting(false);
     }
@@ -139,22 +141,22 @@ export function TestnetPaymentModal({
         <div className="flex items-start justify-between gap-4 border-b border-hairline px-6 py-5">
           <div>
             <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#15803D]">
-              Stellar Testnet · Freighter Signing
+              Stellar Testnet · Firma con Freighter
             </span>
             <h2
               id="testnet-payment-title"
               className="mt-0.5 font-editorial text-xl font-semibold text-ink-primary"
             >
-              Send Testnet XLM Payment
+              Enviar Pago XLM en Testnet
             </h2>
             <p className="mt-1 text-xs text-ink-secondary">
-              Builds and signs a real Stellar Testnet payment via Freighter (zero private key custody) and returns a live Stellar Expert link.
+              Arma y firma un pago real en Stellar Testnet vía Freighter (cero custodia de claves privadas) y devuelve el enlace directo a Stellar Expert.
             </p>
           </div>
           <button
             type="button"
             onClick={handleClose}
-            aria-label="Close Testnet payment dialog"
+            aria-label="Cerrar ventana de pago Testnet"
             className="border border-hairline bg-paper p-1.5 text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
           >
             <X className="h-4 w-4" />
@@ -168,9 +170,9 @@ export function TestnetPaymentModal({
               <div className="flex items-start gap-2 text-xs text-[#7A5410]">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                 <div>
-                  <p className="font-medium">Freighter wallet not connected</p>
+                  <p className="font-medium">Billetera Freighter no conectada</p>
                   <p className="mt-0.5">
-                    Connect Freighter on Stellar <strong>TESTNET</strong> to sign and submit this payment directly from MeritGate.
+                    Conectá Freighter en Stellar <strong>TESTNET</strong> para firmar y enviar este pago directamente desde MeritGate.
                   </p>
                 </div>
               </div>
@@ -181,7 +183,7 @@ export function TestnetPaymentModal({
                 className="inline-flex items-center gap-2 border border-ink-primary bg-ink-primary px-3.5 py-2 font-mono text-xs text-paper transition hover:bg-ink-secondary disabled:opacity-50"
               >
                 <Wallet className="h-3.5 w-3.5" />
-                {wallet.status === 'connecting' ? 'Connecting…' : 'Connect Freighter Wallet'}
+                {wallet.status === 'connecting' ? 'Conectando…' : 'Conectar Billetera Freighter'}
               </button>
               {wallet.errorMessage && wallet.errorScope === 'modal' && (
                 <p className="text-xs text-[#8A2222]">{wallet.errorMessage}</p>
@@ -191,7 +193,7 @@ export function TestnetPaymentModal({
             <div className="border border-hairline bg-paper px-4 py-3 space-y-1.5 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-ink-muted">
-                  Source Wallet
+                  Billetera de origen
                 </span>
                 <span className="font-mono text-xs font-medium text-ink-primary">
                   {formatShortAddress(wallet.address!)}
@@ -199,11 +201,11 @@ export function TestnetPaymentModal({
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-ink-muted">
-                  Testnet Balance
+                  Saldo en Testnet
                 </span>
                 <span className="font-mono text-xs tabular-nums">
                   {wallet.balanceLoading ? (
-                    <span className="text-ink-secondary">Checking Horizon…</span>
+                    <span className="text-ink-secondary">Consultando Horizon…</span>
                   ) : wallet.balance?.funded ? (
                     <span className="font-semibold text-[#15803D]">{wallet.balance.xlm} XLM</span>
                   ) : (
@@ -215,7 +217,7 @@ export function TestnetPaymentModal({
                         rel="noreferrer"
                         className="underline underline-offset-2 hover:text-ink-primary"
                       >
-                        Fund via Friendbot
+                        Fondear con Friendbot
                       </a>
                     </span>
                   )}
@@ -224,7 +226,7 @@ export function TestnetPaymentModal({
               {wallet.isTestnet ? (
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-ink-muted">
-                    Freighter Network
+                    Red Freighter
                   </span>
                   <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-[#15803D]">
                     <span className="h-1.5 w-1.5 rounded-full bg-[#15803D]" />
@@ -237,7 +239,7 @@ export function TestnetPaymentModal({
                     <span className="inline-flex items-center gap-1.5">
                       <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                       <span>
-                        Freighter is on <strong>{wallet.network || 'UNKNOWN'}</strong> (Testnet required)
+                        Freighter está en <strong>{wallet.network || 'DESCONOCIDA'}</strong> (requiere Testnet)
                       </span>
                     </span>
                     <div className="flex items-center gap-1.5">
@@ -247,7 +249,7 @@ export function TestnetPaymentModal({
                         onClick={() => void wallet.requestSwitchToTestnet()}
                         className="border border-[#8A2222]/40 bg-white px-2 py-0.5 text-[10px] font-medium text-[#8A2222] transition hover:border-ink-primary hover:text-ink-primary disabled:opacity-50"
                       >
-                        {wallet.networkChecking ? 'Checking…' : 'Switch to Testnet'}
+                        {wallet.networkChecking ? 'Verificando…' : 'Cambiar a Testnet'}
                       </button>
                       <button
                         type="button"
@@ -255,13 +257,13 @@ export function TestnetPaymentModal({
                         onClick={() => void wallet.refreshNetwork()}
                         className="underline underline-offset-2 hover:text-ink-primary disabled:opacity-50"
                       >
-                        Re-check
+                        Re-verificar
                       </button>
                     </div>
                   </div>
                   <p className="text-[11px] leading-relaxed text-[#7A5410]">
                     {wallet.switchNetworkHint ||
-                      'Open the Freighter extension popup, switch the network dropdown from Mainnet/Public to Testnet, then click Re-check.'}
+                      'Abrí la extensión Freighter, cambiá el selector superior de red de Mainnet/Public a Testnet y luego tocá Re-verificar.'}
                   </p>
                 </div>
               )}
@@ -276,7 +278,7 @@ export function TestnetPaymentModal({
                   htmlFor="payment-destination"
                   className="text-xs font-medium text-ink-secondary"
                 >
-                  Destination (Stellar Testnet G…)
+                  Destino (Stellar Testnet G…)
                 </label>
                 <div className="flex items-center gap-1.5 font-mono text-[10px]">
                   <button
@@ -284,7 +286,7 @@ export function TestnetPaymentModal({
                     onClick={() => setDestination(SOROBAN_CONFIG.defaultAdminAddress)}
                     className="border border-hairline bg-paper px-2 py-0.5 text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
                   >
-                    Use Treasury
+                    Usar Tesorería
                   </button>
                   {wallet.address && (
                     <button
@@ -292,7 +294,7 @@ export function TestnetPaymentModal({
                       onClick={() => setDestination(wallet.address!)}
                       className="border border-hairline bg-paper px-2 py-0.5 text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
                     >
-                      Send to Self
+                      Enviarme a mí
                     </button>
                   )}
                 </div>
@@ -314,7 +316,7 @@ export function TestnetPaymentModal({
                   htmlFor="payment-amount"
                   className="block text-xs font-medium text-ink-secondary"
                 >
-                  Amount (XLM)
+                  Monto (XLM)
                 </label>
                 <input
                   id="payment-amount"
@@ -334,7 +336,7 @@ export function TestnetPaymentModal({
                     htmlFor="payment-memo"
                     className="text-xs font-medium text-ink-secondary"
                   >
-                    Memo (Text)
+                    Memo (Texto)
                   </label>
                   {memo !== DEFAULT_PAYMENT_MEMO && (
                     <button
@@ -342,7 +344,7 @@ export function TestnetPaymentModal({
                       onClick={() => setMemo(DEFAULT_PAYMENT_MEMO)}
                       className="font-mono text-[10px] text-ink-muted underline underline-offset-2 hover:text-ink-primary"
                     >
-                      Reset {DEFAULT_PAYMENT_MEMO}
+                      Restablecer {DEFAULT_PAYMENT_MEMO}
                     </button>
                   )}
                 </div>
@@ -370,7 +372,7 @@ export function TestnetPaymentModal({
               className="w-full inline-flex items-center justify-center gap-2 border border-ink-primary bg-ink-primary px-4 py-2.5 text-xs font-medium text-paper transition hover:bg-ink-secondary disabled:opacity-50"
             >
               <Send className="h-3.5 w-3.5" />
-              {submitting ? 'Awaiting Freighter & Horizon…' : 'Sign & Send Testnet Payment'}
+              {submitting ? 'Esperando Freighter y Horizon…' : 'Firmar y Enviar Pago Testnet'}
             </button>
           </form>
 
@@ -380,7 +382,7 @@ export function TestnetPaymentModal({
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-medium text-[#1C5542]">
                   <CheckCircle2 className="h-4 w-4" />
-                  Confirmed on Testnet · Ledger #{result.ledger}
+                  Confirmado en Testnet · Ledger #{result.ledger}
                 </span>
                 <span className="font-mono text-[11px] font-semibold text-[#1C5542] tabular-nums">
                   {result.amountXlm} XLM
@@ -390,7 +392,7 @@ export function TestnetPaymentModal({
               <div className="space-y-2.5 font-mono text-[11px] text-[#1C5542]">
                 <div className="flex flex-wrap items-center justify-between gap-2 border border-[#A7CFC0]/80 bg-white/80 px-2.5 py-1.5">
                   <span className="text-[10px] uppercase tracking-[0.06em] text-[#1C5542]/80">
-                    Memo (plain text)
+                    Memo (texto plano)
                   </span>
                   <span className="font-semibold text-[#1C5542] select-all">
                     {result.memo || '—'}
@@ -400,7 +402,7 @@ export function TestnetPaymentModal({
                 <div className="space-y-1 border border-[#A7CFC0]/80 bg-white/80 px-2.5 py-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] uppercase tracking-[0.06em] text-[#1C5542]/80">
-                      Confirmed TX Hash
+                      Hash TX Confirmado
                     </span>
                     <button
                       type="button"
@@ -410,12 +412,12 @@ export function TestnetPaymentModal({
                       {copiedField === 'hash' ? (
                         <>
                           <Check className="h-3 w-3" />
-                          Copied
+                          Copiado
                         </>
                       ) : (
                         <>
                           <Copy className="h-3 w-3" />
-                          Copy TX
+                          Copiar TX
                         </>
                       )}
                     </button>
@@ -428,7 +430,7 @@ export function TestnetPaymentModal({
                 <div className="space-y-1 border border-[#A7CFC0]/80 bg-white/80 px-2.5 py-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] uppercase tracking-[0.06em] text-[#1C5542]/80">
-                      Stellar Expert Link
+                      Enlace Stellar Expert
                     </span>
                     <button
                       type="button"
@@ -438,12 +440,12 @@ export function TestnetPaymentModal({
                       {copiedField === 'url' ? (
                         <>
                           <Check className="h-3 w-3" />
-                          Copied
+                          Copiado
                         </>
                       ) : (
                         <>
                           <Copy className="h-3 w-3" />
-                          Copy Link
+                          Copiar Enlace
                         </>
                       )}
                     </button>
@@ -465,7 +467,7 @@ export function TestnetPaymentModal({
                 rel="noreferrer"
                 className="inline-flex w-full items-center justify-center gap-2 border border-[#1C5542] bg-white px-3.5 py-2 font-mono text-xs font-medium text-[#1C5542] transition hover:bg-[#1C5542] hover:text-white"
               >
-                <span>Open on Stellar Expert Testnet</span>
+                <span>Abrir en Stellar Expert Testnet</span>
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
             </div>

@@ -1,5 +1,12 @@
 import type { ReputationTier } from '../types/meritgate';
 
+export const TIER_LABELS: Record<ReputationTier, string> = {
+  Gold: 'Oro',
+  Silver: 'Plata',
+  New: 'Nuevo',
+  Restricted: 'Restringido',
+};
+
 const TIER_STYLES: Record<ReputationTier, string> = {
   Gold: 'bg-[#FBF3DF] text-[#7A5410] border-[#D9BE7B]',
   Silver: 'bg-[#EEF1F5] text-[#334150] border-[#BFCAD6]',
@@ -29,7 +36,7 @@ export function TierBadge({ tier, size = 'sm' }: TierBadgeProps) {
                 : 'bg-[#B33030]'
         }`}
       />
-      {tier}
+      {TIER_LABELS[tier]}
     </span>
   );
 }
