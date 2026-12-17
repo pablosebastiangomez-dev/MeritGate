@@ -87,19 +87,13 @@ Todas las capturas se sirven directamente desde [`./frontend/public/screenshots/
 ## 4. Cómo se Conecta MeritGate a Stellar (Cero Custodia de Claves Privadas)
 
 ```mermaid
-flowchart LR
-    UI["Frontend React + Vite\n(meritgate-frontend)"]
-    FR["@stellar/freighter-api\n(Billetera Freighter\nCero Custodia de Claves Privadas)"]
-    RPC["Soroban Testnet RPC\n(soroban-testnet.stellar.org)\nContrato v1.20 · CDQXXK...FSVK"]
-    HOR["Horizon Testnet API\n(horizon-testnet.stellar.org)"]
-    EXP["Stellar Expert\n(stellar.expert/explorer/testnet)"]
+flowchart TD
+    UI["Frontend React + Vite<br/>meritgate-frontend"]
 
-    UI -->|"1. Simulaciones de solo lectura\n(@stellar/stellar-sdk, 0 fees, 0 claves)"| RPC
-    UI -->|"2. Solicitud de dirección, red y firma TX\n(nunca expone claves secretas)"| FR
-    FR -->|"3. XDR firmado (TESTNET)"| UI
-    UI -->|"4. Consulta de saldo XLM y envío de pago firmado\n(memo: SHIP-S97KF8)"| HOR
-    HOR -->|"5. txHash y ledger confirmados"| UI
-    UI -.->|"6. Enlace público de auditoría TX y contrato"| EXP
+    UI -->|"1. Simulaciones RPC<br/>0 fees · 0 claves"| RPC["Soroban Testnet RPC<br/>Contrato v1.20 · CDQXXK...FSVK"]
+    UI <-->|"2. Conexión y firma XDR<br/>sin custodia de claves"| FR["Freighter Wallet<br/>@stellar/freighter-api"]
+    UI <-->|"3. Saldo XLM y pago<br/>memo: SHIP-S97KF8"| HOR["Horizon Testnet API<br/>horizon-testnet.stellar.org"]
+    HOR -.->|"4. Auditoría pública<br/>txHash y ledger"| EXP["Stellar Expert<br/>Explorador Testnet"]
 ```
 
 - **Estado On-Chain de Solo Lectura:** `sorobanClient.ts` simula `get_config`, `get_organizer`, `get_event`, `get_attendee` y `check_eligibility` contra Soroban Testnet RPC utilizando cuentas de simulación sin fondos (`Account(pubKey, '0')`).
@@ -126,37 +120,36 @@ flowchart LR
 ## 6. Arquitectura Completa del Sistema
 
 ```mermaid
-flowchart LR
-    subgraph Client["Frontend (React 18 + TypeScript + Vite 6 + Tailwind CSS)"]
-        OC["Panel de Organizador"]
-        AP["Pase de Asistente"]
-        VL["Historial del Evento"]
-        TSB["TestnetStatusBar (Selector C... / G... / Evento + Billetera Freighter)"]
-        RPC["Cliente Soroban de Solo Lectura (@stellar/stellar-sdk) + Cliente Horizon XLM"]
-    end
-
-    subgraph Soroban["Stellar Soroban Testnet"]
-        MG["MeritGateContract (Rust no_std, 21 Funciones Exportadas)"]
-        SAC["Stellar Asset Contract (SAC XLM Nativo)"]
-        TR["Tesorería del Protocolo"]
+flowchart TD
+    subgraph Client["Frontend · React 18 + Vite 6 + Tailwind CSS"]
+        direction LR
+        OC["Panel de<br/>Organizador"]
+        AP["Pase de<br/>Asistente"]
+        VL["Historial del<br/>Evento"]
+        TSB["Opciones técnicas<br/>RPC + Freighter"]
     end
 
     subgraph OffChain["Servicios Off-Chain y Persistencia"]
-        AI["Servicio AI Review Auditor (Node 22 + Zod + Guardrails Anti-Sesgo/Prompt + SHA-256)"]
-        SB["Supabase PostgreSQL (Políticas RLS Estrictas)"]
+        direction LR
+        AI["AI Review Auditor<br/>Node 22 · Zod · SHA-256"]
+        SB["Supabase PostgreSQL<br/>Políticas RLS"]
+        AI -->|"Auditoría sanitizada"| SB
     end
 
-    TSB --> RPC
-    RPC -->|"Simulación de Solo Lectura (0 fees, 0 claves privadas)"| MG
-    OC -->|"Transacciones Firmadas con Billetera"| MG
-    MG -->|"Transferencia SAC (validate_checkin / settle_validation_fee)"| SAC
-    SAC --> TR
-    OC -->|"Evaluación Post-Evento"| AI
-    AI -->|"BytesN<32> audit_hash + Transición de Nivel"| MG
-    AI -->|"Payload de Auditoría Sanitizado"| SB
-    MG -.->|"Eventos Tipados #[contractevent]"| SB
-    SB --> AP
-    SB --> VL
+    subgraph Soroban["Stellar Soroban Testnet"]
+        direction LR
+        MG["MeritGateContract<br/>Rust · 21 funciones"]
+        SAC["SAC XLM Nativo<br/>Comisiones"]
+        TR["Tesorería del<br/>Protocolo"]
+        MG -->|"Transferencia SAC"| SAC --> TR
+    end
+
+    TSB -->|"Lectura RPC (0 claves)"| MG
+    OC -->|"TXs firmadas (Freighter)"| MG
+    OC -->|"Reseña post-evento"| AI
+    AI -->|"audit_hash + nivel"| MG
+    MG -.->|"Eventos on-chain"| SB
+    SB -.->|"Pases e historial"| Client
 ```
 
 ---
