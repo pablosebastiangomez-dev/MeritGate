@@ -6,6 +6,7 @@ import {
   HelpCircle,
   IdCard,
   LayoutDashboard,
+  Lock,
   Mail,
   Scale,
   Search,
@@ -39,12 +40,21 @@ import { HelpSupportModal, SUPPORT_EMAIL } from './components/HelpSupportModal';
 import { PrivacyTermsModal } from './components/PrivacyTermsModal';
 import { TestnetPaymentModal } from './components/TestnetPaymentModal';
 import { TestnetStatusBar } from './components/TestnetStatusBar';
+import { VaultScreen } from './components/VaultScreen';
 
 type OrganizerView = 'console' | 'ledger';
 type AttendeeView = 'pass' | 'explore';
 
+function isVaultPathname(pathname: string): boolean {
+  const normalized = pathname.replace(/\/+$/, '').toLowerCase();
+  return normalized === '/boveda' || normalized === '/vault';
+}
+
 export function App() {
   // Strict MVP entry gate: null on initial load until user picks Soy organizador or Soy asistente
+  const [vaultOpen, setVaultOpen] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? isVaultPathname(window.location.pathname) : false,
+  );
   const [selectedRole, setSelectedRole] = useState<MvpRole | null>(null);
   const [organizerView, setOrganizerView] = useState<OrganizerView>('console');
   const [attendeeView, setAttendeeView] = useState<AttendeeView>('pass');
@@ -84,6 +94,30 @@ export function App() {
       setEventNumber(snapshot.event.eventId);
     }
   }, [snapshot]);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setVaultOpen(isVaultPathname(window.location.pathname));
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const handleOpenVault = () => {
+    setVaultOpen(true);
+    if (!isVaultPathname(window.location.pathname)) {
+      window.history.pushState({}, '', '/boveda');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleCloseVault = () => {
+    setVaultOpen(false);
+    if (isVaultPathname(window.location.pathname)) {
+      window.history.pushState({}, '', '/');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const currentEventTitle = `Meridian Builders · BA (#${eventNumber})`;
   const nowStamp = () => new Date().toISOString().slice(0, 16).replace('T', ' ');
@@ -282,6 +316,11 @@ export function App() {
     setLedger((prev) => [paymentEntry, ...prev]);
   };
 
+  // Public Soroban Testnet Vault route (/boveda)
+  if (vaultOpen) {
+    return <VaultScreen wallet={wallet} onBackToApp={handleCloseVault} />;
+  }
+
   // STRICT ENTRY GATE: before a role is selected, render ONLY the clean MVP role-choice screen
   if (selectedRole === null) {
     return (
@@ -289,6 +328,7 @@ export function App() {
         <RoleEntryGate
           onSelectRole={handleSelectRole}
           onOpenPrivacy={() => setPrivacyOpen(true)}
+          onOpenVault={handleOpenVault}
         />
         <PrivacyTermsModal open={privacyOpen} onClose={() => setPrivacyOpen(false)} />
       </>
@@ -389,8 +429,18 @@ export function App() {
             </nav>
           )}
 
-          {/* Right Actions: Cambiar rol (MVP) + Privacidad + Ayuda */}
+          {/* Right Actions: La Bóveda + Cambiar rol (MVP) + Privacidad + Ayuda */}
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleOpenVault}
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#D9BE7B] bg-[#FBF3DF] px-3 py-1.5 text-xs font-semibold text-[#7A5410] transition hover:border-[#C89D3C] hover:bg-[#F7EAC8]"
+              title="Abrir La Bóveda (5,555 XLM en Stellar Testnet)"
+            >
+              <Lock className="h-3.5 w-3.5" />
+              <span>La Bóveda</span>
+            </button>
+
             <button
               type="button"
               onClick={handleReturnToRoleGate}
@@ -505,6 +555,14 @@ export function App() {
         <div className="flex flex-col gap-3 border-t border-hairline pt-5 text-xs text-ink-secondary sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-4">
             <span className="font-medium text-ink-primary">MeritGate</span>
+            <button
+              type="button"
+              onClick={handleOpenVault}
+              className="inline-flex items-center gap-1 font-medium text-[#7A5410] transition hover:text-ink-primary"
+            >
+              <Lock className="h-3.5 w-3.5" />
+              La Bóveda
+            </button>
             <button
               type="button"
               onClick={() => setPrivacyOpen(true)}

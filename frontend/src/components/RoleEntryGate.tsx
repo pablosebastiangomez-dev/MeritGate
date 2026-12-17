@@ -1,13 +1,14 @@
-import { ArrowRight, IdCard, Scale, UserCheck } from 'lucide-react';
+import { ArrowRight, IdCard, Lock, Scale, UserCheck } from 'lucide-react';
 
 export type MvpRole = 'organizer' | 'attendee';
 
 interface RoleEntryGateProps {
   onSelectRole: (role: MvpRole) => void;
   onOpenPrivacy: () => void;
+  onOpenVault: () => void;
 }
 
-export function RoleEntryGate({ onSelectRole, onOpenPrivacy }: RoleEntryGateProps) {
+export function RoleEntryGate({ onSelectRole, onOpenPrivacy, onOpenVault }: RoleEntryGateProps) {
   return (
     <div className="relative min-h-screen overflow-hidden bg-paper text-ink-primary flex flex-col justify-between">
       {/* Subtle Meridian Lisbon-inspired curved golden background lines */}
@@ -59,14 +60,24 @@ export function RoleEntryGate({ onSelectRole, onOpenPrivacy }: RoleEntryGateProp
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={onOpenPrivacy}
-          className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white/90 px-3.5 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
-        >
-          <Scale className="h-3.5 w-3.5" />
-          <span>Privacidad y Términos</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onOpenVault}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#D9BE7B] bg-[#FBF3DF] px-3.5 py-1.5 text-xs font-semibold text-[#7A5410] transition hover:border-[#C89D3C] hover:bg-[#F7EAC8]"
+          >
+            <Lock className="h-3.5 w-3.5" />
+            <span>La Bóveda</span>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenPrivacy}
+            className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white/90 px-3.5 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
+          >
+            <Scale className="h-3.5 w-3.5" />
+            <span>Privacidad y Términos</span>
+          </button>
+        </div>
       </header>
 
       {/* Focused Centerpiece: General Eyebrow + Editorial Headline + 2 Role Choices ONLY */}
