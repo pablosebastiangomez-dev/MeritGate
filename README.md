@@ -12,15 +12,104 @@
 
 ---
 
-## 1. Executive Summary
+## 1. What is MeritGate?
 
-**MeritGate** is a Stellar Soroban protocol and editorial verification platform that enables curated event organizers to enforce portable, on-chain attendee reputation gating while settling pay-per-validated-attendee micro-fees via Stellar Asset Contracts (SAC).
+**MeritGate** is a Stellar Soroban protocol and warm editorial verification app that lets curated event organizers enforce portable, verifiable attendee reputation (`Oro`, `Plata`, `Nuevo`, `Restringido`) at check-in, run AI-audited post-event reviews anchored by SHA-256 hashes, and settle pay-per-validated-attendee micro-fees on **Stellar Testnet** after an organizer's free event quota (`5 → 3`) is used.
 
-This document is structured as a **complete technical and Stellar security audit reference** covering every on-chain invariant, storage key, entrypoint, error code, typed contract event, deterministic scoring formula, off-chain AI review guardrail, Supabase Row-Level Security (RLS) policy, frontend Soroban RPC & Freighter wallet architecture, editorial 60-30-10 UI design system, Vite bundle optimization, CI verification pipeline, and live Stellar Testnet transaction history (`v1.1` through `v1.20`, plus post-`v1.20` UI/UX and wallet lifecycle hardening).
+- **Zero crypto jargon on primary screens:** Everyday Spanish UX (`Bienvenido a MeritGate.`), strict role separation (`Soy organizador` vs. `Soy asistente`), pseudonymized demo guests, and `Opciones técnicas` collapsed by default in the footer.
+- **Zero private key custody:** Read-only Soroban RPC simulations run with zero fees and zero keys; wallet connections and Testnet XLM payments (`memo: SHIP-S97KF8`) delegate signing strictly to **Freighter**.
 
 ---
 
-## 2. Core Protocol & Financial Invariants
+## 2. Product Showcase
+
+All screenshots are served directly from [`./frontend/public/screenshots/`](./frontend/public/screenshots/):
+
+### MVP Role Entry Gate (`Bienvenido a MeritGate.`)
+![MeritGate MVP Role Entry Gate showing Soy organizador and Soy asistente choices](./frontend/public/screenshots/Captura%20de%20pantalla%202026-12-17%20044520.png)
+*Clean, event-agnostic entry screen with strictly two role choices (`Soy organizador` vs. `Soy asistente`), a transparent MVP role-selector notice, and direct access to `Privacidad y Términos`.*
+
+### Organizer Dashboard (`Panel de Organizador`)
+![MeritGate Organizer Dashboard with live Meridian Builders BA check-in card and operational modules](./frontend/public/screenshots/Captura%20de%20pantalla%202026-12-17%20044545.png)
+*2-tier organizer console featuring live door accreditation progress (`Meridian Builders · BA`), pseudonymized guest badges, free event quota (`4 de 5 disponibles`), inline minimum access tier selector (`Nuevo / Plata / Oro`), post-event review trigger, and the collapsed `Opciones técnicas` Stellar drawer in the footer.*
+
+### Attendee Personal Pass (`Mi Pase de Asistente`)
+![MeritGate Attendee Personal Pass displaying golden PASE PERSONAL card, upcoming events, and attendance history](./frontend/public/screenshots/Captura%20de%20pantalla%202026-12-17%20044621.png)
+*Strictly confidential personal pass view showing the attendee's own tier (`Nivel Oro`, `94/100`, `9` confirmed attendances), eligible upcoming events (`Próximos Encuentros`), and personal attendance history (`Mi Historial de Asistencia`) with zero exposure of other attendees' evaluations.*
+
+---
+
+## 3. Run Locally in ~5 Minutes
+
+### Prerequisites
+- **Node.js `20+`** and **`npm`** (tested with Node 22)
+- **Git**
+- *(Optional)* **[Freighter Wallet](https://www.freighter.app/)** browser extension switched to **Stellar Testnet** to test live wallet connection and Testnet XLM payments
+- *(Optional, for contract work only)* Rust toolchain + `stellar-cli` (`contracts/merit_gate`)
+
+### Step-by-Step Setup
+
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/pablosebastiangomez-dev/MeritGate.git
+   cd MeritGate
+   ```
+
+2. **Install frontend dependencies:**
+   ```bash
+   npm --prefix frontend install
+   ```
+
+3. **Configure environment variables safely (optional — `v1.20` Testnet defaults work out of the box):**
+   The frontend automatically loads the active `v1.20` Stellar Testnet contract ID and event ID from [`frontend/src/config/testnetDeployments.json`](./frontend/src/config/testnetDeployments.json). To override RPC endpoints or addresses locally, copy the template into a gitignored `.env.local` file:
+   ```bash
+   # macOS / Linux
+   cp frontend/.env.example frontend/.env.local
+
+   # Windows PowerShell
+   Copy-Item frontend/.env.example frontend/.env.local
+   ```
+   > **Security rule:** Never commit `.env` or `.env.local` (both are ignored in `.gitignore`), and never put private keys, secret seeds, LLM API keys, or Supabase service-role keys in `VITE_*` variables.
+
+4. **Verify TypeScript types and production build:**
+   ```bash
+   npm --prefix frontend run lint
+   npm --prefix frontend run build
+   ```
+
+5. **Start the local development server:**
+   ```bash
+   npm --prefix frontend run dev
+   ```
+   Open **`http://localhost:5173`** in your browser. Expand **`Opciones técnicas`** in the footer to inspect live Soroban Testnet RPC reads, connect **Freighter**, or send a Testnet payment (`SHIP-S97KF8`).
+
+---
+
+## 4. How MeritGate Connects to Stellar (Zero Private Key Custody)
+
+```mermaid
+flowchart LR
+    UI["React + Vite Frontend\n(meritgate-frontend)"]
+    FR["@stellar/freighter-api\n(Freighter Browser Wallet\nZero Private Key Custody)"]
+    RPC["Soroban Testnet RPC\n(soroban-testnet.stellar.org)\nContract v1.20 · CDQXXK...FSVK"]
+    HOR["Horizon Testnet API\n(horizon-testnet.stellar.org)"]
+    EXP["Stellar Expert\n(stellar.expert/explorer/testnet)"]
+
+    UI -->|"1. Read-only contract simulations\n(@stellar/stellar-sdk, 0 fees, 0 keys)"| RPC
+    UI -->|"2. Request address, network & TX signature\n(never exposes secret keys)"| FR
+    FR -->|"3. Signed XDR (TESTNET)"| UI
+    UI -->|"4. Fetch XLM balance & submit signed payment\n(memo: SHIP-S97KF8)"| HOR
+    HOR -->|"5. Confirmed txHash & ledger"| UI
+    UI -.->|"6. Public TX & contract audit link"| EXP
+```
+
+- **Read-Only On-Chain State:** `sorobanClient.ts` simulates `get_config`, `get_organizer`, `get_event`, `get_attendee`, and `check_eligibility` against Soroban Testnet RPC using unfunded simulation accounts (`Account(pubKey, '0')`).
+- **Wallet Signing via Freighter:** `stellarWallet.ts` uses `@stellar/freighter-api` (`isConnected`, `isAllowed`, `getAddress`, `getNetwork`, `signTransaction`) so private keys never leave the user's Freighter extension.
+- **Horizon & Stellar Expert Verification:** Live Testnet XLM balances and `Operation.payment` submissions run through Horizon Testnet, returning a verifiable `txHash` linked directly to **Stellar Expert**.
+
+---
+
+## 5. Core Protocol & Financial Invariants
 
 | Invariant | Specification | Enforcement Layer |
 | :--- | :--- | :--- |
@@ -35,7 +124,7 @@ This document is structured as a **complete technical and Stellar security audit
 
 ---
 
-## 3. System Architecture
+## 6. Full System Architecture
 
 ```mermaid
 flowchart LR
@@ -73,7 +162,7 @@ flowchart LR
 
 ---
 
-## 4. End-to-End Testnet Walkthrough (3-Minute Verification)
+## 7. End-to-End Testnet Walkthrough (3-Minute Verification)
 
 Reviewers and developers can verify MeritGate live on Stellar Testnet in under three minutes using the production app (`https://frontend-roan-one-69.vercel.app`):
 
@@ -94,13 +183,13 @@ Reviewers and developers can verify MeritGate live on Stellar Testnet in under t
 
 ---
 
-## 5. Soroban Smart Contract Specification (`contracts/merit_gate`)
+## 8. Soroban Smart Contract Specification (`contracts/merit_gate`)
 
 - **SDK & Toolchain:** `soroban-sdk = "25.0.1"`, `#![no_std]`, Rust Edition 2021, compiled to `wasm32v1-none` with `opt-level = "z"`, `lto = true`, `codegen-units = 1`, `overflow-checks = true`, `strip = "symbols"`, and `panic = "abort"`.
 - **Latest Compiled Artifact (`v1.20`):** `29,555 bytes` optimized WASM (`0c6007601d0dd6a14ba0348e411ec7c85f8d99cd3db3a933445a20839b7cd531`), **21 exported functions**, **0 Clippy warnings**, **14/14 unit tests passing**.
 - **Atomic Initialization:** Uses Soroban Protocol 22+ `__constructor(admin, auditor, treasury, fee_token, fee_per_checkin)` to prevent front-running between deployment and initialization.
 
-### 5.1 Storage Layout (`DataKey`)
+### 8.1 Storage Layout (`DataKey`)
 
 | Key (`DataKey`) | Storage Tier | Value Type | Purpose |
 | :--- | :--- | :--- | :--- |
@@ -113,7 +202,7 @@ Reviewers and developers can verify MeritGate live on Stellar Testnet in under t
 | `DataKey::ReputationEval(Address)` | `Persistent` | `ReputationEvaluationReceipt` | Latest deterministic reputation evaluation audit trail for an attendee. |
 | `DataKey::EventCoOrganizer(u64, Address)` | `Persistent` | `CoOrganizerAssignmentReceipt` | Delegated co-organizer assignment record keyed by `(event_id, co_organizer)` with audit hash and timestamp. |
 
-### 5.2 Authorization & Access Control Matrix (All 21 Exported Functions)
+### 8.2 Authorization & Access Control Matrix (All 21 Exported Functions)
 
 | Entrypoint | Required Signer (`require_auth`) | State Transitions & Guards |
 | :--- | :--- | :--- |
@@ -134,7 +223,7 @@ Reviewers and developers can verify MeritGate live on Stellar Testnet in under t
 | `check_eligibility` | Read-only | Returns `false` if `event.closed` or attendee is `Restricted` / below `min_tier`; `true` otherwise. |
 | `get_config`, `get_organizer`, `get_event`, `get_attendee`, `get_checkin`, `get_event_co_organizer` | Read-only | Pure persistent/instance state queries consumed by the frontend Soroban RPC read client. |
 
-### 5.3 Canonical Error Codes (`MeritGateError`)
+### 8.3 Canonical Error Codes (`MeritGateError`)
 
 | Code | Variant | Trigger Condition |
 | :---: | :--- | :--- |
@@ -153,7 +242,7 @@ Reviewers and developers can verify MeritGate live on Stellar Testnet in under t
 | `13` | `AlreadySettled` | Duplicate `(event_id, settlement_id)` submitted to `settle_validation_fee` |
 | `14` | `AlreadyAssigned` | Duplicate `(event_id, co_organizer)` submitted to `assign_event_co_organizer` |
 
-### 5.4 Typed Contract Events (`#[contractevent]`)
+### 8.4 Typed Contract Events (`#[contractevent]`)
 
 All 11 state-changing events use Soroban SDK v25 `#[contractevent]` structs (zero deprecated `events().publish` warnings):
 1. `OrganizerApprovedEvent { organizer, early_adopter, free_events_granted }`
@@ -168,7 +257,7 @@ All 11 state-changing events use Soroban SDK v25 `#[contractevent]` structs (zer
 10. `ReputationTierEvaluatedEvent { attendee, previous_tier, new_tier, previous_score, new_score, validated_checkins, excluded_attempts, audit_hash }`
 11. `CoOrganizerAssignedEvent { event_id, organizer, co_organizer, assigned_by, assignment_hash }`
 
-### 5.5 Deterministic On-Chain Scoring Formula (`evaluate_reputation_tier`)
+### 8.5 Deterministic On-Chain Scoring Formula (`evaluate_reputation_tier`)
 
 ```text
 blended        = (previous_score + review_score) / 2
@@ -184,7 +273,7 @@ else                                                               -> New
 
 ---
 
-## 6. Security Architecture & Threat Model
+## 9. Security Architecture & Threat Model
 
 | Risk Vector | Mitigation Implemented |
 | :--- | :--- |
@@ -199,7 +288,7 @@ else                                                               -> New
 
 ---
 
-## 7. Current Scope, Security Boundaries & Roadmap to Mainnet
+## 10. Current Scope, Security Boundaries & Roadmap to Mainnet
 
 ### On-Chain Enforcement vs. Off-Chain Execution Boundaries
 
@@ -223,7 +312,7 @@ else                                                               -> New
 
 ---
 
-## 8. Frontend Architecture, Soroban RPC & Bundle Optimization (`frontend/`)
+## 11. Frontend Architecture, Soroban RPC & Bundle Optimization (`frontend/`)
 
 - **E4C-Inspired Warm Editorial UI, Spanish Localization & Meridian Lisbon Geometry:**
   - **Color & Surface Discipline:** Warm off-white editorial canvas (`#F7F6F1` paper, `#FCFBF7` surface, `#FFFFFF` elevated rounded-2xl cards with soft shadows), subtle `#E5E2D9` hairlines, high-contrast charcoal ink (`#111827`), emerald `#15803D` active indicators, and sweeping Meridian Lisbon-inspired golden curved linework (`#C89D3C`).
@@ -245,7 +334,7 @@ else                                                               -> New
 
 ---
 
-## 9. Technology Stack & Repository Topology
+## 12. Technology Stack & Repository Topology
 
 | Layer | Technologies | Path |
 | :--- | :--- | :--- |
@@ -258,7 +347,7 @@ else                                                               -> New
 
 ---
 
-## 10. Continuous Integration & Verification Suite
+## 13. Continuous Integration & Verification Suite
 
 ### CI / GitHub Actions
 
@@ -294,7 +383,7 @@ Every push and pull request to `main` executes **three independent CI jobs** on 
 
 ---
 
-## 11. Complete Version History (`v1.1` → `v1.20`)
+## 14. Complete Version History (`v1.1` → `v1.20`)
 
 MeritGate increments the minor version (`1.x`) for each feature and engineering milestone:
 
@@ -325,7 +414,7 @@ MeritGate increments the minor version (`1.x`) for each feature and engineering 
 
 ---
 
-## 12. Live Deployments & Stellar Testnet Verification
+## 15. Live Deployments & Stellar Testnet Verification
 
 ### Multi-Actor Testnet Identities Used
 - **`meritgate-admin` (Admin / Auditor / Treasury):** `GCZRT2JSG7JMFBLOLT4SWEBVQBO6DBWWUOPECO62N42J2PLXUXZZPBBO`
@@ -348,7 +437,7 @@ MeritGate increments the minor version (`1.x`) for each feature and engineering 
 
 ---
 
-## 13. Local Verification & Vercel Configuration
+## 16. Full-Stack Verification & Vercel Configuration
 
 ### Local Commands
 ```bash
