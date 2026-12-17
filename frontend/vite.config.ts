@@ -22,6 +22,9 @@ export default defineConfig({
           if (id.includes('lucide-react')) {
             return 'icons-vendor';
           }
+          if (id.includes('qrcode') || id.includes('jsqr')) {
+            return 'qr-vendor';
+          }
           return 'vendor';
         },
       },

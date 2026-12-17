@@ -1,11 +1,11 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import {
   ArrowRight,
   Calendar,
   CheckCircle2,
   FileCheck2,
   Lock,
-  Scale,
+  QrCode,
   ShieldAlert,
   Sparkles,
 } from 'lucide-react';
@@ -16,6 +16,7 @@ import type {
   OnChainAttendeeRecord,
   OnChainEventRecord,
 } from '../lib/sorobanClient';
+import { AttendeeQrModal } from './AttendeeQrModal';
 import { TIER_LABELS, TierBadge } from './TierBadge';
 
 interface AttendeePassProps {
@@ -36,9 +37,9 @@ export function AttendeePass({
   upcomingEvents,
   liveEvent,
   liveEligible,
-  onOpenPrivacy,
 }: AttendeePassProps) {
   const upcomingRef = useRef<HTMLElement | null>(null);
+  const [qrOpen, setQrOpen] = useState<boolean>(false);
   const attendee = attendees.find((a) => a.id === selectedAttendeeId) ?? attendees[0];
 
   const trustBarColor =
@@ -86,26 +87,24 @@ export function AttendeePass({
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <button
               type="button"
-              onClick={() =>
-                upcomingRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-              }
+              onClick={() => setQrOpen(true)}
               className="inline-flex items-center gap-2 rounded-full bg-ink-primary px-6 py-3 text-sm font-medium text-paper shadow-[0_6px_16px_rgba(17,24,39,0.14)] transition hover:bg-ink-secondary"
             >
-              <Calendar className="h-4 w-4" />
-              <span>Ver próximos eventos</span>
+              <QrCode className="h-4 w-4" />
+              <span>Mostrar mi QR</span>
               <ArrowRight className="h-4 w-4" />
             </button>
 
-            {onOpenPrivacy && (
-              <button
-                type="button"
-                onClick={onOpenPrivacy}
-                className="inline-flex items-center gap-2 rounded-full border border-hairline bg-white px-5 py-3 text-sm font-medium text-ink-primary transition hover:border-ink-primary"
-              >
-                <Scale className="h-4 w-4" />
-                <span>Privacidad y Términos</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() =>
+                upcomingRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }
+              className="inline-flex items-center gap-2 rounded-full border border-hairline bg-white px-5 py-3 text-sm font-medium text-ink-primary transition hover:border-ink-primary"
+            >
+              <Calendar className="h-4 w-4" />
+              <span>Ver próximos eventos</span>
+            </button>
           </div>
         </div>
 
@@ -381,6 +380,11 @@ export function AttendeePass({
           )}
         </div>
       </section>
+      <AttendeeQrModal
+        open={qrOpen}
+        attendee={attendee}
+        onClose={() => setQrOpen(false)}
+      />
     </div>
   );
 }

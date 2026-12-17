@@ -10,6 +10,7 @@ import {
   MapPin,
   MessageSquareText,
   Plus,
+  QrCode,
   Search,
   Sparkles,
   UserCheck,
@@ -25,6 +26,7 @@ import type {
 import { TIER_RANK } from '../types/meritgate';
 import type { OnChainEventRecord } from '../lib/sorobanClient';
 import { evaluatePostEventReview } from '../lib/reviewAuditor';
+import { OrganizerQrScannerModal } from './OrganizerQrScannerModal';
 import { TIER_LABELS, TierBadge } from './TierBadge';
 
 type OrganizerTab = 'hub' | 'checkin' | 'post_event';
@@ -233,6 +235,7 @@ export function OrganizerConsole({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [rosterFilter, setRosterFilter] = useState<'all' | 'eligible' | 'blocked'>('all');
   const [rosterMode, setRosterMode] = useState<'attendance' | 'review'>('attendance');
+  const [qrScannerOpen, setQrScannerOpen] = useState<boolean>(false);
 
   useEffect(() => {
     if (checkInJumpSignal > 0) {
@@ -577,9 +580,19 @@ export function OrganizerConsole({
                     Confirmá el ingreso de cada invitado o elegilo para evaluar su participación.
                   </p>
                 </div>
-                <span className="shrink-0 rounded-full border border-hairline bg-paper px-3 py-1 font-mono text-xs text-ink-secondary tabular-nums">
-                  {validatedCount}/{attendees.length} acreditados
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setQrScannerOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-ink-primary px-4 py-1.5 text-xs font-medium text-paper shadow-[0_3px_10px_rgba(17,24,39,0.12)] transition hover:bg-ink-secondary"
+                  >
+                    <QrCode className="h-3.5 w-3.5" />
+                    <span>Escanear QR</span>
+                  </button>
+                  <span className="shrink-0 rounded-full border border-hairline bg-paper px-3 py-1 font-mono text-xs text-ink-secondary tabular-nums">
+                    {validatedCount}/{attendees.length} acreditados
+                  </span>
+                </div>
               </div>
 
               {/* Attendance Location Context */}
@@ -1061,6 +1074,15 @@ export function OrganizerConsole({
           </button>
         </div>
       )}
+      <OrganizerQrScannerModal
+        open={qrScannerOpen}
+        attendees={attendees}
+        minTier={minTier}
+        currentEventTitle={currentEventTitle}
+        isEventClosed={isEventClosed}
+        onValidateCheckin={onValidateCheckin}
+        onClose={() => setQrScannerOpen(false)}
+      />
     </div>
   );
 }
