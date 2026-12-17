@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Mail,
   Scale,
+  Search,
   SlidersHorizontal,
 } from 'lucide-react';
 import {
@@ -31,6 +32,7 @@ import { useStellarWallet } from './hooks/useStellarWallet';
 import { RoleEntryGate, type MvpRole } from './components/RoleEntryGate';
 import { OrganizerConsole } from './components/OrganizerConsole';
 import { AttendeePass } from './components/AttendeePass';
+import { AttendeeEventExplorer } from './components/AttendeeEventExplorer';
 import { VerificationLedger } from './components/VerificationLedger';
 import { HelpSupportModal, SUPPORT_EMAIL } from './components/HelpSupportModal';
 import { PrivacyTermsModal } from './components/PrivacyTermsModal';
@@ -38,11 +40,13 @@ import { TestnetPaymentModal } from './components/TestnetPaymentModal';
 import { TestnetStatusBar } from './components/TestnetStatusBar';
 
 type OrganizerView = 'console' | 'ledger';
+type AttendeeView = 'pass' | 'explore';
 
 export function App() {
   // Strict MVP entry gate: null on initial load until user picks Soy organizador or Soy asistente
   const [selectedRole, setSelectedRole] = useState<MvpRole | null>(null);
   const [organizerView, setOrganizerView] = useState<OrganizerView>('console');
+  const [attendeeView, setAttendeeView] = useState<AttendeeView>('pass');
   const [organizer, setOrganizer] = useState<OrganizerState>(INITIAL_ORGANIZER);
   const [attendees, setAttendees] = useState<AttendeeProfile[]>(INITIAL_ATTENDEES);
   const [selectedAttendeeId] = useState<string>(INITIAL_ATTENDEES[0].id);
@@ -85,9 +89,15 @@ export function App() {
   const handleSelectRole = (role: MvpRole) => {
     setSelectedRole(role);
     setOrganizerView('console');
+    setAttendeeView('pass');
     if (wallet.errorMessage) {
       wallet.dismissError();
     }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenAttendeeView = (view: AttendeeView) => {
+    setAttendeeView(view);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -334,10 +344,35 @@ export function App() {
               </button>
             </nav>
           ) : (
-            <div className="hidden md:flex items-center gap-1.5 rounded-full border border-hairline/90 bg-white px-4 py-1.5 text-xs font-semibold text-ink-primary">
-              <IdCard className="h-3.5 w-3.5 text-[#7A5410]" />
-              <span>Mi Pase de Asistente</span>
-            </div>
+            <nav
+              className="hidden md:flex items-center gap-1 rounded-full border border-hairline/90 bg-muted/75 p-1"
+              aria-label="Secciones de Asistente"
+            >
+              <button
+                type="button"
+                onClick={() => handleOpenAttendeeView('pass')}
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs transition ${
+                  attendeeView === 'pass'
+                    ? 'bg-white font-semibold text-ink-primary shadow-[0_1px_3px_rgba(15,23,42,0.08)]'
+                    : 'text-ink-secondary hover:text-ink-primary'
+                }`}
+              >
+                <IdCard className="h-3.5 w-3.5 text-[#7A5410]" />
+                <span>Mi Pase de Asistente</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleOpenAttendeeView('explore')}
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs transition ${
+                  attendeeView === 'explore'
+                    ? 'bg-white font-semibold text-ink-primary shadow-[0_1px_3px_rgba(15,23,42,0.08)]'
+                    : 'text-ink-secondary hover:text-ink-primary'
+                }`}
+              >
+                <Search className="h-3.5 w-3.5" />
+                <span>Buscar eventos</span>
+              </button>
+            </nav>
           )}
 
           {/* Right Actions: Cambiar rol (MVP) + Privacidad + Ayuda */}
@@ -402,7 +437,7 @@ export function App() {
           />
         )}
 
-        {selectedRole === 'attendee' && (
+        {selectedRole === 'attendee' && attendeeView === 'pass' && (
           <AttendeePass
             attendees={attendees}
             selectedAttendeeId={selectedAttendeeId}
@@ -413,6 +448,15 @@ export function App() {
             liveEligible={snapshot.eligibleForEvent}
             onSwitchToOrganizer={() => handleSelectRole('organizer')}
             onOpenPrivacy={() => setPrivacyOpen(true)}
+            onOpenEventExplorer={() => handleOpenAttendeeView('explore')}
+          />
+        )}
+
+        {selectedRole === 'attendee' && attendeeView === 'explore' && (
+          <AttendeeEventExplorer
+            attendee={attendees.find((a) => a.id === selectedAttendeeId) ?? attendees[0]}
+            events={UPCOMING_EVENTS}
+            onBackToPass={() => handleOpenAttendeeView('pass')}
           />
         )}
       </main>
@@ -495,7 +539,7 @@ export function App() {
         onPaymentConfirmed={handlePaymentConfirmed}
       />
 
-      {/* Mobile Bottom Navigation (Organizer only: Console vs Historial) */}
+      {/* Mobile Bottom Navigation */}
       {selectedRole === 'organizer' && (
         <nav
           aria-label="Vistas de organizador móvil"
@@ -524,6 +568,38 @@ export function App() {
           >
             <BookOpenCheck className="h-4 w-4" />
             <span>Historial</span>
+          </button>
+        </nav>
+      )}
+
+      {selectedRole === 'attendee' && (
+        <nav
+          aria-label="Vistas de asistente móvil"
+          className="fixed bottom-0 inset-x-0 z-20 grid grid-cols-2 border-t border-hairline bg-white/95 backdrop-blur md:hidden"
+        >
+          <button
+            type="button"
+            onClick={() => handleOpenAttendeeView('pass')}
+            className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] transition ${
+              attendeeView === 'pass'
+                ? 'border-t-2 border-ink-primary bg-paper font-semibold text-ink-primary'
+                : 'text-ink-secondary hover:bg-paper'
+            }`}
+          >
+            <IdCard className="h-4 w-4" />
+            <span>Mi Pase</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleOpenAttendeeView('explore')}
+            className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] transition ${
+              attendeeView === 'explore'
+                ? 'border-t-2 border-ink-primary bg-paper font-semibold text-ink-primary'
+                : 'text-ink-secondary hover:bg-paper'
+            }`}
+          >
+            <Search className="h-4 w-4" />
+            <span>Buscar eventos</span>
           </button>
         </nav>
       )}

@@ -6,6 +6,7 @@ import {
   FileCheck2,
   Lock,
   QrCode,
+  Search,
   ShieldAlert,
   Sparkles,
 } from 'lucide-react';
@@ -29,6 +30,7 @@ interface AttendeePassProps {
   liveEligible: boolean | null;
   onSwitchToOrganizer?: () => void;
   onOpenPrivacy?: () => void;
+  onOpenEventExplorer?: () => void;
 }
 
 export function AttendeePass({
@@ -37,6 +39,7 @@ export function AttendeePass({
   upcomingEvents,
   liveEvent,
   liveEligible,
+  onOpenEventExplorer,
 }: AttendeePassProps) {
   const upcomingRef = useRef<HTMLElement | null>(null);
   const [qrOpen, setQrOpen] = useState<boolean>(false);
@@ -92,15 +95,26 @@ export function AttendeePass({
             >
               <QrCode className="h-4 w-4" />
               <span>Mostrar mi QR</span>
-              <ArrowRight className="h-4 w-4" />
             </button>
+
+            {onOpenEventExplorer && (
+              <button
+                type="button"
+                onClick={onOpenEventExplorer}
+                className="inline-flex items-center gap-2 rounded-full border border-ink-primary bg-white px-5 py-3 text-sm font-medium text-ink-primary transition hover:bg-ink-primary hover:text-paper"
+              >
+                <Search className="h-4 w-4" />
+                <span>Buscar eventos</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            )}
 
             <button
               type="button"
               onClick={() =>
                 upcomingRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
               }
-              className="inline-flex items-center gap-2 rounded-full border border-hairline bg-white px-5 py-3 text-sm font-medium text-ink-primary transition hover:border-ink-primary"
+              className="inline-flex items-center gap-2 rounded-full border border-hairline bg-white px-5 py-3 text-sm font-medium text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
             >
               <Calendar className="h-4 w-4" />
               <span>Ver próximos eventos</span>
@@ -287,9 +301,21 @@ export function AttendeePass({
                 Próximos Encuentros
               </h3>
             </div>
-            <span className="rounded-full bg-paper px-2.5 py-0.5 text-[11px] font-medium text-ink-muted">
-              {upcomingEvents.length} disponibles
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="rounded-full bg-paper px-2.5 py-0.5 text-[11px] font-medium text-ink-muted">
+                {upcomingEvents.length} disponibles
+              </span>
+              {onOpenEventExplorer && (
+                <button
+                  type="button"
+                  onClick={onOpenEventExplorer}
+                  className="inline-flex items-center gap-1 rounded-full border border-hairline bg-white px-2.5 py-0.5 text-[11px] font-medium text-ink-primary transition hover:border-ink-primary"
+                >
+                  <span>Buscar</span>
+                  <ArrowRight className="h-3 w-3" />
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="divide-y divide-hairline/70">
