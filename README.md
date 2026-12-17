@@ -1,67 +1,67 @@
 # MeritGate
 
-**Verifiable Event Reputation Protocol, Curated Organizer Gating & AI-Audited Check-In Ledger on Stellar Soroban**
+**Protocolo de Reputación Verificable para Eventos, Control de Acceso para Organizadores Curados y Registro de Acreditaciones Auditado con IA en Stellar Soroban**
 
 [![MeritGate CI](https://github.com/pablosebastiangomez-dev/MeritGate/actions/workflows/ci.yml/badge.svg)](https://github.com/pablosebastiangomez-dev/MeritGate/actions/workflows/ci.yml)
 [![Deploy Pages](https://github.com/pablosebastiangomez-dev/MeritGate/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/pablosebastiangomez-dev/MeritGate/actions/workflows/deploy-pages.yml)
 
-- **Repository:** `https://github.com/pablosebastiangomez-dev/MeritGate`
-- **Production App (Vercel):** `https://frontend-roan-one-69.vercel.app`
-- **Active Testnet Contract (`v1.20`):** `CDQXXKPEAPXIX3E345XAS4IHT5I7O4WE2EO2DS3D2K5ZE2TLZCG4FSVK` ([Stellar Lab](https://lab.stellar.org/r/testnet/contract/CDQXXKPEAPXIX3E345XAS4IHT5I7O4WE2EO2DS3D2K5ZE2TLZCG4FSVK))
-- **Support Contact:** `pablosebastian.gomez@bue.edu.ar`
+- **Repositorio:** `https://github.com/pablosebastiangomez-dev/MeritGate`
+- **Aplicación en Producción (Vercel):** `https://frontend-roan-one-69.vercel.app`
+- **Contrato Activo en Testnet (`v1.20`):** `CDQXXKPEAPXIX3E345XAS4IHT5I7O4WE2EO2DS3D2K5ZE2TLZCG4FSVK` ([Stellar Lab](https://lab.stellar.org/r/testnet/contract/CDQXXKPEAPXIX3E345XAS4IHT5I7O4WE2EO2DS3D2K5ZE2TLZCG4FSVK))
+- **Contacto de Soporte:** `pablosebastian.gomez@bue.edu.ar`
 
 ---
 
-## 1. What is MeritGate?
+## 1. ¿Qué es MeritGate?
 
-**MeritGate** is a Stellar Soroban protocol and warm editorial verification app that lets curated event organizers enforce portable, verifiable attendee reputation (`Oro`, `Plata`, `Nuevo`, `Restringido`) at check-in, run AI-audited post-event reviews anchored by SHA-256 hashes, and settle pay-per-validated-attendee micro-fees on **Stellar Testnet** after an organizer's free event quota (`5 → 3`) is used.
+**MeritGate** es un protocolo sobre **Stellar Soroban** y una aplicación web de diseño editorial cálido que permite a organizadores de eventos curados aplicar reglas de reputación verificable y portable (`Oro`, `Plata`, `Nuevo`, `Restringido`) en puerta, ejecutar evaluaciones post-evento auditadas con IA ancladas mediante hashes SHA-256, y liquidar micro-comisiones por asistente validado en **Stellar Testnet** una vez agotado el cupo gratuito inicial del organizador (`5 → 3`).
 
-- **Zero crypto jargon on primary screens:** Everyday Spanish UX (`Bienvenido a MeritGate.`), strict role separation (`Soy organizador` vs. `Soy asistente`), pseudonymized demo guests, and `Opciones técnicas` collapsed by default in the footer.
-- **Zero private key custody:** Read-only Soroban RPC simulations run with zero fees and zero keys; wallet connections and Testnet XLM payments (`memo: SHIP-S97KF8`) delegate signing strictly to **Freighter**.
-
----
-
-## 2. Product Showcase
-
-All screenshots are served directly from [`./frontend/public/screenshots/`](./frontend/public/screenshots/):
-
-### MVP Role Entry Gate (`Bienvenido a MeritGate.`)
-![MeritGate MVP Role Entry Gate showing Soy organizador and Soy asistente choices](./frontend/public/screenshots/Captura%20de%20pantalla%202026-12-17%20044520.png)
-*Clean, event-agnostic entry screen with strictly two role choices (`Soy organizador` vs. `Soy asistente`), a transparent MVP role-selector notice, and direct access to `Privacidad y Términos`.*
-
-### Organizer Dashboard (`Panel de Organizador`)
-![MeritGate Organizer Dashboard with live Meridian Builders BA check-in card and operational modules](./frontend/public/screenshots/Captura%20de%20pantalla%202026-12-17%20044545.png)
-*2-tier organizer console featuring live door accreditation progress (`Meridian Builders · BA`), pseudonymized guest badges, free event quota (`4 de 5 disponibles`), inline minimum access tier selector (`Nuevo / Plata / Oro`), post-event review trigger, and the collapsed `Opciones técnicas` Stellar drawer in the footer.*
-
-### Attendee Personal Pass (`Mi Pase de Asistente`)
-![MeritGate Attendee Personal Pass displaying golden PASE PERSONAL card, upcoming events, and attendance history](./frontend/public/screenshots/Captura%20de%20pantalla%202026-12-17%20044621.png)
-*Strictly confidential personal pass view showing the attendee's own tier (`Nivel Oro`, `94/100`, `9` confirmed attendances), eligible upcoming events (`Próximos Encuentros`), and personal attendance history (`Mi Historial de Asistencia`) with zero exposure of other attendees' evaluations.*
+- **Cero jerga cripto en las pantallas principales:** Interfaz en español claro y cotidiano (`Bienvenido a MeritGate.`), separación estricta de roles (`Soy organizador` vs. `Soy asistente`), invitados de demostración pseudonimizados y cajón `Opciones técnicas` colapsado por defecto en el pie de página.
+- **Cero custodia de claves privadas:** Las simulaciones de solo lectura contra Soroban RPC se ejecutan sin comisiones y sin claves; la conexión de billetera y los pagos en Testnet (`memo: SHIP-S97KF8`) delegan la firma estrictamente a **Freighter**.
 
 ---
 
-## 3. Run Locally in ~5 Minutes
+## 2. Capturas de Pantalla
 
-### Prerequisites
-- **Node.js `20+`** and **`npm`** (tested with Node 22)
+Todas las capturas se sirven directamente desde [`./frontend/public/screenshots/`](./frontend/public/screenshots/):
+
+### Selector Inicial de Rol MVP (`Bienvenido a MeritGate.`)
+![Pantalla inicial de MeritGate con las opciones Soy organizador y Soy asistente](./frontend/public/screenshots/Captura%20de%20pantalla%202026-12-17%20044520.png)
+*Pantalla de bienvenida limpia y agnóstica del evento, con estrictamente dos elecciones de perfil (`Soy organizador` vs. `Soy asistente`), aviso transparente del selector temporal de MVP y acceso directo a `Privacidad y Términos`.*
+
+### Panel de Organizador (`Panel de Organizador`)
+![Panel de Organizador de MeritGate con tarjeta en vivo de Meridian Builders BA y módulos operativos](./frontend/public/screenshots/Captura%20de%20pantalla%202026-12-17%20044545.png)
+*Consola en 2 niveles con progreso de acreditaciones en puerta en tiempo real (`Meridian Builders · BA`), pases de invitados pseudonimizados, cupo gratuito de eventos (`4 de 5 disponibles`), selector en línea de nivel mínimo de acceso (`Nuevo / Plata / Oro`), acceso a evaluación post-evento y cajón colapsado `Opciones técnicas` en el pie de página.*
+
+### Pase Personal de Asistente (`Mi Pase de Asistente`)
+![Pase Personal de Asistente de MeritGate mostrando tarjeta dorada PASE PERSONAL, próximos encuentros e historial de asistencia](./frontend/public/screenshots/Captura%20de%20pantalla%202026-12-17%20044621.png)
+*Vista estrictamente confidencial del pase personal: muestra el nivel propio del asistente (`Nivel Oro`, `94/100`, `9` asistencias confirmadas), los eventos habilitados (`Próximos Encuentros`) y su historial personal (`Mi Historial de Asistencia`) sin exponer puntajes ni evaluaciones de terceros.*
+
+---
+
+## 3. Cómo Correrlo en Local (~5 Minutos)
+
+### Requisitos Previos
+- **Node.js `20+`** y **`npm`** (probado con Node 22)
 - **Git**
-- *(Optional)* **[Freighter Wallet](https://www.freighter.app/)** browser extension switched to **Stellar Testnet** to test live wallet connection and Testnet XLM payments
-- *(Optional, for contract work only)* Rust toolchain + `stellar-cli` (`contracts/merit_gate`)
+- *(Opcional)* Extensión de navegador **[Freighter Wallet](https://www.freighter.app/)** configurada en **Stellar Testnet** para probar la conexión de billetera y los pagos en Testnet
+- *(Opcional, solo si compilás contratos)* Toolchain de Rust + `stellar-cli` (`contracts/merit_gate`)
 
-### Step-by-Step Setup
+### Instalación Paso a Paso
 
-1. **Clone the repository:**
+1. **Clonar el repositorio:**
    ```bash
    git clone https://github.com/pablosebastiangomez-dev/MeritGate.git
    cd MeritGate
    ```
 
-2. **Install frontend dependencies:**
+2. **Instalar las dependencias del frontend:**
    ```bash
    npm --prefix frontend install
    ```
 
-3. **Configure environment variables safely (optional — `v1.20` Testnet defaults work out of the box):**
-   The frontend automatically loads the active `v1.20` Stellar Testnet contract ID and event ID from [`frontend/src/config/testnetDeployments.json`](./frontend/src/config/testnetDeployments.json). To override RPC endpoints or addresses locally, copy the template into a gitignored `.env.local` file:
+3. **Configurar variables de entorno de forma segura (opcional — los valores por defecto de Testnet `v1.20` funcionan listos para usar):**
+   El frontend carga automáticamente el Contract ID y el Event ID activos de la versión `v1.20` en Stellar Testnet desde [`frontend/src/config/testnetDeployments.json`](./frontend/src/config/testnetDeployments.json). Si querés sobreescribir endpoints RPC o direcciones en local, copiá la plantilla a un archivo `.env.local` ignorado por Git:
    ```bash
    # macOS / Linux
    cp frontend/.env.example frontend/.env.local
@@ -69,182 +69,182 @@ All screenshots are served directly from [`./frontend/public/screenshots/`](./fr
    # Windows PowerShell
    Copy-Item frontend/.env.example frontend/.env.local
    ```
-   > **Security rule:** Never commit `.env` or `.env.local` (both are ignored in `.gitignore`), and never put private keys, secret seeds, LLM API keys, or Supabase service-role keys in `VITE_*` variables.
+   > **Regla de seguridad:** Nunca commitees `.env` ni `.env.local` (ambos están ignorados en `.gitignore`) y nunca guardes claves privadas, frases semilla, API keys de LLM ni claves `service_role` de Supabase en variables `VITE_*`.
 
-4. **Verify TypeScript types and production build:**
+4. **Verificar tipado TypeScript y build de producción:**
    ```bash
    npm --prefix frontend run lint
    npm --prefix frontend run build
    ```
 
-5. **Start the local development server:**
+5. **Iniciar el servidor de desarrollo local:**
    ```bash
    npm --prefix frontend run dev
    ```
-   Open **`http://localhost:5173`** in your browser. Expand **`Opciones técnicas`** in the footer to inspect live Soroban Testnet RPC reads, connect **Freighter**, or send a Testnet payment (`SHIP-S97KF8`).
+   Abrí **`http://localhost:5173`** en tu navegador. Desplegá **`Opciones técnicas`** en el pie de página para inspeccionar lecturas en vivo contra Soroban Testnet RPC, conectar **Freighter** o enviar un pago en Testnet (`SHIP-S97KF8`).
 
 ---
 
-## 4. How MeritGate Connects to Stellar (Zero Private Key Custody)
+## 4. Cómo se Conecta MeritGate a Stellar (Cero Custodia de Claves Privadas)
 
 ```mermaid
 flowchart LR
-    UI["React + Vite Frontend\n(meritgate-frontend)"]
-    FR["@stellar/freighter-api\n(Freighter Browser Wallet\nZero Private Key Custody)"]
-    RPC["Soroban Testnet RPC\n(soroban-testnet.stellar.org)\nContract v1.20 · CDQXXK...FSVK"]
+    UI["Frontend React + Vite\n(meritgate-frontend)"]
+    FR["@stellar/freighter-api\n(Billetera Freighter\nCero Custodia de Claves Privadas)"]
+    RPC["Soroban Testnet RPC\n(soroban-testnet.stellar.org)\nContrato v1.20 · CDQXXK...FSVK"]
     HOR["Horizon Testnet API\n(horizon-testnet.stellar.org)"]
     EXP["Stellar Expert\n(stellar.expert/explorer/testnet)"]
 
-    UI -->|"1. Read-only contract simulations\n(@stellar/stellar-sdk, 0 fees, 0 keys)"| RPC
-    UI -->|"2. Request address, network & TX signature\n(never exposes secret keys)"| FR
-    FR -->|"3. Signed XDR (TESTNET)"| UI
-    UI -->|"4. Fetch XLM balance & submit signed payment\n(memo: SHIP-S97KF8)"| HOR
-    HOR -->|"5. Confirmed txHash & ledger"| UI
-    UI -.->|"6. Public TX & contract audit link"| EXP
+    UI -->|"1. Simulaciones de solo lectura\n(@stellar/stellar-sdk, 0 fees, 0 claves)"| RPC
+    UI -->|"2. Solicitud de dirección, red y firma TX\n(nunca expone claves secretas)"| FR
+    FR -->|"3. XDR firmado (TESTNET)"| UI
+    UI -->|"4. Consulta de saldo XLM y envío de pago firmado\n(memo: SHIP-S97KF8)"| HOR
+    HOR -->|"5. txHash y ledger confirmados"| UI
+    UI -.->|"6. Enlace público de auditoría TX y contrato"| EXP
 ```
 
-- **Read-Only On-Chain State:** `sorobanClient.ts` simulates `get_config`, `get_organizer`, `get_event`, `get_attendee`, and `check_eligibility` against Soroban Testnet RPC using unfunded simulation accounts (`Account(pubKey, '0')`).
-- **Wallet Signing via Freighter:** `stellarWallet.ts` uses `@stellar/freighter-api` (`isConnected`, `isAllowed`, `getAddress`, `getNetwork`, `signTransaction`) so private keys never leave the user's Freighter extension.
-- **Horizon & Stellar Expert Verification:** Live Testnet XLM balances and `Operation.payment` submissions run through Horizon Testnet, returning a verifiable `txHash` linked directly to **Stellar Expert**.
+- **Estado On-Chain de Solo Lectura:** `sorobanClient.ts` simula `get_config`, `get_organizer`, `get_event`, `get_attendee` y `check_eligibility` contra Soroban Testnet RPC utilizando cuentas de simulación sin fondos (`Account(pubKey, '0')`).
+- **Firma Delegada vía Freighter:** `stellarWallet.ts` utiliza `@stellar/freighter-api` (`isConnected`, `isAllowed`, `getAddress`, `getNetwork`, `signTransaction`) para que las claves privadas jamás salgan de la extensión Freighter del usuario.
+- **Verificación en Horizon y Stellar Expert:** Los saldos de XLM en Testnet y los envíos de `Operation.payment` se procesan vía Horizon Testnet, devolviendo un `txHash` verificable enlazado directamente a **Stellar Expert**.
 
 ---
 
-## 5. Core Protocol & Financial Invariants
+## 5. Invariantes Principales del Protocolo y Reglas Financieras
 
-| Invariant | Specification | Enforcement Layer |
+| Invariante | Especificación | Capa de Ejecución |
 | :--- | :--- | :--- |
-| **Canonical Reputation Tiers** | Four ordered states: `Restricted (0) < New (1) < Silver (2) < Gold (3)`. Unregistered addresses default to `New` (`trust_score = 50`). | Soroban (`Tier` enum) |
-| **Automatic Check-In Exclusion & 3-Strike Escalation** | Attendees marked `Restricted` or with `tier.rank() < event.min_tier.rank()` are rejected on-chain. Repeated exclusion attempts (`>= 3`) recorded via `record_exclusion_attempt` automatically escalate the attendee to `Tier::Restricted` with `trust_score <= 25`. | Soroban (`validate_checkin`, `record_exclusion_attempt`) |
-| **Audited Rehabilitation** | `Restricted` attendees cannot be re-evaluated until rehabilitated via `rehabilitate_attendee`, which requires a non-zero 32-byte `audit_hash`, restores `Tier::New` (`trust_score = 50`), and resets `excluded_attempts = 0`. | Soroban (`rehabilitate_attendee`) |
-| **Curated Organizer Lifecycle & `5 → 3` Free Quota** | Organizers require admin approval before hosting events or validating check-ins. Early adopters receive `5` free events; standard organizers receive `3`. Revocation immediately halts event creation and check-in validation. | Soroban (`approve_organizer`, `revoke_organizer`, `create_event`) |
-| **Event Lifecycle Freeze** | Organizers close finished events via `close_event` with a non-zero 32-byte `closing_hash`, freezing subsequent check-ins, exclusion recording, fee settlements, and co-organizer assignments (`EventAlreadyClosed`). | Soroban (`close_event`) |
-| **Delegated Event Co-Organizers (`v1.20`)** | Platform `admin` or the event's primary `organizer` can assign delegated co-organizers to an open event via `assign_event_co_organizer` with a non-zero 32-byte `assignment_hash`. Rejects closed events (`EventAlreadyClosed`), self-assignment (`InvalidInput`), and duplicates (`AlreadyAssigned = 14`); persisted under `DataKey::EventCoOrganizer(event_id, co_organizer)` and queryable via `get_event_co_organizer`. | Soroban (`assign_event_co_organizer`, `get_event_co_organizer`) |
-| **Pay-Per-Validated-Attendee SAC Fees** | While `free_events_remaining > 0`, events run at `0` fee. Once quota reaches `0`, events require `allow_fee_mode = true` and lock `fee_per_checkin`. Fees settle atomically to `treasury` via `token::Client::transfer` both per check-in (`validate_checkin`) and in idempotent batches (`settle_validation_fee`). | Soroban (`token::Client::transfer`, `settle_validation_fee`) |
-| **Deterministic AI Audit Anchoring** | Post-event organizer reviews pass through Zod schema validation, emotive/affinity bias dampening, and `<untrusted_review>` prompt-injection isolation before anchoring a 32-byte SHA-256 `audit_hash` on-chain (`update_attendee_tier` / `evaluate_reputation_tier`). | AI Review Auditor + Soroban |
+| **Niveles Canónicos de Reputación** | Cuatro estados ordenados: `Restricted (0) < New (1) < Silver (2) < Gold (3)`. Las direcciones no registradas inician por defecto en `New` (`trust_score = 50`). | Soroban (`Tier` enum) |
+| **Exclusión Automática en Check-In y Escalamiento a 3 Strikes** | Los asistentes marcados como `Restricted` o con `tier.rank() < event.min_tier.rank()` son rechazados on-chain. Los intentos repetidos de ingreso excluido (`>= 3`) registrados vía `record_exclusion_attempt` escalan automáticamente al asistente a `Tier::Restricted` con `trust_score <= 25`. | Soroban (`validate_checkin`, `record_exclusion_attempt`) |
+| **Rehabilitación Auditada** | Los asistentes en estado `Restricted` no pueden ser re-evaluados hasta ser rehabilitados mediante `rehabilitate_attendee`, que exige un `audit_hash` de 32 bytes distinto de cero, restaura `Tier::New` (`trust_score = 50`) y reinicia `excluded_attempts = 0`. | Soroban (`rehabilitate_attendee`) |
+| **Ciclo de Vida de Organizadores Curados y Cupo `5 → 3`** | Los organizadores requieren aprobación manual del administrador antes de crear eventos o validar acreditaciones. Los primeros adoptantes reciben `5` eventos gratuitos; los organizadores estándar reciben `3`. La revocación bloquea de inmediato la creación de eventos y las acreditaciones. | Soroban (`approve_organizer`, `revoke_organizer`, `create_event`) |
+| **Congelamiento de Ciclo de Vida del Evento** | Los organizadores cierran eventos finalizados mediante `close_event` con un `closing_hash` de 32 bytes distinto de cero, congelando check-ins posteriores, registros de exclusión, liquidaciones de comisiones y asignaciones de co-organizadores (`EventAlreadyClosed`). | Soroban (`close_event`) |
+| **Co-Organizadores Delegados por Evento (`v1.20`)** | El `admin` de la plataforma o el `organizer` titular del evento puede asignar co-organizadores delegados a un evento abierto vía `assign_event_co_organizer` con un `assignment_hash` de 32 bytes distinto de cero. Rechaza eventos cerrados (`EventAlreadyClosed`), auto-asignación (`InvalidInput`) y duplicados (`AlreadyAssigned = 14`); se persiste bajo `DataKey::EventCoOrganizer(event_id, co_organizer)` y se consulta con `get_event_co_organizer`. | Soroban (`assign_event_co_organizer`, `get_event_co_organizer`) |
+| **Comisiones SAC por Asistente Validado** | Mientras `free_events_remaining > 0`, los eventos operan con comisión `0`. Cuando el cupo llega a `0`, los eventos requieren `allow_fee_mode = true` y fijan `fee_per_checkin`. Las comisiones se liquidan atómicamente a `treasury` vía `token::Client::transfer`, tanto por check-in (`validate_checkin`) como en lotes idempotentes (`settle_validation_fee`). | Soroban (`token::Client::transfer`, `settle_validation_fee`) |
+| **Anclaje Determinístico de Auditoría IA** | Las reseñas post-evento del organizador pasan por validación de esquema Zod, amortiguación de sesgo emotivo/afinidad y aislamiento de prompt-injection (`<untrusted_review>`) antes de anclar un `audit_hash` SHA-256 de 32 bytes on-chain (`update_attendee_tier` / `evaluate_reputation_tier`). | AI Review Auditor + Soroban |
 
 ---
 
-## 6. Full System Architecture
+## 6. Arquitectura Completa del Sistema
 
 ```mermaid
 flowchart LR
     subgraph Client["Frontend (React 18 + TypeScript + Vite 6 + Tailwind CSS)"]
-        OC["Organizer Console"]
-        AP["Attendee Pass"]
-        VL["Verification Ledger"]
-        TSB["TestnetStatusBar (Runtime C... / G... / Event Selector + Freighter Wallet Strip)"]
-        RPC["Soroban Read Client (@stellar/stellar-sdk) + Horizon XLM Client"]
+        OC["Panel de Organizador"]
+        AP["Pase de Asistente"]
+        VL["Historial del Evento"]
+        TSB["TestnetStatusBar (Selector C... / G... / Evento + Billetera Freighter)"]
+        RPC["Cliente Soroban de Solo Lectura (@stellar/stellar-sdk) + Cliente Horizon XLM"]
     end
 
     subgraph Soroban["Stellar Soroban Testnet"]
-        MG["MeritGateContract (Rust no_std, 21 Exported Functions)"]
-        SAC["Stellar Asset Contract (Native XLM SAC)"]
-        TR["Protocol Treasury"]
+        MG["MeritGateContract (Rust no_std, 21 Funciones Exportadas)"]
+        SAC["Stellar Asset Contract (SAC XLM Nativo)"]
+        TR["Tesorería del Protocolo"]
     end
 
-    subgraph OffChain["Off-Chain Services & Persistence"]
-        AI["AI Review Auditor Service (Node 22 + Zod + Bias/Prompt Guardrails + SHA-256)"]
-        SB["Supabase PostgreSQL (Strict RLS Policies)"]
+    subgraph OffChain["Servicios Off-Chain y Persistencia"]
+        AI["Servicio AI Review Auditor (Node 22 + Zod + Guardrails Anti-Sesgo/Prompt + SHA-256)"]
+        SB["Supabase PostgreSQL (Políticas RLS Estrictas)"]
     end
 
     TSB --> RPC
-    RPC -->|"Read-Only Simulation (0 fees, 0 private keys)"| MG
-    OC -->|"Wallet-Signed TXs"| MG
-    MG -->|"SAC transfer (validate_checkin / settle_validation_fee)"| SAC
+    RPC -->|"Simulación de Solo Lectura (0 fees, 0 claves privadas)"| MG
+    OC -->|"Transacciones Firmadas con Billetera"| MG
+    MG -->|"Transferencia SAC (validate_checkin / settle_validation_fee)"| SAC
     SAC --> TR
-    OC -->|"Post-Event Review"| AI
-    AI -->|"BytesN<32> audit_hash + Tier Transition"| MG
-    AI -->|"Sanitized Audit Payload"| SB
-    MG -.->|"Typed #[contractevent] Logs"| SB
+    OC -->|"Evaluación Post-Evento"| AI
+    AI -->|"BytesN<32> audit_hash + Transición de Nivel"| MG
+    AI -->|"Payload de Auditoría Sanitizado"| SB
+    MG -.->|"Eventos Tipados #[contractevent]"| SB
     SB --> AP
     SB --> VL
 ```
 
 ---
 
-## 7. End-to-End Testnet Walkthrough (3-Minute Verification)
+## 7. Recorrido End-to-End en Testnet (Verificación en 3 Minutos)
 
-Reviewers and developers can verify MeritGate live on Stellar Testnet in under three minutes using the production app (`https://frontend-roan-one-69.vercel.app`):
+Revisores y desarrolladores pueden verificar MeritGate en vivo sobre Stellar Testnet en menos de tres minutos usando la aplicación en producción (`https://frontend-roan-one-69.vercel.app`):
 
-### Step 1: Role-Scoped Entry Gate & Technical Drawer (Zero Wallet Required)
-1. Open `https://frontend-roan-one-69.vercel.app`. On initial load, MeritGate presents the clean, event-agnostic MVP entry screen (**`Bienvenido a MeritGate.`**) with strictly two choices (**`Soy organizador`** vs. **`Soy asistente`**) plus **`Privacidad y Términos`** in the header.
-2. Select **`Soy organizador`** (or **`Soy asistente`**) to enter the strictly scoped dashboard; use **`Cambiar rol (MVP)`** in the header anytime to switch perspectives.
-3. Expand **`Opciones técnicas`** in the footer to inspect live Soroban Testnet RPC reads (`get_config`, `get_organizer`, `get_event`, `get_attendee`, `check_eligibility` against `https://soroban-testnet.stellar.org`), confirm **`Testnet RPC en vivo`** is active on **`v1.20`** (`CDQXXKPEAPXIX3E345XAS4IHT5I7O4WE2EO2DS3D2K5ZE2TLZCG4FSVK`, **`Evento #3001`**), or open **`Contrato y RPC`** to switch presets (`v1.20` → `v1.10`) or custom `C...`/`G...` addresses.
+### Paso 1: Selector de Rol y Cajón Técnico (Sin Billetera Requerida)
+1. Abrí `https://frontend-roan-one-69.vercel.app`. Al cargar, MeritGate muestra la pantalla inicial limpia y agnóstica del evento (**`Bienvenido a MeritGate.`**) con estrictamente dos opciones (**`Soy organizador`** vs. **`Soy asistente`**) más **`Privacidad y Términos`** en el encabezado.
+2. Elegí **`Soy organizador`** (o **`Soy asistente`**) para ingresar al panel correspondiente; podés usar **`Cambiar rol (MVP)`** en el encabezado en cualquier momento para cambiar de vista.
+3. Desplegá **`Opciones técnicas`** en el pie de página para inspeccionar lecturas en vivo contra Soroban Testnet RPC (`get_config`, `get_organizer`, `get_event`, `get_attendee`, `check_eligibility` en `https://soroban-testnet.stellar.org`), confirmar que **`Testnet RPC en vivo`** está activo en **`v1.20`** (`CDQXXKPEAPXIX3E345XAS4IHT5I7O4WE2EO2DS3D2K5ZE2TLZCG4FSVK`, **`Evento #3001`**) o abrir **`Contrato y RPC`** para alternar presets (`v1.20` → `v1.10`) o direcciones personalizadas `C...`/`G...`.
 
-### Step 2: Connect Freighter on `TESTNET` & Send a Live Testnet Payment (`SHIP-S97KF8`)
-1. Inside **`Opciones técnicas`**, click **`Conectar billetera`** (or click **`Pagar Testnet`** directly) and approve the site connection in **Freighter** (`@stellar/freighter-api`). If Freighter is on `PUBLIC`/`MAINNET`, use **`Cambiar a Testnet`** + **`Re-verificar`** after switching Freighter's network dropdown to `Testnet`.
-2. Verify your truncated `G...` address and live **Testnet XLM balance** from Horizon (`https://horizon-testnet.stellar.org/accounts/<G...>` — unfunded `404` accounts display `0.00 XLM · Sin fondos Testnet` with a direct Friendbot link).
-3. In **`Pagar Testnet`** (`TestnetPaymentModal.tsx`), verify destination (`Usar Tesorería` / `Enviarme a mí`), amount, and default plain-text memo **`SHIP-S97KF8`**, click **`Firmar y Enviar Pago Testnet`**, sign in Freighter, and copy/open the confirmed `txHash` and **`https://stellar.expert/explorer/testnet/tx/<txHash>`** link.
+### Paso 2: Conectar Freighter en `TESTNET` y Enviar un Pago en Vivo (`SHIP-S97KF8`)
+1. Dentro de **`Opciones técnicas`**, hacé clic en **`Conectar billetera`** (o directamente en **`Pagar Testnet`**) y aprobá la conexión en **Freighter** (`@stellar/freighter-api`). Si Freighter está en `PUBLIC`/`MAINNET`, usá **`Cambiar a Testnet`** + **`Re-verificar`** luego de cambiar la red en Freighter a `Testnet`.
+2. Verificá tu dirección abreviada `G...` y tu **saldo XLM en Testnet** consultado a Horizon (`https://horizon-testnet.stellar.org/accounts/<G...>` — las cuentas `404` sin fondear muestran `0.00 XLM · Sin fondos Testnet` con enlace directo a Friendbot).
+3. En **`Pagar Testnet`** (`TestnetPaymentModal.tsx`), confirmá el destino (`Usar Tesorería` / `Enviarme a mí`), el monto y el memo de texto plano por defecto **`SHIP-S97KF8`**, hacé clic en **`Firmar y Enviar Pago Testnet`**, firmá en Freighter y copiá o abrí el `txHash` confirmado junto al enlace **`https://stellar.expert/explorer/testnet/tx/<txHash>`**.
 
-### Step 3: Walk Through Organizer & Attendee Dashboards
-1. **Panel de Organizador (`Soy organizador`):** Review the 2-tier dashboard (Hero + live `Meridian Builders · BA` poster with pseudonymized demo guests + 3 actionable operational modules: `Cupo de eventos`, inline `Regla de acceso activa`, and `Evaluación post-evento`), open **`Abrir control de ingreso`** (search, filters, `Marcar asistencia` vs. `Evaluar invitado`, prominent bottom `← Volver al Inicio`) and **`Evaluar participación`**, plus **`Historial del Evento`**.
-2. **Pase de Asistente (`Soy asistente`):** Review the strictly confidential personal pass (`PASE PERSONAL` with golden Meridian linework, 3 summary cards, `Próximos Encuentros`, and `Mi Historial de Asistencia`) with zero exposure of other attendees' evaluations.
-3. **Privacidad y Términos:** Open **`Privacidad`** (header) or **`Privacidad y Términos`** (footer) to review data minimization, pseudonymization, access boundaries, and prior consent principles.
+### Paso 3: Recorrer los Paneles de Organizador y Asistente
+1. **Panel de Organizador (`Soy organizador`):** Explorá el diseño en 2 niveles (Hero + tarjeta en vivo `Meridian Builders · BA` con invitados de demostración pseudonimizados + 3 módulos operativos: `Cupo de eventos`, selector en línea `Regla de acceso activa` y `Evaluación post-evento`), abrí **`Abrir control de ingreso`** (búsqueda, filtros rápidos, cambio entre `Marcar asistencia` y `Evaluar invitado`, y botón inferior `← Volver al Inicio`) y **`Evaluar participación`**, además de **`Historial del Evento`**.
+2. **Pase de Asistente (`Soy asistente`):** Revisá el pase personal estrictamente confidencial (`PASE PERSONAL` con líneas doradas estilo Meridian, 3 tarjetas resumen, `Próximos Encuentros` y `Mi Historial de Asistencia`) sin exposición de evaluaciones de otros asistentes.
+3. **Privacidad y Términos:** Abrí **`Privacidad`** (encabezado) o **`Privacidad y Términos`** (pie de página) para revisar los principios de minimización de datos, pseudonimización, límites de acceso y consentimiento previo.
 
 ---
 
-## 8. Soroban Smart Contract Specification (`contracts/merit_gate`)
+## 8. Especificación del Contrato Inteligente Soroban (`contracts/merit_gate`)
 
-- **SDK & Toolchain:** `soroban-sdk = "25.0.1"`, `#![no_std]`, Rust Edition 2021, compiled to `wasm32v1-none` with `opt-level = "z"`, `lto = true`, `codegen-units = 1`, `overflow-checks = true`, `strip = "symbols"`, and `panic = "abort"`.
-- **Latest Compiled Artifact (`v1.20`):** `29,555 bytes` optimized WASM (`0c6007601d0dd6a14ba0348e411ec7c85f8d99cd3db3a933445a20839b7cd531`), **21 exported functions**, **0 Clippy warnings**, **14/14 unit tests passing**.
-- **Atomic Initialization:** Uses Soroban Protocol 22+ `__constructor(admin, auditor, treasury, fee_token, fee_per_checkin)` to prevent front-running between deployment and initialization.
+- **SDK y Toolchain:** `soroban-sdk = "25.0.1"`, `#![no_std]`, Rust Edition 2021, compilado a `wasm32v1-none` con `opt-level = "z"`, `lto = true`, `codegen-units = 1`, `overflow-checks = true`, `strip = "symbols"` y `panic = "abort"`.
+- **Último Artefacto Compilado (`v1.20`):** `29,555 bytes` WASM optimizado (`0c6007601d0dd6a14ba0348e411ec7c85f8d99cd3db3a933445a20839b7cd531`), **21 funciones exportadas**, **0 advertencias de Clippy**, **14/14 pruebas unitarias aprobadas**.
+- **Inicialización Atómica:** Utiliza `__constructor(admin, auditor, treasury, fee_token, fee_per_checkin)` de Soroban Protocol 22+ para evitar front-running entre despliegue e inicialización.
 
-### 8.1 Storage Layout (`DataKey`)
+### 8.1 Esquema de Almacenamiento (`DataKey`)
 
-| Key (`DataKey`) | Storage Tier | Value Type | Purpose |
+| Clave (`DataKey`) | Capa de Almacenamiento | Tipo de Valor | Propósito |
 | :--- | :--- | :--- | :--- |
-| `DataKey::Config` | `Instance` | `ContractConfig` | Protocol `admin`, `auditor`, `treasury`, `fee_token` SAC address, and `fee_per_checkin`. |
-| `DataKey::Organizer(Address)` | `Persistent` | `OrganizerProfile` | `approved`, `early_adopter`, `free_events_granted` (`5` or `3`), `free_events_remaining`, `events_created`. |
-| `DataKey::Event(u64)` | `Persistent` | `EventRecord` | `organizer`, `min_tier`, `is_free_event`, locked `fee_per_checkin`, `validated_checkins`, `excluded_attempts`, `settled_validation_units`, `total_fees_collected`, `created_at`, `closed`, `closed_at`. |
+| `DataKey::Config` | `Instance` | `ContractConfig` | `admin`, `auditor`, `treasury`, dirección SAC de `fee_token` y `fee_per_checkin` del protocolo. |
+| `DataKey::Organizer(Address)` | `Persistent` | `OrganizerProfile` | `approved`, `early_adopter`, `free_events_granted` (`5` o `3`), `free_events_remaining`, `events_created`. |
+| `DataKey::Event(u64)` | `Persistent` | `EventRecord` | `organizer`, `min_tier`, `is_free_event`, `fee_per_checkin` fijado, `validated_checkins`, `excluded_attempts`, `settled_validation_units`, `total_fees_collected`, `created_at`, `closed`, `closed_at`. |
 | `DataKey::Attendee(Address)` | `Persistent` | `AttendeeRecord` | `tier`, `trust_score` (`0..=100`), `last_audit_hash: BytesN<32>`, `validated_checkins`, `excluded_attempts`, `updated_at`. |
-| `DataKey::CheckIn(u64, Address)` | `Persistent` | `CheckInReceipt` | Immutable receipt preventing duplicate check-ins and proving fee settlement. |
-| `DataKey::FeeSettlement(u64, u64)` | `Persistent` | `FeeSettlementReceipt` | Idempotency record keyed by `(event_id, settlement_id)` preventing duplicate batch settlement. |
-| `DataKey::ReputationEval(Address)` | `Persistent` | `ReputationEvaluationReceipt` | Latest deterministic reputation evaluation audit trail for an attendee. |
-| `DataKey::EventCoOrganizer(u64, Address)` | `Persistent` | `CoOrganizerAssignmentReceipt` | Delegated co-organizer assignment record keyed by `(event_id, co_organizer)` with audit hash and timestamp. |
+| `DataKey::CheckIn(u64, Address)` | `Persistent` | `CheckInReceipt` | Comprobante inmutable que evita check-ins duplicados y acredita la liquidación de la comisión. |
+| `DataKey::FeeSettlement(u64, u64)` | `Persistent` | `FeeSettlementReceipt` | Registro de idempotencia indexado por `(event_id, settlement_id)` que impide liquidaciones por lote duplicadas. |
+| `DataKey::ReputationEval(Address)` | `Persistent` | `ReputationEvaluationReceipt` | Último registro de auditoría de evaluación determinística de reputación para un asistente. |
+| `DataKey::EventCoOrganizer(u64, Address)` | `Persistent` | `CoOrganizerAssignmentReceipt` | Registro de asignación de co-organizador delegado por `(event_id, co_organizer)` con hash de auditoría y marca de tiempo. |
 
-### 8.2 Authorization & Access Control Matrix (All 21 Exported Functions)
+### 8.2 Matriz de Autorización y Control de Acceso (Las 21 Funciones Exportadas)
 
-| Entrypoint | Required Signer (`require_auth`) | State Transitions & Guards |
+| Función | Firmante Requerido (`require_auth`) | Transiciones de Estado y Guardas |
 | :--- | :--- | :--- |
-| `__constructor` | Deployer (atomic) | Validates `fee_per_checkin >= 0`; persists `ContractConfig`. |
-| `approve_organizer` | `config.admin` | Grants `5` (early adopter) or `3` (standard) free events; emits `OrganizerApprovedEvent`. |
-| `revoke_organizer` | `config.admin` | Sets `approved = false`; blocks future event creation & check-ins; emits `OrganizerRevokedEvent`. |
-| `set_fee_per_checkin` | `config.admin` | Validates `new_fee >= 0`; affects only future fee-active events (existing event fees remain locked). |
-| `set_auditor` | `config.admin` | Rotates authorized AI auditor address immediately revoking the previous auditor. |
-| `create_event` | `organizer` | Requires `approved == true`, `min_tier != Restricted`, unique `event_id`; consumes `1` free event if quota `> 0`, otherwise requires `allow_fee_mode == true`. |
-| `update_attendee_tier` | `caller` (`auditor` or `admin`) | Validates `trust_score <= 100`; persists tier & `BytesN<32>` `audit_hash`; emits `TierUpdatedEvent`. |
-| `validate_checkin` | `organizer` | Requires `approved`, `event.organizer == organizer`, `!event.closed`, no duplicate check-in, attendee not `Restricted` and `tier >= min_tier`; transfers SAC fee if fee-active. |
-| `record_exclusion_attempt` | `organizer` | Requires `approved`, ownership, `!event.closed`, and genuine ineligibility (`InvalidInput` if eligible); increments `excluded_attempts`; auto-escalates to `Tier::Restricted` (`trust_score <= 25`) at `>= 3` strikes. |
-| `rehabilitate_attendee` | `caller` (`auditor` or `admin`) | Requires non-zero `audit_hash` and `tier == Tier::Restricted` (`AttendeeNotRestricted` otherwise); resets to `Tier::New`, `trust_score = 50`, `excluded_attempts = 0`. |
-| `close_event` | `organizer` | Requires ownership, `!event.closed`, non-zero `closing_hash`; sets `closed = true`, `closed_at`; freezes check-ins, exclusions, and settlements; returns `EventClosureReceipt`. |
-| `settle_validation_fee` | `organizer` | Requires `approved`, ownership, `!event.closed`, `!event.is_free_event` (`NoPendingFees`), `validated_units > 0`, unique `(event_id, settlement_id)` (`AlreadySettled`); overflow-safe `checked_mul`; transfers SAC tokens to `treasury`. |
-| `evaluate_reputation_tier` | `caller` (`auditor` or `admin`) | Requires `review_score <= 100`, non-zero `audit_hash`, attendee not `Restricted`; deterministically computes new score & tier from on-chain state; persists `ReputationEvaluationReceipt`. |
-| `assign_event_co_organizer` | `caller` (`admin` or `event.organizer`) | Requires open event (`EventNotFound` / `EventAlreadyClosed`), `co_organizer != event.organizer`, non-zero `assignment_hash` (`InvalidInput`), and no duplicate assignment (`AlreadyAssigned`); persists `CoOrganizerAssignmentReceipt` and emits `CoOrganizerAssignedEvent`. |
-| `check_eligibility` | Read-only | Returns `false` if `event.closed` or attendee is `Restricted` / below `min_tier`; `true` otherwise. |
-| `get_config`, `get_organizer`, `get_event`, `get_attendee`, `get_checkin`, `get_event_co_organizer` | Read-only | Pure persistent/instance state queries consumed by the frontend Soroban RPC read client. |
+| `__constructor` | Desplegador (atómico) | Valida `fee_per_checkin >= 0`; persiste `ContractConfig`. |
+| `approve_organizer` | `config.admin` | Otorga `5` (early adopter) o `3` (estándar) eventos gratuitos; emite `OrganizerApprovedEvent`. |
+| `revoke_organizer` | `config.admin` | Establece `approved = false`; bloquea futuras creaciones de eventos y acreditaciones; emite `OrganizerRevokedEvent`. |
+| `set_fee_per_checkin` | `config.admin` | Valida `new_fee >= 0`; aplica solo a futuros eventos con comisión activa (los eventos existentes mantienen su comisión fijada). |
+| `set_auditor` | `config.admin` | Rota la dirección autorizada del auditor IA revocando inmediatamente al auditor anterior. |
+| `create_event` | `organizer` | Requiere `approved == true`, `min_tier != Restricted`, `event_id` único; consume `1` evento gratuito si el cupo es `> 0`, de lo contrario exige `allow_fee_mode == true`. |
+| `update_attendee_tier` | `caller` (`auditor` o `admin`) | Valida `trust_score <= 100`; persiste nivel y `BytesN<32>` `audit_hash`; emite `TierUpdatedEvent`. |
+| `validate_checkin` | `organizer` | Requiere `approved`, `event.organizer == organizer`, `!event.closed`, sin check-in duplicado, asistente no `Restricted` y `tier >= min_tier`; transfiere comisión SAC si corresponde. |
+| `record_exclusion_attempt` | `organizer` | Requiere `approved`, titularidad del evento, `!event.closed` e inelegibilidad real (`InvalidInput` si es elegible); incrementa `excluded_attempts`; escala automáticamente a `Tier::Restricted` (`trust_score <= 25`) al llegar a `>= 3` strikes. |
+| `rehabilitate_attendee` | `caller` (`auditor` o `admin`) | Requiere `audit_hash` distinto de cero y `tier == Tier::Restricted` (`AttendeeNotRestricted` en caso contrario); restablece `Tier::New`, `trust_score = 50` y `excluded_attempts = 0`. |
+| `close_event` | `organizer` | Requiere titularidad, `!event.closed`, `closing_hash` distinto de cero; marca `closed = true`, `closed_at`; congela check-ins, exclusiones y liquidaciones; devuelve `EventClosureReceipt`. |
+| `settle_validation_fee` | `organizer` | Requiere `approved`, titularidad, `!event.closed`, `!event.is_free_event` (`NoPendingFees`), `validated_units > 0`, `(event_id, settlement_id)` único (`AlreadySettled`); usa `checked_mul` seguro contra overflow; transfiere tokens SAC a `treasury`. |
+| `evaluate_reputation_tier` | `caller` (`auditor` o `admin`) | Requiere `review_score <= 100`, `audit_hash` distinto de cero y asistente no `Restricted`; calcula de forma determinística el nuevo puntaje y nivel desde el estado on-chain; persiste `ReputationEvaluationReceipt`. |
+| `assign_event_co_organizer` | `caller` (`admin` o `event.organizer`) | Requiere evento abierto (`EventNotFound` / `EventAlreadyClosed`), `co_organizer != event.organizer`, `assignment_hash` distinto de cero (`InvalidInput`) y sin duplicados (`AlreadyAssigned`); persiste `CoOrganizerAssignmentReceipt` y emite `CoOrganizerAssignedEvent`. |
+| `check_eligibility` | Solo lectura | Devuelve `false` si `event.closed` o si el asistente es `Restricted` / está debajo de `min_tier`; `true` en caso contrario. |
+| `get_config`, `get_organizer`, `get_event`, `get_attendee`, `get_checkin`, `get_event_co_organizer` | Solo lectura | Consultas puras de estado persistente/instancia consumidas por el cliente Soroban RPC del frontend. |
 
-### 8.3 Canonical Error Codes (`MeritGateError`)
+### 8.3 Códigos de Error Canónicos (`MeritGateError`)
 
-| Code | Variant | Trigger Condition |
+| Código | Variante | Condición de Disparo |
 | :---: | :--- | :--- |
-| `1` | `Unauthorized` | Caller lacks `admin`/`auditor` role or attempts cross-organizer event hijacking |
-| `2` | `OrganizerNotApproved` | Unregistered or revoked organizer calls `create_event`, `validate_checkin`, `record_exclusion_attempt`, or `settle_validation_fee` |
-| `3` | `EventAlreadyExists` | Duplicate `event_id` submitted to `create_event` |
-| `4` | `EventNotFound` | Unknown `event_id` queried or mutated |
-| `5` | `FeeModeRequired` | Free quota exhausted (`0`) and `allow_fee_mode` is `false` |
-| `6` | `AttendeeRestricted` | Attendee holds `Tier::Restricted` during `validate_checkin` or `evaluate_reputation_tier` |
-| `7` | `TierBelowThreshold` | Attendee tier rank is strictly below `event.min_tier` |
-| `8` | `AlreadyCheckedIn` | Duplicate `(event_id, attendee)` check-in attempt |
-| `9` | `InvalidInput` | Negative fee, `trust_score > 100`, `review_score > 100`, `min_tier == Restricted`, zero 32-byte hash, `validated_units == 0`, self-assignment as co-organizer, or false exclusion of eligible attendee |
-| `10` | `AttendeeNotRestricted` | `rehabilitate_attendee` called on an attendee not currently in `Tier::Restricted` |
-| `11` | `EventAlreadyClosed` | Check-in, exclusion recording, fee settlement, co-organizer assignment, or duplicate closure attempted on a closed event |
-| `12` | `NoPendingFees` | `settle_validation_fee` called on a free-quota event or event with `fee_per_checkin <= 0` |
-| `13` | `AlreadySettled` | Duplicate `(event_id, settlement_id)` submitted to `settle_validation_fee` |
-| `14` | `AlreadyAssigned` | Duplicate `(event_id, co_organizer)` submitted to `assign_event_co_organizer` |
+| `1` | `Unauthorized` | El llamador no tiene rol `admin`/`auditor` o intenta operar sobre el evento de otro organizador |
+| `2` | `OrganizerNotApproved` | Un organizador no registrado o revocado invoca `create_event`, `validate_checkin`, `record_exclusion_attempt` o `settle_validation_fee` |
+| `3` | `EventAlreadyExists` | Se envió un `event_id` duplicado a `create_event` |
+| `4` | `EventNotFound` | Se consultó o intentó modificar un `event_id` inexistente |
+| `5` | `FeeModeRequired` | El cupo gratuito se agotó (`0`) y `allow_fee_mode` es `false` |
+| `6` | `AttendeeRestricted` | El asistente tiene estado `Tier::Restricted` durante `validate_checkin` o `evaluate_reputation_tier` |
+| `7` | `TierBelowThreshold` | El nivel del asistente está estrictamente por debajo de `event.min_tier` |
+| `8` | `AlreadyCheckedIn` | Intento duplicado de check-in para el par `(event_id, attendee)` |
+| `9` | `InvalidInput` | Comisión negativa, `trust_score > 100`, `review_score > 100`, `min_tier == Restricted`, hash de 32 bytes en cero, `validated_units == 0`, auto-asignación como co-organizador o falsa exclusión de un asistente elegible |
+| `10` | `AttendeeNotRestricted` | Se invocó `rehabilitate_attendee` sobre un asistente que no está en `Tier::Restricted` |
+| `11` | `EventAlreadyClosed` | Intento de check-in, registro de exclusión, liquidación de comisión, asignación de co-organizador o cierre duplicado sobre un evento cerrado |
+| `12` | `NoPendingFees` | Se invocó `settle_validation_fee` sobre un evento gratuito o con `fee_per_checkin <= 0` |
+| `13` | `AlreadySettled` | Se envió un par `(event_id, settlement_id)` duplicado a `settle_validation_fee` |
+| `14` | `AlreadyAssigned` | Se envió un par `(event_id, co_organizer)` duplicado a `assign_event_co_organizer` |
 
-### 8.4 Typed Contract Events (`#[contractevent]`)
+### 8.4 Eventos Tipados del Contrato (`#[contractevent]`)
 
-All 11 state-changing events use Soroban SDK v25 `#[contractevent]` structs (zero deprecated `events().publish` warnings):
+Los 11 eventos de cambio de estado usan structs `#[contractevent]` de Soroban SDK v25 (cero advertencias de `events().publish` deprecado):
 1. `OrganizerApprovedEvent { organizer, early_adopter, free_events_granted }`
 2. `OrganizerRevokedEvent { organizer }`
 3. `EventCreatedEvent { event_id, organizer, is_free_event, fee_per_checkin }`
@@ -257,7 +257,7 @@ All 11 state-changing events use Soroban SDK v25 `#[contractevent]` structs (zer
 10. `ReputationTierEvaluatedEvent { attendee, previous_tier, new_tier, previous_score, new_score, validated_checkins, excluded_attempts, audit_hash }`
 11. `CoOrganizerAssignedEvent { event_id, organizer, co_organizer, assigned_by, assignment_hash }`
 
-### 8.5 Deterministic On-Chain Scoring Formula (`evaluate_reputation_tier`)
+### 8.5 Fórmula Determinística de Puntaje On-Chain (`evaluate_reputation_tier`)
 
 ```text
 blended        = (previous_score + review_score) / 2
@@ -273,93 +273,93 @@ else                                                               -> New
 
 ---
 
-## 9. Security Architecture & Threat Model
+## 9. Arquitectura de Seguridad y Modelo de Amenazas
 
-| Risk Vector | Mitigation Implemented |
+| Vector de Riesgo | Mitigación Implementada |
 | :--- | :--- |
-| **Private Key Custody (OWASP A02/A05)** | Zero private keys, secret seeds, or mnemonics exist in source code, browser storage, or Supabase. Read-only RPC queries use unfunded simulation accounts (`Account(pubKey, '0')`); writes delegate to Stellar wallets (Freighter / Stellar Wallets Kit). |
-| **Frontend Secret Exposure (OWASP A05)** | LLM API keys and Supabase service-role credentials live strictly server-side (`services/ai-review-auditor/.env`) and are never prefixed with `VITE_`. |
-| **Cross-Organizer Hijacking** | `validate_checkin`, `record_exclusion_attempt`, `close_event`, `settle_validation_fee`, and `assign_event_co_organizer` enforce `require_auth()` and strict `event.organizer` ownership (or `admin` for delegated co-organizer assignment). |
-| **False Exclusion Abuse** | `record_exclusion_attempt` verifies on-chain ineligibility before incrementing strike counters and rejects attempts against eligible attendees with `InvalidInput`. |
-| **Fee Manipulation & Replay** | `event.fee_per_checkin` is locked at event creation; `settle_validation_fee` uses `checked_mul` and idempotent `DataKey::FeeSettlement(event_id, settlement_id)` keys (`AlreadySettled`). |
-| **Arithmetic Overflow** | Release Cargo profile enforces `overflow-checks = true` and `panic = "abort"`. |
-| **Prompt Injection & Review Bias (OWASP A03)** | `services/ai-review-auditor` validates inputs via Zod (`^G[A-Z2-7]{55}$`), strips control characters, detects injection patterns (`ignore previous instructions`, `system prompt`), isolates untrusted text in `<untrusted_review>` tags, and dampens emotive/affinity phrasing deterministically. |
-| **Broken Access Control in DB (OWASP A01)** | Every table in `supabase/migrations/0001_meritgate_schema.sql` (`organizers`, `events`, `attendees`, `event_reviews`, `verification_ledger`) enforces strict Row-Level Security (RLS) policies. |
+| **Custodia de Claves Privadas (OWASP A02/A05)** | No existen claves privadas, semillas secretas ni mnemónicos en el código fuente, almacenamiento del navegador ni Supabase. Las consultas RPC de solo lectura usan cuentas de simulación sin fondos (`Account(pubKey, '0')`); las escrituras se delegan a billeteras Stellar (Freighter / Stellar Wallets Kit). |
+| **Exposición de Secretos en Frontend (OWASP A05)** | Las API keys de LLM y credenciales `service_role` de Supabase viven estrictamente del lado servidor (`services/ai-review-auditor/.env`) y nunca llevan prefijo `VITE_`. |
+| **Secuestro Entre Organizadores** | `validate_checkin`, `record_exclusion_attempt`, `close_event`, `settle_validation_fee` y `assign_event_co_organizer` exigen `require_auth()` y titularidad estricta de `event.organizer` (o `admin` para la asignación delegada de co-organizadores). |
+| **Abuso de Exclusiones Falsas** | `record_exclusion_attempt` verifica on-chain que el asistente sea realmente inelegible antes de incrementar strikes y rechaza intentos sobre asistentes elegibles con `InvalidInput`. |
+| **Manipulación y Replay de Comisiones** | `event.fee_per_checkin` se fija al crear el evento; `settle_validation_fee` usa `checked_mul` y claves idempotentes `DataKey::FeeSettlement(event_id, settlement_id)` (`AlreadySettled`). |
+| **Desbordamiento Aritmético (Overflow)** | El perfil release de Cargo fuerza `overflow-checks = true` y `panic = "abort"`. |
+| **Prompt Injection y Sesgo en Reseñas (OWASP A03)** | `services/ai-review-auditor` valida entradas con Zod (`^G[A-Z2-7]{55}$`), limpia caracteres de control, detecta patrones de inyección (`ignore previous instructions`, `system prompt`), aísla el texto no confiable dentro de etiquetas `<untrusted_review>` y atenúa determinísticamente lenguaje emotivo o de afinidad. |
+| **Control de Acceso Roto en BD (OWASP A01)** | Todas las tablas en `supabase/migrations/0001_meritgate_schema.sql` (`organizers`, `events`, `attendees`, `event_reviews`, `verification_ledger`) aplican políticas estrictas de Row-Level Security (RLS). |
 
 ---
 
-## 10. Current Scope, Security Boundaries & Roadmap to Mainnet
+## 10. Alcance Actual, Límites de Seguridad y Hoja de Ruta a Mainnet
 
-### On-Chain Enforcement vs. Off-Chain Execution Boundaries
+### Límites entre Ejecución On-Chain y Off-Chain
 
-| Capability | Enforced Strictly On-Chain (Stellar Soroban) | Executed Off-Chain (AI Review Auditor / Frontend / Supabase) |
+| Capacidad | Aplicado Estrictamente On-Chain (Stellar Soroban) | Ejecutado Off-Chain (AI Review Auditor / Frontend / Supabase) |
 | :--- | :--- | :--- |
-| **Access Control & Gating** | `require_auth()` on all mutations, manual organizer approval/revocation, `5 → 3` free quota accounting, `Restricted` & `min_tier` check-in exclusion, 3-strike auto-escalation, and `EventAlreadyClosed` freezes. | UI tier previews, persona inspection, and form validation prior to wallet submission. |
-| **Financial Fee Settlement** | Immutable `fee_per_checkin` lock at event creation, overflow-safe `checked_mul`, idempotent `DataKey::FeeSettlement` keys, and atomic SAC `token::Client::transfer` to `treasury`. | Horizon Testnet XLM balance display and fee previews (`0` private keys in browser). |
-| **AI Review Auditing & Integrity** | Deterministic `evaluate_reputation_tier` scoring formula and immutable `BytesN<32>` `audit_hash` anchoring (`update_attendee_tier`, `rehabilitate_attendee`, `evaluate_reputation_tier`). | Zod schema validation, emotive/affinity bias dampening, `<untrusted_review>` prompt-injection isolation, optional LLM synthesis, and canonical SHA-256 `audit_hash` computation in `services/ai-review-auditor`. |
-| **State Queries & Custody** | Authoritative persistent/instance storage (`DataKey`) and typed `#[contractevent]` emissions. | Simulation-only Soroban RPC reads (`Account(pubKey, '0')`), Freighter zero-custody wallet connection, and off-chain metadata/review storage in RLS-protected Supabase tables. |
+| **Control de Acceso y Gating** | `require_auth()` en todas las mutaciones, aprobación/revocación manual de organizadores, contabilidad de cupo gratuito `5 → 3`, exclusión de `Restricted` y `min_tier`, escalamiento automático a 3 strikes y congelamiento `EventAlreadyClosed`. | Vistas previas de nivel en la UI, inspección de perfiles y validación de formularios antes de enviar a la billetera. |
+| **Liquidación Financiera de Comisiones** | Fijación inmutable de `fee_per_checkin` al crear el evento, `checked_mul` seguro contra overflow, claves idempotentes `DataKey::FeeSettlement` y transferencia atómica SAC `token::Client::transfer` a `treasury`. | Visualización de saldo XLM en Horizon Testnet y vistas previas de comisiones (`0` claves privadas en el navegador). |
+| **Auditoría IA e Integridad** | Fórmula determinística `evaluate_reputation_tier` y anclaje inmutable de `BytesN<32>` `audit_hash` (`update_attendee_tier`, `rehabilitate_attendee`, `evaluate_reputation_tier`). | Validación Zod, amortiguación de sesgo emotivo/afinidad, aislamiento `<untrusted_review>`, síntesis opcional con LLM y cálculo canónico SHA-256 `audit_hash` en `services/ai-review-auditor`. |
+| **Consultas de Estado y Custodia** | Almacenamiento autoritativo persistente/instancia (`DataKey`) y emisión tipada de `#[contractevent]`. | Lecturas simuladas contra Soroban RPC (`Account(pubKey, '0')`), conexión Freighter sin custodia y almacenamiento off-chain de metadatos/reseñas en tablas Supabase con RLS. |
 
-### Current Testnet Scope
-- **Live Testnet Protocol (`v1.20`):** All 21 Soroban contract functions, 14 unit/security tests, and 7 historical Testnet contract deployments (`v1.7` → `v1.20`) are deployed and verified on Stellar Testnet using the Native XLM SAC.
-- **Read-Only Live RPC + Interactive Preview UI:** The deployed Vercel frontend reads live on-chain state directly from Soroban Testnet RPC and Horizon while gracefully falling back to deterministic preview fixtures when inspecting unindexed historical feeds or offline environments.
-- **Co-Organizer Registry (`v1.20`):** `assign_event_co_organizer` and `get_event_co_organizer` anchor and verify delegated co-organizer assignments on-chain with non-zero `assignment_hash` audit trails; operational check-in and closure mutations currently remain restricted to the primary `event.organizer`.
+### Alcance Actual en Testnet
+- **Protocolo Activo en Testnet (`v1.20`):** Las 21 funciones del contrato Soroban, 14 pruebas unitarias/de seguridad y 7 despliegues históricos en Testnet (`v1.7` → `v1.20`) están desplegados y verificados usando el SAC nativo de XLM.
+- **RPC en Vivo de Solo Lectura + UI Interactiva:** El frontend desplegado en Vercel lee estado real directamente desde Soroban Testnet RPC y Horizon, con respaldo determinístico de vista previa cuando se inspeccionan feeds históricos no indexados o sin conexión.
+- **Registro de Co-Organizadores (`v1.20`):** `assign_event_co_organizer` y `get_event_co_organizer` anclan y verifican asignaciones delegadas on-chain con trazabilidad `assignment_hash` distinta de cero; las mutaciones operativas de check-in y cierre permanecen restringidas al `event.organizer` titular.
 
-### Concrete Engineering Milestones Required Before Mainnet
-1. **Production Historical Event Indexer:** Replace preview/RPC-snapshot ledger feeds with a dedicated Stellar Soroban event indexer (e.g., Mercury / Galexie / RPC `getEvents` worker) streaming all 11 `#[contractevent]` types into the RLS-protected Supabase `verification_ledger` tables with cursor-based pagination and reorg safety.
-2. **Scoped Co-Organizer Operational Delegation & Revocation:** Extend `validate_checkin` and `record_exclusion_attempt` with opt-in role-scoped checks against `DataKey::EventCoOrganizer(event_id, caller)`, plus a `revoke_event_co_organizer` entrypoint for primary organizers and admins.
-3. **End-to-End Wallet-Signed Mutation Flows & Server-Side Auditor Deployment:** Wire Freighter transaction signing (`signTransaction` + Soroban `prepareTransaction` / `sendTransaction`) for organizer check-ins/closures and host `services/ai-review-auditor` behind authenticated server-side HTTPS endpoints with rate limiting and HSM/multisig auditor key custody.
-4. **External Smart Contract & SAC Security Audit:** Complete an independent third-party Soroban Rust audit covering storage TTL/archival extension policies (`extend_ttl` on `Instance` and `Persistent` entries), SAC fee-token allowlisting (e.g., USDC SAC on Mainnet), admin/treasury multisig governance, and contract upgradeability (`update_current_contract_wasm`) governance controls.
-
----
-
-## 11. Frontend Architecture, Soroban RPC & Bundle Optimization (`frontend/`)
-
-- **E4C-Inspired Warm Editorial UI, Spanish Localization & Meridian Lisbon Geometry:**
-  - **Color & Surface Discipline:** Warm off-white editorial canvas (`#F7F6F1` paper, `#FCFBF7` surface, `#FFFFFF` elevated rounded-2xl cards with soft shadows), subtle `#E5E2D9` hairlines, high-contrast charcoal ink (`#111827`), emerald `#15803D` active indicators, and sweeping Meridian Lisbon-inspired golden curved linework (`#C89D3C`).
-  - **Typography & Iconography:** **Plus Jakarta Sans** (`500/600/700`) for display headings paired with italic underlined **Instrument Serif** accents, **Inter** for everyday Spanish UI copy (zero intimidating crypto jargon on primary screens), **JetBrains Mono** (`tabular-nums`) for technical controls/metrics, and uniform `1.75` Lucide stroke weights.
-  - **Strict MVP Role Entry Gate & Role-Scoped Views:**
-    1. **MVP Role Entry Gate (`RoleEntryGate.tsx`):** Clean, event-agnostic welcome screen (`Bienvenido a MeritGate.`) showing exclusively **`Soy organizador`** and **`Soy asistente`** on initial load, with a transparent MVP selector notice and `Privacidad y Términos` access.
-    2. **Organizer Dashboard (`OrganizerConsole.tsx`):** 2-tier layout with an uncluttered Hero + live `Meridian Builders · BA` poster and 3 actionable operational modules (`Cupo de eventos`, inline `Regla de acceso activa` selector `Nuevo / Plata / Oro`, and `Evaluación post-evento`), plus dedicated `Check-In` (attendance point strip, search, quick filters, `Marcar asistencia` vs. `Evaluar invitado` switcher, per-row eligibility reasons, 40px score micro-bars) and `Post-Evento` tabs with a prominent bottom **`← Volver al Inicio`** button.
-    3. **Attendee Dashboard (`AttendeePass.tsx`):** Strictly confidential personal pass view (matching 2-tier Hero + golden `PASE PERSONAL` card + 3 summary modules + `Próximos Encuentros` & `Mi Historial de Asistencia`) with zero exposure of other attendees' scores or evaluations.
-    4. **Event History (`VerificationLedger.tsx`), Privacy & Terms (`PrivacyTermsModal.tsx`), & Help Center (`HelpSupportModal.tsx`):** Activity KPIs and filterable ledger (`Historial del Evento`), plain-Spanish data minimization/consent/access-boundary modal (`Privacidad y Términos`), and troubleshooting modal with direct email support (`pablosebastian.gomez@bue.edu.ar`).
-    5. **Privacy-First Demo Data (`mockLedger.ts`):** All demo cards use pseudonymized identifiers (`Invitado #01 · Pase Verificado`, etc.) rather than real personal names paired with behavioral scores.
-- **Progressive Disclosure Technical Drawer (`Opciones técnicas` in `App.tsx` + `TestnetStatusBar.tsx`):**
-  - Keeps all technical controls (`Testnet RPC en vivo`, `v1.20` default auto-migrated via `meritgate:defaultVersion`, `Contrato y RPC` preset/custom inspector, `Sincronizar`, `Conectar billetera`, and `Pagar Testnet`) collapsed by default in the footer so non-technical testers get a distraction-free experience while reviewers have full Soroban/Freighter access in one click.
-- **Stellar Wallet Connection (Freighter) & Live Testnet Payment (`stellarWallet.ts`, `useStellarWallet.ts`, `TestnetPaymentModal.tsx`):**
-  - Integrates `@stellar/freighter-api` (`v6.0.1`) with strictly passive mount restore (`isConnected`, `isAllowed`, `getAddress`, `readFreighterNetwork` with `getNetworkDetails` fallback — never triggering interactive prompts on load), scoped rejection notices (`errorScope`), single-instance `WatchWalletChanges` cleanup, and Horizon Testnet XLM balance (`0.00 XLM · Sin fondos Testnet` + Friendbot link).
-  - Robust Testnet detection (`isTestnetNetwork` matching `'TESTNET'`, `'testnet'`, and `'Test SDF Network ; September 2015'`) with **`Cambiar a Testnet`** + **`Re-verificar`** guidance when Freighter is on `PUBLIC`.
-  - **In-App Testnet Payment (`TestnetPaymentModal.tsx`):** Builds native XLM payments via `@stellar/stellar-sdk` (`Horizon.Server` + `Operation.payment` + plain-text `Memo.text('SHIP-S97KF8')`), delegates signing strictly to Freighter (`signTransaction`, zero private key custody), waits for Horizon ledger confirmation, displays the plain-text memo, full copyable `txHash`, and direct **`https://stellar.expert/explorer/testnet/tx/<txHash>`** link, and logs confirmed payments in `Historial del Evento`.
-- **Vite Code-Splitting (`frontend/vite.config.ts`):**
-  - `manualChunks` splits `@stellar/stellar-sdk` + `@stellar/freighter-api`, `@stellar/stellar-base`, `react-vendor`, and `icons-vendor` into dedicated cacheable chunks, keeping the main entry bundle at **`131.04 kB`** (`31.00 kB` gzip) with **0 build warnings**.
+### Hitos de Ingeniería Requeridos Antes de Mainnet
+1. **Indexador Productivo de Eventos Históricos:** Reemplazar los feeds de vista previa/snapshot RPC por un indexador dedicado de eventos Soroban (p. ej., Mercury / Galexie / worker RPC `getEvents`) que vuelque los 11 tipos de `#[contractevent]` en las tablas `verification_ledger` de Supabase protegidas por RLS, con paginación por cursor y seguridad ante reorganizaciones.
+2. **Delegación Operativa Acotada y Revocación de Co-Organizadores:** Extender `validate_checkin` y `record_exclusion_attempt` con verificación opcional contra `DataKey::EventCoOrganizer(event_id, caller)`, más un entrypoint `revoke_event_co_organizer` para organizadores titulares y administradores.
+3. **Flujos End-to-End de Mutaciones Firmadas con Billetera y Despliegue Server-Side del Auditor:** Conectar firma Freighter (`signTransaction` + Soroban `prepareTransaction` / `sendTransaction`) para acreditaciones/cierres y alojar `services/ai-review-auditor` detrás de endpoints HTTPS autenticados con rate limiting y custodia HSM/multisig de la clave auditora.
+4. **Auditoría Externa de Contrato Inteligente y SAC:** Completar una auditoría independiente de terceros sobre el contrato Rust Soroban cubriendo políticas de TTL/extensión de archivo (`extend_ttl` en entradas `Instance` y `Persistent`), lista blanca de tokens SAC para comisiones (p. ej., USDC SAC en Mainnet), gobernanza multisig de admin/tesorería y controles de actualización del contrato (`update_current_contract_wasm`).
 
 ---
 
-## 12. Technology Stack & Repository Topology
+## 11. Arquitectura Frontend, Soroban RPC y Optimización de Bundle (`frontend/`)
 
-| Layer | Technologies | Path |
+- **UI Editorial Cálida Inspirada en E4C, Localización al Español y Geometría Meridian Lisbon:**
+  - **Disciplina de Color y Superficies:** Lienzo editorial blanco cálido (`#F7F6F1` papel, `#FCFBF7` superficie, tarjetas elevadas `#FFFFFF` `rounded-2xl` con sombras suaves), líneas sutiles `#E5E2D9`, tinta carbón de alto contraste (`#111827`), indicadores activos esmeralda `#15803D` y trazos curvos dorados estilo Meridian Lisbon (`#C89D3C`).
+  - **Tipografía e Iconografía:** **Plus Jakarta Sans** (`500/600/700`) para títulos principales combinada con acentos en cursiva subrayada **Instrument Serif**, **Inter** para textos cotidianos en español (cero jerga cripto intimidante en pantallas principales), **JetBrains Mono** (`tabular-nums`) para controles/métricas técnicas y trazos Lucide uniformes de `1.75`.
+  - **Selector Estricto de Rol MVP y Vistas Aisladas por Rol:**
+    1. **Selector Inicial de Rol (`RoleEntryGate.tsx`):** Pantalla de bienvenida limpia y agnóstica del evento (`Bienvenido a MeritGate.`) que muestra exclusivamente **`Soy organizador`** y **`Soy asistente`** al cargar, con aviso transparente de selector MVP y acceso a `Privacidad y Términos`.
+    2. **Panel de Organizador (`OrganizerConsole.tsx`):** Diseño en 2 niveles con Hero despejado + tarjeta en vivo `Meridian Builders · BA` y 3 módulos operativos (`Cupo de eventos`, selector en línea `Regla de acceso activa` `Nuevo / Plata / Oro` y `Evaluación post-evento`), más pestañas dedicadas de `Check-In` (barra de estado, búsqueda, filtros rápidos, selector `Marcar asistencia` vs. `Evaluar invitado`, motivos de elegibilidad por fila, micro-barras de puntaje de 40px) y `Post-Evento` con botón inferior destacado **`← Volver al Inicio`**.
+    3. **Pase de Asistente (`AttendeePass.tsx`):** Vista estrictamente confidencial del pase personal (Hero en 2 niveles + tarjeta dorada `PASE PERSONAL` + 3 módulos resumen + `Próximos Encuentros` y `Mi Historial de Asistencia`) con cero exposición de puntajes o evaluaciones de terceros.
+    4. **Historial del Evento (`VerificationLedger.tsx`), Privacidad y Términos (`PrivacyTermsModal.tsx`) y Centro de Ayuda (`HelpSupportModal.tsx`):** KPIs de actividad y registro filtrable (`Historial del Evento`), modal en español claro sobre minimización de datos, consentimiento y límites de acceso (`Privacidad y Términos`), y modal de soporte con correo directo (`pablosebastian.gomez@bue.edu.ar`).
+    5. **Datos de Demostración con Privacidad Primero (`mockLedger.ts`):** Todas las tarjetas de demostración usan identificadores pseudonimizados (`Invitado #01 · Pase Verificado`, etc.) en lugar de nombres personales reales asociados a puntajes conductuales.
+- **Cajón Técnico de Divulgación Progresiva (`Opciones técnicas` en `App.tsx` + `TestnetStatusBar.tsx`):**
+  - Mantiene todos los controles técnicos (`Testnet RPC en vivo`, versión `v1.20` por defecto migrada automáticamente vía `meritgate:defaultVersion`, inspector de presets/personalizado `Contrato y RPC`, `Sincronizar`, `Conectar billetera` y `Pagar Testnet`) colapsados por defecto en el pie de página para ofrecer una experiencia libre de distracciones a usuarios no técnicos y acceso completo en un clic para revisores.
+- **Conexión de Billetera Stellar (Freighter) y Pago en Vivo en Testnet (`stellarWallet.ts`, `useStellarWallet.ts`, `TestnetPaymentModal.tsx`):**
+  - Integra `@stellar/freighter-api` (`v6.0.1`) con restauración estrictamente pasiva al montar (`isConnected`, `isAllowed`, `getAddress`, `readFreighterNetwork` con fallback a `getNetworkDetails` — nunca dispara popups interactivos al cargar), avisos de rechazo acotados (`errorScope`), limpieza de instancia única de `WatchWalletChanges` y saldo XLM en Horizon Testnet (`0.00 XLM · Sin fondos Testnet` + enlace a Friendbot).
+  - Detección robusta de Testnet (`isTestnetNetwork` aceptando `'TESTNET'`, `'testnet'` y `'Test SDF Network ; September 2015'`) con guía **`Cambiar a Testnet`** + **`Re-verificar`** cuando Freighter está en `PUBLIC`.
+  - **Pago Testnet Dentro de la App (`TestnetPaymentModal.tsx`):** Construye pagos nativos de XLM vía `@stellar/stellar-sdk` (`Horizon.Server` + `Operation.payment` + `Memo.text('SHIP-S97KF8')` en texto plano), delega la firma estrictamente a Freighter (`signTransaction`, cero custodia de claves privadas), espera la confirmación del ledger en Horizon, muestra el memo, el `txHash` completo copiable y el enlace directo **`https://stellar.expert/explorer/testnet/tx/<txHash>`**, y registra los pagos confirmados en `Historial del Evento`.
+- **División de Código con Vite (`frontend/vite.config.ts`):**
+  - `manualChunks` separa `@stellar/stellar-sdk` + `@stellar/freighter-api`, `@stellar/stellar-base`, `react-vendor` e `icons-vendor` en chunks cacheables dedicados, manteniendo el bundle principal en **`131.04 kB`** (`31.00 kB` gzip) con **0 advertencias de compilación**.
+
+---
+
+## 12. Stack Tecnológico y Topología del Repositorio
+
+| Capa | Tecnologías | Ruta |
 | :--- | :--- | :--- |
-| **Smart Contract** | Rust (`no_std`), `soroban-sdk 25.0.1`, `wasm32v1-none` | `contracts/merit_gate/` |
-| **Frontend** | React 18, TypeScript 5.7 (strict), Vite 6, Tailwind CSS 3, `@stellar/stellar-sdk`, `@stellar/freighter-api`, Lucide | `frontend/` |
-| **Deployment Manifest** | Versioned JSON manifest driving default Contract ID & Event ID | `frontend/src/config/testnetDeployments.json` |
-| **AI Review Auditor** | Node.js 22, TypeScript (`NodeNext`), Zod 3, `node:crypto` SHA-256, `node:test` | `services/ai-review-auditor/` |
-| **Database** | PostgreSQL / Supabase Migrations with Row-Level Security (RLS) | `supabase/migrations/0001_meritgate_schema.sql` |
+| **Contrato Inteligente** | Rust (`no_std`), `soroban-sdk 25.0.1`, `wasm32v1-none` | `contracts/merit_gate/` |
+| **Frontend** | React 18, TypeScript 5.7 (estricto), Vite 6, Tailwind CSS 3, `@stellar/stellar-sdk`, `@stellar/freighter-api`, Lucide | `frontend/` |
+| **Manifiesto de Despliegues** | Manifiesto JSON versionado que define Contract ID y Event ID por defecto | `frontend/src/config/testnetDeployments.json` |
+| **Auditor de Reseñas IA** | Node.js 22, TypeScript (`NodeNext`), Zod 3, `node:crypto` SHA-256, `node:test` | `services/ai-review-auditor/` |
+| **Base de Datos** | PostgreSQL / Migraciones Supabase con Row-Level Security (RLS) | `supabase/migrations/0001_meritgate_schema.sql` |
 | **CI / CD** | GitHub Actions (`ci.yml`, `deploy-pages.yml`) + Vercel (`frontend/vercel.json`) | `.github/workflows/`, `frontend/vercel.json` |
 
 ---
 
-## 13. Continuous Integration & Verification Suite
+## 13. Integración Continua y Suite de Verificación
 
 ### CI / GitHub Actions
 
-- **Workflow:** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (runs automatically on every `push` and `pull_request` to `main`, plus `workflow_dispatch`).
-- **Actions Dashboard:** `https://github.com/pablosebastiangomez-dev/MeritGate/actions`
-- **Verified Green CI Run Example:** `https://github.com/pablosebastiangomez-dev/MeritGate/actions/runs/49209821121`
-- **Verification Run URL Format:** `https://github.com/pablosebastiangomez-dev/MeritGate/actions/runs/<RUN_ID>`
+- **Workflow:** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (se ejecuta automáticamente en cada `push` y `pull_request` hacia `main`, además de `workflow_dispatch`).
+- **Panel de Actions:** `https://github.com/pablosebastiangomez-dev/MeritGate/actions`
+- **Ejemplo de Ejecución Verde Verificada:** `https://github.com/pablosebastiangomez-dev/MeritGate/actions/runs/49209821121`
+- **Formato de URL de Ejecución:** `https://github.com/pablosebastiangomez-dev/MeritGate/actions/runs/<RUN_ID>`
 
-Every push and pull request to `main` executes **three independent CI jobs** on `ubuntu-latest`:
+Cada `push` y `pull_request` a `main` ejecuta **tres jobs de CI independientes** sobre `ubuntu-latest`:
 
-1. **`soroban-contract`** (Cargo cache via `actions/cache@v4` for `~/.cargo/registry`, `~/.cargo/git`, `contracts/merit_gate/target`):
-   - `cargo test --manifest-path contracts/merit_gate/Cargo.toml --lib --locked` — executes all **14 Soroban unit & security tests**:
+1. **`soroban-contract`** (caché de Cargo vía `actions/cache@v4` para `~/.cargo/registry`, `~/.cargo/git` y `contracts/merit_gate/target`):
+   - `cargo test --manifest-path contracts/merit_gate/Cargo.toml --lib --locked` — ejecuta las **14 pruebas unitarias y de seguridad de Soroban**:
      1. `test_manual_organizer_approval_early_adopter_vs_standard_quota`
      2. `test_event_creation_consumes_free_quota_then_requires_fee_mode`
      3. `test_tier_updates_with_audit_hash_and_checkin_gating`
@@ -374,107 +374,107 @@ Every push and pull request to `main` executes **three independent CI jobs** on 
      12. `test_settle_validation_fee_post_quota_and_guards`
      13. `test_evaluate_reputation_tier_promotions_demotions_and_guards`
      14. `test_assign_event_co_organizer_and_guards`
-   - `cargo clippy --manifest-path contracts/merit_gate/Cargo.toml --lib --tests -- -D warnings` — enforces zero compiler/lint warnings (1:1 parity with local verification).
-   - `cargo build --manifest-path contracts/merit_gate/Cargo.toml --target wasm32v1-none --release` — verifies production Soroban WASM compilation.
+   - `cargo clippy --manifest-path contracts/merit_gate/Cargo.toml --lib --tests -- -D warnings` — exige cero advertencias de compilador/linter (paridad 1:1 con verificación local).
+   - `cargo build --manifest-path contracts/merit_gate/Cargo.toml --target wasm32v1-none --release` — verifica la compilación WASM de producción para Soroban.
 2. **`ai-review-auditor`**:
-   - `npm ci && npm test` (`tsc && node --test dist/evaluator.test.js`) — verifies strict TypeScript compilation, Zod Stellar key validation, deterministic 64-char SHA-256 `auditHashHex`, emotive bias dampening, prompt-injection detection, and `Restricted` incident caps (**2/2 passing**).
+   - `npm ci && npm test` (`tsc && node --test dist/evaluator.test.js`) — verifica compilación estricta de TypeScript, validación Zod de claves Stellar, `auditHashHex` SHA-256 determinístico de 64 caracteres, amortiguación de sesgo emotivo, detección de prompt-injection y topes de incidentes `Restricted` (**2/2 aprobadas**).
 3. **`frontend-verification`**:
-   - `npm ci && npm run lint && npm run build` (`tsc --noEmit`, `tsc -b && vite build`) — verifies zero TypeScript errors and zero-warning split bundle output.
+   - `npm ci && npm run lint && npm run build` (`tsc --noEmit`, `tsc -b && vite build`) — verifica cero errores de TypeScript y build dividido sin advertencias.
 
 ---
 
-## 14. Complete Version History (`v1.1` → `v1.20`)
+## 14. Historial Completo de Versiones (`v1.1` → `v1.20`)
 
-MeritGate increments the minor version (`1.x`) for each feature and engineering milestone:
+MeritGate incrementa su versión menor (`1.x`) en cada hito funcional y de ingeniería:
 
-- **`v1.1` — Curated Organizer Approval & `5 → 3` Free Event Quota:** Implemented `MeritGateContract` atomic `__constructor`, `approve_organizer` (`5` free events for early adopters, `3` for standard), `revoke_organizer`, and quota-aware `create_event`.
-- **`v1.2` — Reputation Tiers, Check-In Gating & Pay-Per-Validated-Attendee Fees:** Added `Tier` (`Restricted`, `New`, `Silver`, `Gold`), `update_attendee_tier` with `BytesN<32>` `audit_hash`, and `validate_checkin` with threshold enforcement, duplicate protection, and SAC token fee settlement.
-- **`v1.3` — AI Review Auditor Service & Anti-Bias Guardrails:** Added server-side TypeScript evaluation service (`services/ai-review-auditor`) with Zod validation, emotive/affinity bias dampening, `<untrusted_review>` prompt-injection isolation, deterministic SHA-256 audit hashing, HTTP API, and unit tests.
-- **`v1.4` — Editorial Precision-Ledger Frontend & Supabase RLS Schema:** Built responsive 3-view UI (`Organizer Console`, `Attendee Pass`, `Verification Ledger`) on `#F7F5F0` editorial palette and PostgreSQL schema (`0001_meritgate_schema.sql`) with strict RLS policies.
-- **`v1.5` — GitHub Pages Automated Deployment:** Added `.github/workflows/deploy-pages.yml` and conditional Vite `base` path.
-- **`v1.6` — Audit Hardening, Typed Contract Events & Multi-Stack CI:** Upgraded contract events to `#[contractevent]` (zero warnings), expanded Soroban security tests to 8, and added `.github/workflows/ci.yml`.
-- **`v1.7` — First Live Stellar Testnet Deployment & On-Chain Verification:** Compiled optimized Soroban WASM (`15,679 bytes`), deployed `CD25...NFTZ` on Stellar Testnet, and executed a verified live `approve_organizer` transaction.
-- **`v1.8` — Vercel Production Frontend Deployment:** Added `frontend/vercel.json` and deployed the MeritGate frontend to Vercel production (`https://frontend-roan-one-69.vercel.app`).
-- **`v1.9` — Organizer UI Cleanup & Built-In Help Center:** Replaced provisional "Manually Approved" UI badge copy with `Verified Organizer` and added `HelpSupportModal.tsx` with quick troubleshooting + direct email support (`pablosebastian.gomez@bue.edu.ar`).
-- **`v1.10` — New On-Chain Function `record_exclusion_attempt` & 3-Strike Escalation:** Added `record_exclusion_attempt` with false-exclusion protection, strike tracking, auto-escalation to `Tier::Restricted` (`trust_score <= 25`), unit test (9/9), and live Testnet TX.
-- **`v1.11` — New On-Chain Function `rehabilitate_attendee` (Multi-Actor Testnet):** Added auditor/admin rehabilitation (`Restricted → New`, `trust_score = 50`, `excluded_attempts = 0`, non-zero `audit_hash`), unit test (10/10), and live multi-actor Testnet TX.
-- **`v1.12` — New On-Chain Function `close_event` & Event Lifecycle Freeze:** Added `close_event` with non-zero `closing_hash`, `EventAlreadyClosed` freeze guards, `EventClosureReceipt`, unit test (11/11), and live multi-actor Testnet TX.
-- **`v1.13` — Live Soroban Testnet RPC Read Integration:** Added `@stellar/stellar-sdk` read-only simulation client (`sorobanClient.ts`), `useSorobanState`, and `TestnetStatusBar` across all three views with `Live Testnet RPC` vs `Preview / Fallback` badging.
-- **`v1.14` — New On-Chain Function `settle_validation_fee` (Live SAC XLM Transfer):** Added post-free-quota batch settlement via Native XLM SAC (`NoPendingFees`, `AlreadySettled`, `checked_mul`), unit test (12/12), and live `0.10 XLM` Testnet transfer TX.
-- **`v1.15` — New On-Chain Function `evaluate_reputation_tier` (Deterministic Promotion/Demotion):** Added on-chain deterministic trust-score & tier evaluation from stored check-ins/strikes + audited review score, unit test (13/13), and live Testnet promotion (`New → Silver`) TX.
-- **`v1.16` — Runtime Contract Selector (`localStorage`) & `v1.15` Default:** Added deployment preset buttons, custom `C...` input persisted in `localStorage`, and one-click `Reset v1.15` in `TestnetStatusBar`.
-- **`v1.17` — Versioned Deployment Manifest (`testnetDeployments.json`) & Vercel Build Hardening:** Centralized Testnet deployments + per-deployment `defaultEventId` in `frontend/src/config/testnetDeployments.json` and pinned `installCommand`/`buildCommand`/`outputDirectory` in `frontend/vercel.json`.
-- **`v1.18` — Vite Bundle Code-Splitting (`manualChunks`):** Split `@stellar/*`, `react-vendor`, and `icons-vendor` into dedicated chunks, reducing the main app bundle from `812.54 kB` to `62.10 kB` (`16.57 kB` gzip) at `v1.18` (currently **`131.04 kB`** / `31.00 kB` gzip after wallet payment, Spanish localization, role gate, and editorial redesign) with zero build warnings.
-- **`v1.19` — Stellar Wallet (Freighter) Connection & Live Testnet XLM Balance:** Added zero-custody Freighter wallet detection, persistent session restore, live Horizon Testnet XLM balance (with graceful `404` unfunded handling), network mismatch warnings, and one-click `Use Connected Wallet` inspector integration across all three views.
-- **`v1.20` — New On-Chain Function `assign_event_co_organizer` (Delegated Event Co-Organizers):** Added `assign_event_co_organizer` + `get_event_co_organizer` with `CoOrganizerAssignmentReceipt`, `CoOrganizerAssignedEvent`, `DataKey::EventCoOrganizer`, `AlreadyAssigned = 14`, unit test (`14/14`), and dedicated multi-actor Testnet TX (`0ea821d4…4abcb5`).
-- **Post-`v1.20` UX, Payment, Privacy & Editorial Redesign (on `main`, active contract `v1.20`):**
-  - **In-App Freighter Testnet Payment ("Pago al toque" `SHIP-S97KF8`):** Added `sendTestnetXlmPayment` (`Horizon.Server` + `Memo.text('SHIP-S97KF8')` + Freighter `signTransaction`), `TestnetPaymentModal.tsx` with plain-text memo, full copyable `txHash`, Stellar Expert link, robust `isTestnetNetwork` + `getNetworkDetails` fallback, `Cambiar a Testnet` / `Re-verificar` UX, and passive-only mount restore with scoped rejection notices (`errorScope`).
-  - **Full Spanish Localization & E4C + Meridian Lisbon Redesign:** Localized 100% of the UI to plain, everyday Spanish (`index.html` `lang="es"`, `Oro`/`Plata`/`Nuevo`/`Restringido` labels), introduced warm `#F7F6F1` editorial styling with `Instrument Serif` accents and `#C89D3C` curved Meridian linework, and tucked all technical RPC/wallet controls inside a collapsed-by-default `Opciones técnicas` footer drawer.
-  - **Strict MVP Role Gate & Mission 06 Privacy Guardrails:** Added `RoleEntryGate.tsx` (`Bienvenido a MeritGate.` with strictly `Soy organizador` vs. `Soy asistente`), isolated Organizer and Attendee dashboards (with `Cambiar rol (MVP)`), pseudonymized demo guests (`Invitado #01 · Pase Verificado`), added `PrivacyTermsModal.tsx` (`Privacidad y Términos`), and refined both dashboards into balanced 2-tier layouts with zero duplicate actions.
+- **`v1.1` — Aprobación Curada de Organizadores y Cupo Gratuito `5 → 3`:** Se implementó `__constructor` atómico en `MeritGateContract`, `approve_organizer` (`5` eventos gratis para early adopters, `3` para estándar), `revoke_organizer` y `create_event` con control de cupo.
+- **`v1.2` — Niveles de Reputación, Gating en Check-In y Comisiones por Asistente Validado:** Se agregaron `Tier` (`Restricted`, `New`, `Silver`, `Gold`), `update_attendee_tier` con `BytesN<32>` `audit_hash` y `validate_checkin` con umbral mínimo, protección contra duplicados y liquidación SAC.
+- **`v1.3` — Servicio AI Review Auditor y Guardrails Anti-Sesgo:** Se creó el servicio TypeScript del lado servidor (`services/ai-review-auditor`) con validación Zod, amortiguación de sesgo emotivo/afinidad, aislamiento `<untrusted_review>` contra prompt-injection, hashing SHA-256 determinístico, API HTTP y pruebas unitarias.
+- **`v1.4` — Frontend Editorial de Precisión y Esquema Supabase con RLS:** Se construyó la interfaz responsiva en 3 vistas (`Panel de Organizador`, `Pase de Asistente`, `Historial del Evento`) y el esquema PostgreSQL (`0001_meritgate_schema.sql`) con políticas RLS estrictas.
+- **`v1.5` — Despliegue Automatizado en GitHub Pages:** Se agregó `.github/workflows/deploy-pages.yml` y `base` condicional en Vite.
+- **`v1.6` — Endurecimiento de Auditoría, Eventos Tipados y CI Multi-Stack:** Se migraron los eventos del contrato a `#[contractevent]` (cero advertencias), se ampliaron las pruebas de seguridad a 8 y se incorporó `.github/workflows/ci.yml`.
+- **`v1.7` — Primer Despliegue en Vivo en Stellar Testnet y Verificación On-Chain:** Se compiló el WASM optimizado (`15,679 bytes`), se desplegó `CD25...NFTZ` en Testnet y se ejecutó una transacción real `approve_organizer`.
+- **`v1.8` — Despliegue Productivo del Frontend en Vercel:** Se agregó `frontend/vercel.json` y se desplegó en producción (`https://frontend-roan-one-69.vercel.app`).
+- **`v1.9` — Limpieza de UI de Organizador y Centro de Ayuda Integrado:** Se refinó la insignia de estado de organizador y se incorporó `HelpSupportModal.tsx` con resolución rápida de problemas y correo directo (`pablosebastian.gomez@bue.edu.ar`).
+- **`v1.10` — Nueva Función On-Chain `record_exclusion_attempt` y Escalamiento a 3 Strikes:** Se agregó `record_exclusion_attempt` con protección ante exclusiones falsas, conteo de strikes, escalamiento automático a `Tier::Restricted` (`trust_score <= 25`), prueba unitaria (9/9) y TX en vivo en Testnet.
+- **`v1.11` — Nueva Función On-Chain `rehabilitate_attendee` (Testnet Multi-Actor):** Se agregó rehabilitación por auditor/admin (`Restricted → New`, `trust_score = 50`, `excluded_attempts = 0`, `audit_hash` no nulo), prueba unitaria (10/10) y TX multi-actor en Testnet.
+- **`v1.12` — Nueva Función On-Chain `close_event` y Congelamiento de Ciclo de Vida:** Se agregó `close_event` con `closing_hash` no nulo, guardas `EventAlreadyClosed`, `EventClosureReceipt`, prueba unitaria (11/11) y TX multi-actor en Testnet.
+- **`v1.13` — Integración de Lectura en Vivo contra Soroban Testnet RPC:** Se agregaron el cliente de simulación `@stellar/stellar-sdk` (`sorobanClient.ts`), `useSorobanState` y `TestnetStatusBar` con indicadores de `Testnet RPC en vivo` vs. vista previa.
+- **`v1.14` — Nueva Función On-Chain `settle_validation_fee` (Transferencia SAC XLM en Vivo):** Se agregó liquidación por lotes post-cupo gratuito vía SAC XLM nativo (`NoPendingFees`, `AlreadySettled`, `checked_mul`), prueba unitaria (12/12) y transferencia real de `0.10 XLM` en Testnet.
+- **`v1.15` — Nueva Función On-Chain `evaluate_reputation_tier` (Ascenso/Descenso Determinístico):** Se agregó evaluación determinística on-chain del puntaje de confianza y nivel a partir de check-ins/strikes almacenados y reseña auditada, prueba unitaria (13/13) y ascenso en vivo (`New → Silver`) en Testnet.
+- **`v1.16` — Selector de Contrato en Tiempo de Ejecución (`localStorage`) y Default `v1.15`:** Se agregaron botones de presets de despliegue, entrada personalizada `C...` persistida en `localStorage` y restablecimiento en un clic en `TestnetStatusBar`.
+- **`v1.17` — Manifiesto Versionado de Despliegues (`testnetDeployments.json`) y Endurecimiento de Build en Vercel:** Se centralizaron los despliegues de Testnet y `defaultEventId` en `frontend/src/config/testnetDeployments.json` y se fijaron `installCommand`/`buildCommand`/`outputDirectory` en `frontend/vercel.json`.
+- **`v1.18` — División de Código Vite (`manualChunks`):** Se separaron `@stellar/*`, `react-vendor` e `icons-vendor` en chunks independientes, reduciendo el bundle principal de `812.54 kB` a `62.10 kB` (`16.57 kB` gzip) en `v1.18` (actualmente **`131.04 kB`** / `31.00 kB` gzip tras incorporar pagos con billetera, localización al español, selector de rol y rediseño editorial) con cero advertencias.
+- **`v1.19` — Conexión de Billetera Stellar (Freighter) y Saldo XLM en Testnet:** Se agregó detección sin custodia de Freighter, restauración pasiva de sesión, saldo XLM en vivo desde Horizon Testnet (con manejo limpio de cuentas `404` sin fondos) y advertencias de red incorrecta.
+- **`v1.20` — Nueva Función On-Chain `assign_event_co_organizer` (Co-Organizadores Delegados):** Se agregaron `assign_event_co_organizer` + `get_event_co_organizer` con `CoOrganizerAssignmentReceipt`, `CoOrganizerAssignedEvent`, `DataKey::EventCoOrganizer`, `AlreadyAssigned = 14`, prueba unitaria (`14/14`) y TX multi-actor en Testnet (`0ea821d4…4abcb5`).
+- **Mejoras Post-`v1.20` de UX, Pagos, Privacidad y Rediseño Editorial (en `main`, contrato activo `v1.20`):**
+  - **Pago Testnet en la App ("Pago al toque" `SHIP-S97KF8`):** Se agregaron `sendTestnetXlmPayment` (`Horizon.Server` + `Memo.text('SHIP-S97KF8')` + Freighter `signTransaction`), `TestnetPaymentModal.tsx` con memo en texto plano, `txHash` copiable, enlace a Stellar Expert, detección robusta `isTestnetNetwork` + fallback `getNetworkDetails`, flujo `Cambiar a Testnet` / `Re-verificar` y restauración pasiva al montar con avisos acotados (`errorScope`).
+  - **Localización Completa al Español y Rediseño E4C + Meridian Lisbon:** Se localizó el 100% de la interfaz al español cotidiano (`index.html` `lang="es"`, niveles `Oro`/`Plata`/`Nuevo`/`Restringido`), se incorporó la estética editorial cálida `#F7F6F1` con acentos `Instrument Serif` y curvas doradas `#C89D3C`, y se agruparon los controles técnicos dentro de `Opciones técnicas` colapsado por defecto.
+  - **Selector Estricto de Rol MVP y Guardrails de Privacidad (Misión 06):** Se sumó `RoleEntryGate.tsx` (`Bienvenido a MeritGate.` con exclusivamente `Soy organizador` vs. `Soy asistente`), aislamiento estricto entre paneles (`Cambiar rol (MVP)`), invitados de demostración pseudonimizados (`Invitado #01 · Pase Verificado`), `PrivacyTermsModal.tsx` (`Privacidad y Términos`) y paneles balanceados en 2 niveles sin acciones duplicadas.
 
 ---
 
-## 15. Live Deployments & Stellar Testnet Verification
+## 15. Despliegues en Vivo y Verificación en Stellar Testnet
 
-### Multi-Actor Testnet Identities Used
-- **`meritgate-admin` (Admin / Auditor / Treasury):** `GCZRT2JSG7JMFBLOLT4SWEBVQBO6DBWWUOPECO62N42J2PLXUXZZPBBO`
-- **`meritgate-organizer` (Curated Organizer):** `GC3NERVWXH7RJ63JDX62ASTBR3UYCNMRYIKSEI7Y36MDRBSXTY73CLRW`
-- **`meritgate-attendee` (Attendee):** `GAGNRMKT4ICBV34P3ELIPFON6775EVLJ2KEWXNWAUD4SLFWY6G677HCR`
-- **Fee Token (Native XLM SAC on Testnet):** `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`
+### Identidades Multi-Actor Utilizadas en Testnet
+- **`meritgate-admin` (Admin / Auditor / Tesorería):** `GCZRT2JSG7JMFBLOLT4SWEBVQBO6DBWWUOPECO62N42J2PLXUXZZPBBO`
+- **`meritgate-organizer` (Organizador Curado):** `GC3NERVWXH7RJ63JDX62ASTBR3UYCNMRYIKSEI7Y36MDRBSXTY73CLRW`
+- **`meritgate-attendee` (Asistente):** `GAGNRMKT4ICBV34P3ELIPFON6775EVLJ2KEWXNWAUD4SLFWY6G677HCR`
+- **Token de Comisiones (SAC XLM Nativo en Testnet):** `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`
 
-### Consolidated Testnet Verification Matrix
+### Matriz Consolidada de Verificación en Testnet
 
-| Release | New Public Function | Contract ID | WASM Size | Live Invocation TX (Stellar Expert) |
+| Versión | Nueva Función Pública | Contract ID | Tamaño WASM | TX en Vivo (Stellar Expert) |
 | :--- | :--- | :--- | :---: | :--- |
-| **`v1.7`** | `approve_organizer` (initial deploy) | `CD25DDXJCYBF72GGIKAE55R6OGIRQ77RGJKUBYU6N3TEYMJYZI7LNFTZ` | 15,679 B | [ddb32c66…71ea04](https://stellar.expert/explorer/testnet/tx/ddb32c665256374737fc2ce6b4ab3c6d3beb3332d4c587c2073a7687fa71ea04) |
+| **`v1.7`** | `approve_organizer` (despliegue inicial) | `CD25DDXJCYBF72GGIKAE55R6OGIRQ77RGJKUBYU6N3TEYMJYZI7LNFTZ` | 15,679 B | [ddb32c66…71ea04](https://stellar.expert/explorer/testnet/tx/ddb32c665256374737fc2ce6b4ab3c6d3beb3332d4c587c2073a7687fa71ea04) |
 | **`v1.10`** | `record_exclusion_attempt` | `CDEMD2LGRAGBEY35CBPS6ILPMDTLNAFC2MUPFFV5HTQ6DMDDJBAYX6A6` | 17,724 B | [147d0c5d…28e396](https://stellar.expert/explorer/testnet/tx/147d0c5dad6aa339c7cfeec974066137e0bf9660ebb7e7e77508466ece28e396) |
 | **`v1.11`** | `rehabilitate_attendee` | `CAYNXF2G42XABEF6NUQNICUGL6X3ORTSJWEKAK5OOCNEEY72TMQ2BH3Y` | 19,378 B | [80194782…a37272](https://stellar.expert/explorer/testnet/tx/801947825c62ca8de5463473a754436e0ec1050e953f50ee764ffcfa46a37272) |
 | **`v1.12`** | `close_event` | `CCU4CROZUQEJS4CUGMCOOH5EFH5W6URSGYYJ7UBFVHB6HIG5RSLXRCWO` | 21,261 B | [d2d5e422…77ba9a](https://stellar.expert/explorer/testnet/tx/d2d5e422827afca05c8395d4f46fd7fc2f66f841e89b595582a75a24b977ba9a) |
 | **`v1.14`** | `settle_validation_fee` (`0.10 XLM` SAC) | `CAPHTYZJT2J2YYDX6FJ2S5XQRH2LSBHCYLX5HVHMYKCEFO66RQXYC2Y2` | 24,523 B | [b8caa175…064a4f](https://stellar.expert/explorer/testnet/tx/b8caa175934c404612ec0bc0eddee57a51c7f8e83243ac6b9088ba69f8064a4f) |
 | **`v1.15`** | `evaluate_reputation_tier` (`New → Silver`) | `CAAV6WTQ3R66NFTUSARSAWCTRCLYMOIWYX63IXQHPR2S43CX2FGJO4P3` | 27,168 B | [10ad8b4c…bc6f1b](https://stellar.expert/explorer/testnet/tx/10ad8b4c79b5d0bb4ae19ef75032fa240531784aafbc88b9640eb06b3bbc6f1b) |
-| **`v1.20`** | `assign_event_co_organizer` (Event `#3001`) | `CDQXXKPEAPXIX3E345XAS4IHT5I7O4WE2EO2DS3D2K5ZE2TLZCG4FSVK` | 29,555 B | [0ea821d4…4abcb5](https://stellar.expert/explorer/testnet/tx/0ea821d48eb526e41f1c052c525fe3f0661ad695cd7b5745588fd2e5434abcb5) |
-| **App Payment** | In-app Freighter `Operation.payment` (`1 XLM`, memo `SHIP-S97KF8`, Ledger `#6271178`) | Native XLM (Horizon Testnet) | — | [b042424e…e2789f](https://stellar.expert/explorer/testnet/tx/b042424e36b15224032f5519c38419f3d1367cc195e49dd3d0f70bb305e2789f) |
+| **`v1.20`** | `assign_event_co_organizer` (Evento `#3001`) | `CDQXXKPEAPXIX3E345XAS4IHT5I7O4WE2EO2DS3D2K5ZE2TLZCG4FSVK` | 29,555 B | [0ea821d4…4abcb5](https://stellar.expert/explorer/testnet/tx/0ea821d48eb526e41f1c052c525fe3f0661ad695cd7b5745588fd2e5434abcb5) |
+| **Pago en App** | Freighter `Operation.payment` (`1 XLM`, memo `SHIP-S97KF8`, Ledger `#6271178`) | XLM Nativo (Horizon Testnet) | — | [b042424e…e2789f](https://stellar.expert/explorer/testnet/tx/b042424e36b15224032f5519c38419f3d1367cc195e49dd3d0f70bb305e2789f) |
 
 ---
 
-## 16. Full-Stack Verification & Vercel Configuration
+## 16. Verificación Full-Stack y Configuración de Vercel
 
-### Local Commands
+### Comandos Locales
 ```bash
-# 1. Soroban Smart Contract Unit & Security Tests (14/14) + Clippy (0 warnings)
+# 1. Pruebas unitarias y de seguridad del contrato Soroban (14/14) + Clippy (0 advertencias)
 cargo test --manifest-path contracts/merit_gate/Cargo.toml --lib --locked
 cargo clippy --manifest-path contracts/merit_gate/Cargo.toml --lib --tests -- -D warnings
 
-# 2. Build Optimized Soroban WASM
+# 2. Compilar WASM optimizado de Soroban
 stellar contract build --manifest-path contracts/merit_gate/Cargo.toml --optimize
 
-# 3. AI Review Auditor Service Tests (2/2)
+# 3. Pruebas del servicio AI Review Auditor (2/2)
 npm --prefix services/ai-review-auditor ci
 npm --prefix services/ai-review-auditor test
 
-# 4. Frontend Strict Typecheck & Split Production Build
+# 4. Chequeo estricto de tipos y build dividido de producción del frontend
 npm --prefix frontend ci
 npm --prefix frontend run lint
 npm --prefix frontend run build
 ```
 
-### Vercel Build Settings & Environment Variables (`frontend/`)
+### Configuración de Build y Variables de Entorno en Vercel (`frontend/`)
 
-Pinned in `frontend/vercel.json` (and configurable under **Vercel → Project Settings → Build & Development Settings**):
+Fijado en `frontend/vercel.json` (y configurable en **Vercel → Project Settings → Build & Development Settings**):
 - **Root Directory:** `frontend`
 - **Install Command:** `npm ci`
 - **Build Command:** `npm run build`
 - **Output Directory:** `dist`
 
-Default Contract ID and Event ID load automatically from `frontend/src/config/testnetDeployments.json` (`v1.20`). Optional `VITE_*` overrides:
+El Contract ID y Event ID por defecto se cargan automáticamente desde `frontend/src/config/testnetDeployments.json` (`v1.20`). Variables `VITE_*` opcionales:
 
-| Variable | Recommended Testnet Value |
+| Variable | Valor Recomendado en Testnet |
 | :--- | :--- |
-| `VITE_STELLAR_NETWORK` | `TESTNET` *(default)* |
-| `VITE_SOROBAN_RPC_URL` | `https://soroban-testnet.stellar.org` *(fallback alias: `VITE_STELLAR_RPC_URL`)* |
+| `VITE_STELLAR_NETWORK` | `TESTNET` *(por defecto)* |
+| `VITE_SOROBAN_RPC_URL` | `https://soroban-testnet.stellar.org` *(alias de respaldo: `VITE_STELLAR_RPC_URL`)* |
 | `VITE_HORIZON_TESTNET_URL` | `https://horizon-testnet.stellar.org` |
 | `VITE_STELLAR_NETWORK_PASSPHRASE` | `Test SDF Network ; September 2015` |
-| `VITE_SOROBAN_CONTRACT_ID` | `CDQXXKPEAPXIX3E345XAS4IHT5I7O4WE2EO2DS3D2K5ZE2TLZCG4FSVK` *(v1.20 default — fallback alias: `VITE_MERITGATE_CONTRACT_ID`; switchable at runtime via `localStorage`)* |
+| `VITE_SOROBAN_CONTRACT_ID` | `CDQXXKPEAPXIX3E345XAS4IHT5I7O4WE2EO2DS3D2K5ZE2TLZCG4FSVK` *(por defecto `v1.20` — alias de respaldo: `VITE_MERITGATE_CONTRACT_ID`; configurable en tiempo de ejecución vía `localStorage`)* |
 | `VITE_DEFAULT_ADMIN_ADDRESS` | `GCZRT2JSG7JMFBLOLT4SWEBVQBO6DBWWUOPECO62N42J2PLXUXZZPBBO` |
 | `VITE_DEFAULT_ORGANIZER_ADDRESS` | `GC3NERVWXH7RJ63JDX62ASTBR3UYCNMRYIKSEI7Y36MDRBSXTY73CLRW` |
 | `VITE_DEFAULT_ATTENDEE_ADDRESS` | `GAGNRMKT4ICBV34P3ELIPFON6775EVLJ2KEWXNWAUD4SLFWY6G677HCR` |
