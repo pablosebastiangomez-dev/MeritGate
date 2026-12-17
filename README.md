@@ -3,7 +3,6 @@
 **Protocolo de Reputación Verificable para Eventos, Control de Acceso para Organizadores Curados y Registro de Acreditaciones Auditado con IA en Stellar Soroban**
 
 [![MeritGate CI](https://github.com/pablosebastiangomez-dev/MeritGate/actions/workflows/ci.yml/badge.svg)](https://github.com/pablosebastiangomez-dev/MeritGate/actions/workflows/ci.yml)
-[![Deploy Pages](https://github.com/pablosebastiangomez-dev/MeritGate/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/pablosebastiangomez-dev/MeritGate/actions/workflows/deploy-pages.yml)
 
 - **Repositorio:** `https://github.com/pablosebastiangomez-dev/MeritGate`
 - **Aplicación en Producción (Vercel):** `https://frontend-roan-one-69.vercel.app`
@@ -343,7 +342,7 @@ else                                                               -> New
 | **Manifiesto de Despliegues** | Manifiesto JSON versionado que define Contract ID y Event ID por defecto | `frontend/src/config/testnetDeployments.json` |
 | **Auditor de Reseñas IA** | Node.js 22, TypeScript (`NodeNext`), Zod 3, `node:crypto` SHA-256, `node:test` | `services/ai-review-auditor/` |
 | **Base de Datos** | PostgreSQL / Migraciones Supabase con Row-Level Security (RLS) | `supabase/migrations/0001_meritgate_schema.sql` |
-| **CI / CD** | GitHub Actions (`ci.yml`, `deploy-pages.yml`) + Vercel (`frontend/vercel.json`) | `.github/workflows/`, `frontend/vercel.json` |
+| **CI / CD** | GitHub Actions (`ci.yml`) + Vercel (`frontend/vercel.json`) | `.github/workflows/ci.yml`, `frontend/vercel.json` |
 
 ---
 
