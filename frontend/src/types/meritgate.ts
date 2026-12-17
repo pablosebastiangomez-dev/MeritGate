@@ -50,7 +50,12 @@ export interface UpcomingEvent {
   organizerName: string;
   date: string;
   location: string;
+  venue?: string;
+  neighborhood?: string;
+  maxCapacity?: number;
+  description?: string;
   minTier: Exclude<ReputationTier, 'Restricted'>;
+  createdInSession?: boolean;
 }
 
 export type LedgerCategory = 'checkin' | 'tier_update' | 'fee';

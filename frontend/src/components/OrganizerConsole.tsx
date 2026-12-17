@@ -22,18 +22,22 @@ import type {
   AttendeeProfile,
   OrganizerState,
   ReputationTier,
+  UpcomingEvent,
 } from '../types/meritgate';
+import type { CreateEventInput } from '../data/events';
 import { TIER_RANK } from '../types/meritgate';
 import type { OnChainEventRecord } from '../lib/sorobanClient';
 import { evaluatePostEventReview } from '../lib/reviewAuditor';
+import { OrganizerEventCreator } from './OrganizerEventCreator';
 import { OrganizerQrScannerModal } from './OrganizerQrScannerModal';
 import { TIER_LABELS, TierBadge } from './TierBadge';
 
-type OrganizerTab = 'hub' | 'checkin' | 'post_event';
+type OrganizerTab = 'hub' | 'checkin' | 'create_event' | 'post_event';
 
 interface OrganizerConsoleProps {
   organizer: OrganizerState;
   attendees: AttendeeProfile[];
+  publishedEvents: UpcomingEvent[];
   minTier: Exclude<ReputationTier, 'Restricted'>;
   currentEventTitle: string;
   liveEvent: OnChainEventRecord | null;
@@ -41,6 +45,9 @@ interface OrganizerConsoleProps {
   onChangeMinTier: (tier: Exclude<ReputationTier, 'Restricted'>) => void;
   onToggleOrganizerCohort: () => void;
   onCreateEvent: () => void;
+  onPublishEvent: (input: CreateEventInput) => UpcomingEvent;
+  onRemoveEvent: (eventId: string) => void;
+  onPreviewInAttendeeExplorer: () => void;
   onValidateCheckin: (attendee: AttendeeProfile) => Promise<void>;
   onCommitAiAudit: (attendee: AttendeeProfile, result: AiAuditResult) => Promise<void>;
   onOpenPrivacy?: () => void;
@@ -208,12 +215,15 @@ function MeridianEventPoster({
 export function OrganizerConsole({
   organizer,
   attendees,
+  publishedEvents,
   minTier,
   currentEventTitle,
   liveEvent,
   checkInJumpSignal = 0,
   onChangeMinTier,
-  onCreateEvent,
+  onPublishEvent,
+  onRemoveEvent,
+  onPreviewInAttendeeExplorer,
   onValidateCheckin,
   onCommitAiAudit,
   onOpenPrivacy,
@@ -327,6 +337,7 @@ export function OrganizerConsole({
                 [
                   { id: 'hub', label: 'Inicio', icon: Compass },
                   { id: 'checkin', label: 'Check-In', icon: UserCheck },
+                  { id: 'create_event', label: 'Crear evento', icon: Plus },
                   { id: 'post_event', label: 'Post-Evento', icon: Sparkles },
                 ] as const
               ).map((tab) => {
@@ -453,11 +464,14 @@ export function OrganizerConsole({
 
               <button
                 type="button"
-                onClick={onCreateEvent}
+                onClick={() => {
+                  setActiveTab('create_event');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
                 className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-hairline bg-paper px-3.5 py-2 text-xs font-medium text-ink-primary transition hover:border-ink-primary hover:bg-white"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Nuevo evento
+                Crear evento
               </button>
             </div>
 
@@ -1056,6 +1070,23 @@ export function OrganizerConsole({
             </section>
           </div>
         </div>
+      )}
+
+      {/* TAB 3: CREAR EVENTO */}
+      {activeTab === 'create_event' && (
+        <OrganizerEventCreator
+          organizerName={organizer.name}
+          events={publishedEvents}
+          freeEventsRemaining={organizer.freeEventsRemaining}
+          freeEventsGranted={organizer.freeEventsGranted}
+          onPublishEvent={onPublishEvent}
+          onRemoveEvent={onRemoveEvent}
+          onBackToHub={() => {
+            setActiveTab('hub');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onPreviewInAttendeeExplorer={onPreviewInAttendeeExplorer}
+        />
       )}
 
       {/* Prominent Bottom Back Button */}

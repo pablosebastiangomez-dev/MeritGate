@@ -7,6 +7,7 @@ import {
   Search,
   ShieldAlert,
   Sparkles,
+  Users,
   X,
 } from 'lucide-react';
 import type { AttendeeProfile, UpcomingEvent } from '../types/meritgate';
@@ -26,9 +27,12 @@ function normalizeText(value: string): string {
     .toLowerCase();
 }
 
-function extractNeighborhood(location: string): string {
-  const firstSegment = location.split('·')[0]?.trim();
-  return firstSegment || location.trim();
+function extractNeighborhood(evt: UpcomingEvent): string {
+  if (evt.neighborhood?.trim()) {
+    return evt.neighborhood.trim();
+  }
+  const firstSegment = evt.location.split('·')[0]?.trim();
+  return firstSegment || evt.location.trim();
 }
 
 export function AttendeeEventExplorer({
@@ -46,13 +50,18 @@ export function AttendeeEventExplorer({
     const seen = new Set<string>();
     const list: string[] = [];
     for (const evt of events) {
-      const hood = extractNeighborhood(evt.location);
+      const hood = extractNeighborhood(evt);
       if (hood && !seen.has(hood)) {
         seen.add(hood);
         list.push(hood);
       }
     }
     return list;
+  }, [events]);
+
+  const presentTiers = useMemo(() => {
+    const order: Array<Exclude<UpcomingEvent['minTier'], never>> = ['New', 'Silver', 'Gold'];
+    return order.filter((tier) => events.some((evt) => evt.minTier === tier));
   }, [events]);
 
   const filterChips = useMemo(() => {
@@ -64,10 +73,15 @@ export function AttendeeEventExplorer({
     const hoodChips = neighborhoods.map((hood) => ({
       id: `hood:${hood}`,
       label: hood,
-      count: events.filter((evt) => extractNeighborhood(evt.location) === hood).length,
+      count: events.filter((evt) => extractNeighborhood(evt) === hood).length,
     }));
-    return [...base, ...hoodChips];
-  }, [events, neighborhoods, attendee.tier]);
+    const tierChips = presentTiers.map((tier) => ({
+      id: `tier:${tier}`,
+      label: `Nivel ${TIER_LABELS[tier]}`,
+      count: events.filter((evt) => evt.minTier === tier).length,
+    }));
+    return [...base, ...hoodChips, ...tierChips];
+  }, [events, neighborhoods, presentTiers, attendee.tier]);
 
   const filteredEvents = useMemo(() => {
     const query = normalizeText(searchQuery.trim());
@@ -78,7 +92,13 @@ export function AttendeeEventExplorer({
       }
       if (selectedChip.startsWith('hood:')) {
         const targetHood = selectedChip.slice(5);
-        if (extractNeighborhood(evt.location) !== targetHood) {
+        if (extractNeighborhood(evt) !== targetHood) {
+          return false;
+        }
+      }
+      if (selectedChip.startsWith('tier:')) {
+        const targetTier = selectedChip.slice(5);
+        if (evt.minTier !== targetTier) {
           return false;
         }
       }
@@ -86,7 +106,7 @@ export function AttendeeEventExplorer({
       if (!query) return true;
 
       const haystack = normalizeText(
-        `${evt.title} ${evt.organizerName} ${evt.location} ${evt.date} ${TIER_LABELS[evt.minTier]}`,
+        `${evt.title} ${evt.organizerName} ${evt.location} ${evt.venue ?? ''} ${evt.neighborhood ?? ''} ${evt.date} ${evt.description ?? ''} ${TIER_LABELS[evt.minTier]}`,
       );
       return haystack.includes(query);
     });
@@ -266,7 +286,17 @@ export function AttendeeEventExplorer({
                       <Calendar className="h-3.5 w-3.5 shrink-0 text-[#15803D]" />
                       <span>{evt.date}</span>
                     </p>
+                    {evt.maxCapacity && (
+                      <p className="flex items-center gap-2">
+                        <Users className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+                        <span>Cupo máximo: {evt.maxCapacity} lugares</span>
+                      </p>
+                    )}
                   </div>
+
+                  {evt.description && (
+                    <p className="text-xs leading-relaxed text-ink-secondary">{evt.description}</p>
+                  )}
                 </div>
 
                 {/* Tier Comparison Footer */}

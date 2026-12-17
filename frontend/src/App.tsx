@@ -15,8 +15,8 @@ import {
   INITIAL_ATTENDEES,
   INITIAL_LEDGER,
   INITIAL_ORGANIZER,
-  UPCOMING_EVENTS,
 } from './data/mockLedger';
+import type { CreateEventInput } from './data/events';
 import type {
   AiAuditResult,
   AttendeeProfile,
@@ -29,6 +29,7 @@ import { buildSimulatedTxHash, formatShortAddress } from './lib/sorobanClient';
 import type { TestnetPaymentResult } from './lib/stellarWallet';
 import { useSorobanState } from './hooks/useSorobanState';
 import { useStellarWallet } from './hooks/useStellarWallet';
+import { useEventsStore } from './hooks/useEventsStore';
 import { RoleEntryGate, type MvpRole } from './components/RoleEntryGate';
 import { OrganizerConsole } from './components/OrganizerConsole';
 import { AttendeePass } from './components/AttendeePass';
@@ -61,6 +62,7 @@ export function App() {
   const { query, snapshot, loading, isCustomContract, refresh, updateQuery, resetContract } =
     useSorobanState();
   const wallet = useStellarWallet();
+  const { events: publishedEvents, addEvent, removeEvent } = useEventsStore();
 
   useEffect(() => {
     if (snapshot.dataSource !== 'live_rpc') return;
@@ -131,6 +133,18 @@ export function App() {
       eventsCreated: prev.eventsCreated + 1,
     }));
     setAttendees((prev) => prev.map((a) => ({ ...a, checkedInCurrentEvent: false })));
+  };
+
+  const handlePublishEvent = (input: CreateEventInput) => {
+    const created = addEvent(input, organizer.name);
+    handleCreateEvent();
+    return created;
+  };
+
+  const handlePreviewInAttendeeExplorer = () => {
+    setSelectedRole('attendee');
+    setAttendeeView('explore');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleValidateCheckin = async (attendee: AttendeeProfile) => {
@@ -417,12 +431,16 @@ export function App() {
           <OrganizerConsole
             organizer={organizer}
             attendees={attendees}
+            publishedEvents={publishedEvents}
             minTier={minTier}
             currentEventTitle={currentEventTitle}
             liveEvent={snapshot.event}
             onChangeMinTier={setMinTier}
             onToggleOrganizerCohort={handleToggleOrganizerCohort}
             onCreateEvent={handleCreateEvent}
+            onPublishEvent={handlePublishEvent}
+            onRemoveEvent={removeEvent}
+            onPreviewInAttendeeExplorer={handlePreviewInAttendeeExplorer}
             onValidateCheckin={handleValidateCheckin}
             onCommitAiAudit={handleCommitAiAudit}
             onOpenPrivacy={() => setPrivacyOpen(true)}
@@ -441,7 +459,7 @@ export function App() {
           <AttendeePass
             attendees={attendees}
             selectedAttendeeId={selectedAttendeeId}
-            upcomingEvents={UPCOMING_EVENTS}
+            upcomingEvents={publishedEvents}
             dataSource={snapshot.dataSource}
             liveAttendee={snapshot.attendee}
             liveEvent={snapshot.event}
@@ -455,7 +473,7 @@ export function App() {
         {selectedRole === 'attendee' && attendeeView === 'explore' && (
           <AttendeeEventExplorer
             attendee={attendees.find((a) => a.id === selectedAttendeeId) ?? attendees[0]}
-            events={UPCOMING_EVENTS}
+            events={publishedEvents}
             onBackToPass={() => handleOpenAttendeeView('pass')}
           />
         )}
