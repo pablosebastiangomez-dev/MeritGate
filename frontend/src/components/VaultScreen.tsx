@@ -23,6 +23,7 @@ import {
   type VaultClaimResult,
   type VaultStatusSnapshot,
 } from '../lib/vaultClient';
+import { TX_LIFECYCLE_LABELS, type TxLifecycleStatus } from '../lib/txLifecycle';
 
 interface VaultScreenProps {
   wallet: StellarWalletState;
@@ -40,6 +41,7 @@ export function VaultScreen({ wallet, onBackToApp }: VaultScreenProps) {
   const [statusError, setStatusError] = useState<string | null>(null);
 
   const [claiming, setClaiming] = useState<boolean>(false);
+  const [txLifecycle, setTxLifecycle] = useState<TxLifecycleStatus>('idle');
   const [claimError, setClaimError] = useState<string | null>(null);
   const [claimResult, setClaimResult] = useState<VaultClaimResult | null>(null);
   const [copiedKey, setCopiedKey] = useState<'contract' | 'tx' | null>(null);
@@ -97,6 +99,7 @@ export function VaultScreen({ wallet, onBackToApp }: VaultScreenProps) {
     }
 
     setClaiming(true);
+    setTxLifecycle('checking-network');
     try {
       const result = await claimVaultWithFreighter({
         contractId,
@@ -104,10 +107,12 @@ export function VaultScreen({ wallet, onBackToApp }: VaultScreenProps) {
         code,
         network: wallet.network,
         networkPassphrase: wallet.networkPassphrase,
+        onLifecycle: setTxLifecycle,
       });
       setClaimResult(result);
       await Promise.allSettled([loadStatus(), wallet.refreshBalance()]);
     } catch (err) {
+      setTxLifecycle('failed');
       setClaimError(
         err instanceof Error ? err.message : 'No se pudo completar el reclamo en Stellar Testnet.',
       );
@@ -442,7 +447,7 @@ export function VaultScreen({ wallet, onBackToApp }: VaultScreenProps) {
                   ) : claiming ? (
                     <>
                       <RefreshCw className="h-4 w-4 animate-spin" />
-                      <span>Firmando y confirmando en Stellar Testnet...</span>
+                      <span>{TX_LIFECYCLE_LABELS[txLifecycle]}</span>
                     </>
                   ) : (
                     <>

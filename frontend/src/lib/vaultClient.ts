@@ -1,4 +1,3 @@
-import { signTransaction } from '@stellar/freighter-api';
 import {
   Account,
   Address,
@@ -9,27 +8,36 @@ import {
   rpc,
   scValToNative,
 } from '@stellar/stellar-sdk';
-import { SOROBAN_CONFIG, isValidContractId, isValidStellarPublicKey } from './sorobanClient';
-import { getStellarExpertTxUrl, isTestnetNetwork } from './stellarWallet';
+import {
+  ACTIVE_STELLAR_NETWORK,
+  CONTRACT_REGISTRY,
+  assertContractDomain,
+  assertNetworkMatch,
+  getStellarExpertContractUrl,
+  getStellarExpertTxUrl,
+  isValidStellarPublicKey,
+} from '../config/stellarNetwork';
+import { getSignerAdapter, type SignerProviderId } from './signerAdapter';
+import { mapStellarError, withRetryBackoff, type TxLifecycleCallback } from './txLifecycle';
 
 const STROOPS_PER_XLM = 10_000_000;
 
 /**
- * Default deployed Testnet contract ID for La Bóveda (5,555 XLM vault).
- * Can be overridden with VITE_VAULT_CONTRACT_ID in environment variables.
+ * Isolated configuration for the La Bóveda hackathon demo contract (`hackathon_vault_demo`).
+ * Strictly separated from MeritGate core organizer/attendee event contracts.
  */
-export const DEFAULT_VAULT_CONTRACT_ID =
-  'CAQLPGINWWQ3EG4WCRHJHUIPSDDDAF57U3WMNESCSBJY5QM2HWLI4YLL';
+export const DEFAULT_VAULT_CONTRACT_ID = CONTRACT_REGISTRY.hackathonVaultDemo.contractId;
 
 export const VAULT_CONFIG = {
-  contractId:
-    (import.meta.env.VITE_VAULT_CONTRACT_ID as string | undefined)?.trim() ||
-    DEFAULT_VAULT_CONTRACT_ID,
-  rpcUrl: SOROBAN_CONFIG.rpcUrl,
-  networkPassphrase: SOROBAN_CONFIG.networkPassphrase,
-  defaultCode: 'Ship It',
-  expectedAmountXlm: 5555,
-  expectedAmountStroops: 55_550_000_000n,
+  domain: CONTRACT_REGISTRY.hackathonVaultDemo.domain,
+  isDemoOnly: CONTRACT_REGISTRY.hackathonVaultDemo.isDemoOnly,
+  networkId: CONTRACT_REGISTRY.hackathonVaultDemo.networkId,
+  contractId: CONTRACT_REGISTRY.hackathonVaultDemo.contractId,
+  rpcUrl: ACTIVE_STELLAR_NETWORK.rpcUrl,
+  networkPassphrase: ACTIVE_STELLAR_NETWORK.networkPassphrase,
+  defaultCode: CONTRACT_REGISTRY.hackathonVaultDemo.defaultCode,
+  expectedAmountXlm: CONTRACT_REGISTRY.hackathonVaultDemo.expectedAmountXlm,
+  expectedAmountStroops: CONTRACT_REGISTRY.hackathonVaultDemo.expectedAmountStroops,
 } as const;
 
 export interface VaultStatusSnapshot {
@@ -51,6 +59,8 @@ export interface VaultClaimInput {
   code: string;
   network: string | null;
   networkPassphrase: string | null;
+  providerId?: SignerProviderId;
+  onLifecycle?: TxLifecycleCallback;
 }
 
 export interface VaultClaimResult {
@@ -64,56 +74,26 @@ export interface VaultClaimResult {
 export function getVaultContractExplorerUrl(
   contractId: string = VAULT_CONFIG.contractId,
 ): string {
-  return `https://stellar.expert/explorer/testnet/contract/${encodeURIComponent(contractId)}`;
+  return getStellarExpertContractUrl(contractId, 'TESTNET');
 }
 
 function stroopsToXlm(stroops: bigint): number {
   return Number(stroops) / STROOPS_PER_XLM;
 }
 
-function mapVaultContractError(rawMessage: string): string {
-  if (/Error\(Contract,\s*#5\)/i.test(rawMessage)) {
-    return 'La Bóveda ya fue reclamada anteriormente. El premio de 5,555 XLM solo puede cobrarse una vez.';
-  }
-  if (/Error\(Contract,\s*#6\)/i.test(rawMessage)) {
-    return 'Código incorrecto. Verificá que el código sea exactamente "Ship It" (respetando mayúsculas y espacio).';
-  }
-  if (/Error\(Contract,\s*#7\)/i.test(rawMessage)) {
-    return 'El contrato de La Bóveda no tiene saldo suficiente en Testnet para completar el reclamo.';
-  }
-  if (/Error\(Contract,\s*#2\)/i.test(rawMessage)) {
-    return 'El contrato de La Bóveda todavía no fue inicializado.';
-  }
-  if (/Account not found/i.test(rawMessage) || /404/.test(rawMessage)) {
-    return 'Tu cuenta de Stellar Testnet todavía no está fondeada. Fondeala con Friendbot (para cubrir el fee de red) e intentá de nuevo.';
-  }
-  return rawMessage;
-}
-
-function extractErrorMessage(err: unknown): string {
-  if (!err) return 'Error desconocido al interactuar con La Bóveda.';
-  if (typeof err === 'string') return err;
-  if (err instanceof Error) return err.message;
-  if (typeof err === 'object' && 'message' in err && typeof err.message === 'string') {
-    return err.message;
-  }
-  return String(err);
-}
-
 /**
- * Reads live state from the Testnet Soroban vault contract using read-only simulation.
+ * Reads live state from the Testnet Soroban vault contract using read-only simulation
+ * with bounded retry/backoff on transient RPC failures.
  */
 export async function fetchVaultStatus(
   contractId: string = VAULT_CONFIG.contractId,
 ): Promise<VaultStatusSnapshot> {
   const trimmedContractId = contractId.trim();
-  if (!isValidContractId(trimmedContractId)) {
-    throw new Error('Contract ID de La Bóveda inválido o pendiente de despliegue.');
-  }
+  assertContractDomain(trimmedContractId, 'hackathon_vault_demo');
 
   const server = new rpc.Server(VAULT_CONFIG.rpcUrl);
   const contract = new Contract(trimmedContractId);
-  const simAccount = new Account(SOROBAN_CONFIG.defaultAdminAddress, '0');
+  const simAccount = new Account(CONTRACT_REGISTRY.meritgateCore.defaultAdminAddress, '0');
 
   const tx = new TransactionBuilder(simAccount, {
     fee: BASE_FEE,
@@ -123,10 +103,19 @@ export async function fetchVaultStatus(
     .setTimeout(30)
     .build();
 
-  const sim = await server.simulateTransaction(tx);
+  let sim;
+  try {
+    sim = await withRetryBackoff(() => server.simulateTransaction(tx), {
+      maxAttempts: 3,
+      baseDelayMs: 350,
+    });
+  } catch (err) {
+    throw mapStellarError(err, 'vault');
+  }
+
   if (!rpc.Api.isSimulationSuccess(sim)) {
     const errMsg = 'error' in sim ? String(sim.error) : 'Falló la consulta al contrato';
-    throw new Error(mapVaultContractError(errMsg));
+    throw mapStellarError(errMsg, 'vault');
   }
 
   if (!sim.result?.retval) {
@@ -153,8 +142,9 @@ export async function fetchVaultStatus(
 }
 
 /**
- * Invokes `claim(claimant, code)` on the Stellar Testnet Soroban vault contract.
- * Signing is strictly delegated to Freighter (zero private key custody).
+ * Invokes `claim(claimant, code)` on the isolated Stellar Testnet Soroban vault contract.
+ * Enforces strict Testnet network matching, domain separation, typed lifecycle transitions,
+ * and zero-custody signing via the signer adapter.
  */
 export async function claimVaultWithFreighter(
   input: VaultClaimInput,
@@ -163,104 +153,95 @@ export async function claimVaultWithFreighter(
   const claimantAddress = input.claimantAddress.trim();
   const code = input.code.trim();
 
-  if (!isValidContractId(contractId)) {
-    throw new Error('Contract ID de La Bóveda inválido.');
-  }
-  if (!isValidStellarPublicKey(claimantAddress)) {
-    throw new Error('Conectá primero una billetera válida de Stellar Testnet en Freighter.');
-  }
-  if (!isTestnetNetwork(input.network, input.networkPassphrase)) {
-    throw new Error(
-      `Freighter está en ${input.network || 'otra red'}. Cambiá Freighter a TESTNET antes de reclamar.`,
-    );
-  }
-  if (!code) {
-    throw new Error('Ingresá el código de desbloqueo de La Bóveda (por ejemplo: Ship It).');
-  }
-
-  const server = new rpc.Server(VAULT_CONFIG.rpcUrl);
-  const contract = new Contract(contractId);
-
-  let sourceAccount: Account;
   try {
-    sourceAccount = await server.getAccount(claimantAddress);
-  } catch (err) {
-    throw new Error(mapVaultContractError(extractErrorMessage(err)));
-  }
+    input.onLifecycle?.('checking-network');
+    assertContractDomain(contractId, 'hackathon_vault_demo');
+    assertNetworkMatch(input.network, input.networkPassphrase, 'TESTNET');
 
-  const unsignedTx = new TransactionBuilder(sourceAccount, {
-    fee: BASE_FEE,
-    networkPassphrase: VAULT_CONFIG.networkPassphrase,
-  })
-    .addOperation(
-      contract.call(
-        'claim',
-        new Address(claimantAddress).toScVal(),
-        nativeToScVal(code, { type: 'string' }),
-      ),
-    )
-    .setTimeout(60)
-    .build();
-
-  let preparedTx;
-  try {
-    preparedTx = await server.prepareTransaction(unsignedTx);
-  } catch (err) {
-    throw new Error(mapVaultContractError(extractErrorMessage(err)));
-  }
-
-  const signed = await signTransaction(preparedTx.toXDR(), {
-    networkPassphrase: VAULT_CONFIG.networkPassphrase,
-    address: claimantAddress,
-  });
-
-  if (signed.error || !signed.signedTxXdr) {
-    const rawErr = extractErrorMessage(signed.error);
-    throw new Error(rawErr || 'La firma de la transacción fue cancelada en Freighter.');
-  }
-
-  const signedTx = TransactionBuilder.fromXDR(
-    signed.signedTxXdr,
-    VAULT_CONFIG.networkPassphrase,
-  );
-
-  const sendResponse = await server.sendTransaction(signedTx);
-  if (sendResponse.status === 'ERROR') {
-    const detail = sendResponse.errorResult
-      ? sendResponse.errorResult.toXDR('base64')
-      : 'La red rechazó la transacción.';
-    throw new Error(`No se pudo enviar la transacción a Testnet: ${detail}`);
-  }
-
-  const txHash = sendResponse.hash;
-  let ledger: number | null = null;
-
-  // Poll Stellar RPC for final confirmation (up to ~30 seconds)
-  for (let attempt = 0; attempt < 20; attempt += 1) {
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    const txStatus = await server.getTransaction(txHash);
-    if (txStatus.status === rpc.Api.GetTransactionStatus.SUCCESS) {
-      ledger = txStatus.ledger ?? null;
-      return {
-        txHash,
-        ledger,
-        explorerUrl: getStellarExpertTxUrl(txHash),
-        claimantAddress,
-        contractId,
-      };
+    if (!isValidStellarPublicKey(claimantAddress)) {
+      throw new Error('Conectá primero una billetera válida de Stellar Testnet.');
     }
-    if (txStatus.status === rpc.Api.GetTransactionStatus.FAILED) {
-      throw new Error(
-        `La transacción falló en Testnet (hash ${txHash}). Verificá si La Bóveda ya fue reclamada o si el código es exacto.`,
-      );
+    if (!code) {
+      throw new Error('Ingresá el código de desbloqueo de La Bóveda (por ejemplo: Ship It).');
     }
-  }
 
-  return {
-    txHash,
-    ledger,
-    explorerUrl: getStellarExpertTxUrl(txHash),
-    claimantAddress,
-    contractId,
-  };
+    const server = new rpc.Server(VAULT_CONFIG.rpcUrl);
+    const contract = new Contract(contractId);
+    const signer = getSignerAdapter(input.providerId ?? 'freighter');
+
+    const sourceAccount = await withRetryBackoff(() => server.getAccount(claimantAddress), {
+      maxAttempts: 2,
+      baseDelayMs: 300,
+    });
+
+    const unsignedTx = new TransactionBuilder(sourceAccount, {
+      fee: BASE_FEE,
+      networkPassphrase: VAULT_CONFIG.networkPassphrase,
+    })
+      .addOperation(
+        contract.call(
+          'claim',
+          new Address(claimantAddress).toScVal(),
+          nativeToScVal(code, { type: 'string' }),
+        ),
+      )
+      .setTimeout(60)
+      .build();
+
+    const preparedTx = await server.prepareTransaction(unsignedTx);
+
+    input.onLifecycle?.('awaiting-signature');
+    const signedTxXdr = await signer.signTransactionXdr(preparedTx.toXDR(), {
+      networkPassphrase: VAULT_CONFIG.networkPassphrase,
+      address: claimantAddress,
+      expectedNetworkId: 'TESTNET',
+    });
+
+    input.onLifecycle?.('submitting');
+    const signedTx = TransactionBuilder.fromXDR(signedTxXdr, VAULT_CONFIG.networkPassphrase);
+    const sendResponse = await server.sendTransaction(signedTx);
+
+    if (sendResponse.status === 'ERROR') {
+      const detail = sendResponse.errorResult
+        ? sendResponse.errorResult.toXDR('base64')
+        : 'La red rechazó la transacción.';
+      throw new Error(`No se pudo enviar la transacción a Testnet: ${detail}`);
+    }
+
+    const txHash = sendResponse.hash;
+    let ledger: number | null = null;
+
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      const txStatus = await server.getTransaction(txHash);
+      if (txStatus.status === rpc.Api.GetTransactionStatus.SUCCESS) {
+        ledger = txStatus.ledger ?? null;
+        input.onLifecycle?.('confirmed');
+        return {
+          txHash,
+          ledger,
+          explorerUrl: getStellarExpertTxUrl(txHash, 'TESTNET'),
+          claimantAddress,
+          contractId,
+        };
+      }
+      if (txStatus.status === rpc.Api.GetTransactionStatus.FAILED) {
+        throw new Error(
+          `La transacción falló en Testnet (hash ${txHash}). Verificá si La Bóveda ya fue reclamada o si el código es exacto.`,
+        );
+      }
+    }
+
+    input.onLifecycle?.('confirmed');
+    return {
+      txHash,
+      ledger,
+      explorerUrl: getStellarExpertTxUrl(txHash, 'TESTNET'),
+      claimantAddress,
+      contractId,
+    };
+  } catch (err) {
+    input.onLifecycle?.('failed');
+    throw mapStellarError(err, 'vault');
+  }
 }

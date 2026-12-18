@@ -1,13 +1,4 @@
-import {
-  WatchWalletChanges,
-  getAddress,
-  getNetwork,
-  getNetworkDetails,
-  isAllowed,
-  isConnected,
-  requestAccess,
-  signTransaction,
-} from '@stellar/freighter-api';
+import { WatchWalletChanges } from '@stellar/freighter-api';
 import {
   Asset,
   BASE_FEE,
@@ -16,19 +7,28 @@ import {
   Operation,
   TransactionBuilder,
 } from '@stellar/stellar-sdk';
-import { SOROBAN_CONFIG, isValidStellarPublicKey } from './sorobanClient';
+import {
+  ACTIVE_STELLAR_NETWORK,
+  STELLAR_TESTNET_PASSPHRASE,
+  assertNetworkMatch,
+  getStellarExpertTxUrl,
+  isValidStellarPublicKey,
+  resolveWalletNetworkId,
+} from '../config/stellarNetwork';
+import { getSignerAdapter, type SignerProviderId } from './signerAdapter';
+import {
+  StellarTxError,
+  mapStellarError,
+  withRetryBackoff,
+  type TxLifecycleCallback,
+} from './txLifecycle';
 
-export const HORIZON_TESTNET_URL =
-  import.meta.env.VITE_HORIZON_TESTNET_URL || 'https://horizon-testnet.stellar.org';
+export const HORIZON_TESTNET_URL = ACTIVE_STELLAR_NETWORK.horizonUrl;
 
 export const FREIGHTER_INSTALL_URL = 'https://www.freighter.app/';
 export const FRIENDBOT_TESTNET_URL = 'https://laboratory.stellar.org/#account-creator?network=test';
 export const DEFAULT_PAYMENT_MEMO = 'SHIP-S97KF8';
-export const STELLAR_TESTNET_PASSPHRASE = 'Test SDF Network ; September 2015';
-
-export function getStellarExpertTxUrl(txHash: string): string {
-  return `https://stellar.expert/explorer/testnet/tx/${encodeURIComponent(txHash)}`;
-}
+export { STELLAR_TESTNET_PASSPHRASE, getStellarExpertTxUrl };
 
 export interface TestnetPaymentInput {
   sourceAddress: string;
@@ -37,6 +37,8 @@ export interface TestnetPaymentInput {
   memo: string;
   network: string | null;
   networkPassphrase: string | null;
+  providerId?: SignerProviderId;
+  onLifecycle?: TxLifecycleCallback;
 }
 
 export interface TestnetPaymentResult {
@@ -71,46 +73,11 @@ export class WalletError extends Error {
   }
 }
 
-function extractFreighterError(err: unknown): string {
-  if (!err) return '';
-  if (typeof err === 'string') return err;
-  if (typeof err === 'object' && 'message' in err && typeof err.message === 'string') {
-    return err.message;
-  }
-  return String(err);
-}
-
 export function isTestnetNetwork(
   network: string | null | undefined,
   networkPassphrase?: string | null,
 ): boolean {
-  const rawNet = (network ?? '').trim();
-  const upperNet = rawNet.toUpperCase();
-  const rawPass = (networkPassphrase ?? '').trim();
-  const upperPass = rawPass.toUpperCase();
-  const expectedPass = SOROBAN_CONFIG.networkPassphrase.trim().toUpperCase();
-  const canonicalPass = STELLAR_TESTNET_PASSPHRASE.toUpperCase();
-
-  if (
-    upperNet === 'TESTNET' ||
-    upperNet === 'TEST' ||
-    upperNet.includes('TESTNET') ||
-    upperNet === canonicalPass ||
-    upperNet === expectedPass
-  ) {
-    return true;
-  }
-
-  if (
-    rawPass.length > 0 &&
-    (upperPass === canonicalPass ||
-      upperPass === expectedPass ||
-      upperPass.includes('TEST SDF NETWORK'))
-  ) {
-    return true;
-  }
-
-  return false;
+  return resolveWalletNetworkId(network, networkPassphrase) === 'TESTNET';
 }
 
 /**
@@ -121,29 +88,7 @@ export async function readFreighterNetwork(): Promise<{
   network: string;
   networkPassphrase: string;
 }> {
-  const net = await getNetwork();
-  let network = (!net.error && net.network ? net.network.trim() : '') || '';
-  let networkPassphrase =
-    (!net.error && net.networkPassphrase ? net.networkPassphrase.trim() : '') || '';
-
-  if (!network || !networkPassphrase) {
-    try {
-      const details = await getNetworkDetails();
-      if (!details.error) {
-        if (!network && details.network) network = details.network.trim();
-        if (!networkPassphrase && details.networkPassphrase) {
-          networkPassphrase = details.networkPassphrase.trim();
-        }
-      }
-    } catch {
-      // Ignore fallback errors; use whatever getNetwork() returned
-    }
-  }
-
-  return {
-    network: network || 'UNKNOWN',
-    networkPassphrase,
-  };
+  return getSignerAdapter('freighter').getNetwork();
 }
 
 export function formatXlmAmount(amount: number): string {
@@ -165,9 +110,18 @@ export async function fetchTestnetXlmBalance(publicKey: string): Promise<Testnet
   }
 
   const endpoint = `${HORIZON_TESTNET_URL.replace(/\/$/, '')}/accounts/${encodeURIComponent(trimmed)}`;
-  const response = await fetch(endpoint, {
-    headers: { Accept: 'application/json' },
-  });
+  const response = await withRetryBackoff(
+    async () => {
+      const res = await fetch(endpoint, {
+        headers: { Accept: 'application/json' },
+      });
+      if (res.status >= 500 || res.status === 429) {
+        throw new Error(`Horizon Testnet respondió HTTP ${res.status}`);
+      }
+      return res;
+    },
+    { maxAttempts: 3, baseDelayMs: 350 },
+  );
 
   if (response.status === 404) {
     return {
@@ -203,47 +157,31 @@ export async function fetchTestnetXlmBalance(publicKey: string): Promise<Testnet
  * Never requests or stores private keys.
  */
 export async function connectFreighterWallet(): Promise<ConnectedWalletSession> {
-  let installed = false;
   try {
-    const conn = await isConnected();
-    installed = Boolean(conn?.isConnected);
-  } catch {
-    installed = false;
+    const session = await getSignerAdapter('freighter').connect();
+    return {
+      address: session.address,
+      network: session.network,
+      networkPassphrase: session.networkPassphrase,
+    };
+  } catch (err) {
+    if (err instanceof StellarTxError) {
+      if (err.code === 'SIGNER_UNAVAILABLE') {
+        throw new WalletError('NOT_INSTALLED', err.message);
+      }
+      if (err.code === 'USER_REJECTED') {
+        throw new WalletError(
+          'REJECTED',
+          'Se canceló la conexión con Freighter. Podés seguir en modo solo lectura o conectar en cualquier momento.',
+        );
+      }
+      if (err.code === 'WALLET_NOT_CONNECTED') {
+        throw new WalletError('LOCKED', err.message);
+      }
+      throw new WalletError('UNKNOWN', err.message);
+    }
+    throw new WalletError('UNKNOWN', mapStellarError(err).message);
   }
-
-  if (!installed) {
-    throw new WalletError(
-      'NOT_INSTALLED',
-      'No se detectó la extensión Freighter. Instalá Freighter para conectar una billetera de Stellar Testnet.',
-    );
-  }
-
-  const access = await requestAccess();
-  if (access.error) {
-    const rawMsg = extractFreighterError(access.error);
-    const isUserRejection = /reject|cancel|declin|denied/i.test(rawMsg);
-    throw new WalletError(
-      'REJECTED',
-      isUserRejection
-        ? 'Se canceló la conexión con Freighter. Podés seguir en modo solo lectura o conectar en cualquier momento.'
-        : rawMsg || 'La solicitud de conexión fue rechazada en Freighter.',
-    );
-  }
-
-  const address = access.address?.trim() ?? '';
-  if (!isValidStellarPublicKey(address)) {
-    throw new WalletError(
-      'LOCKED',
-      'Freighter no devolvió una clave pública G... válida. Desbloqueá tu billetera e intentá nuevamente.',
-    );
-  }
-
-  const net = await readFreighterNetwork();
-  return {
-    address,
-    network: net.network,
-    networkPassphrase: net.networkPassphrase,
-  };
 }
 
 /**
@@ -252,32 +190,18 @@ export async function connectFreighterWallet(): Promise<ConnectedWalletSession> 
  * and NEVER triggers interactive Freighter prompts or throws user-facing errors.
  */
 export async function restoreFreighterSession(): Promise<ConnectedWalletSession | null> {
-  try {
-    const conn = await isConnected();
-    if (!conn?.isConnected || conn.error) return null;
-
-    const allowed = await isAllowed();
-    if (!allowed?.isAllowed || allowed.error) return null;
-
-    const addrRes = await getAddress();
-    if (addrRes.error) return null;
-    const address = addrRes.address?.trim() ?? '';
-    if (!isValidStellarPublicKey(address)) return null;
-
-    const net = await readFreighterNetwork();
-    return {
-      address,
-      network: net.network,
-      networkPassphrase: net.networkPassphrase,
-    };
-  } catch {
-    return null;
-  }
+  const session = await getSignerAdapter('freighter').restoreSession();
+  if (!session) return null;
+  return {
+    address: session.address,
+    network: session.network,
+    networkPassphrase: session.networkPassphrase,
+  };
 }
 
 /**
- * Builds, signs via Freighter (zero private key custody), and submits a native XLM
- * payment transaction on Stellar Testnet via Horizon, waiting for ledger confirmation.
+ * Builds, signs via the zero-custody signer adapter (Freighter / Pollar-ready), and submits
+ * a native XLM payment transaction on Stellar Testnet via Horizon with typed lifecycle states.
  */
 export async function sendTestnetXlmPayment(
   input: TestnetPaymentInput,
@@ -287,79 +211,79 @@ export async function sendTestnetXlmPayment(
   const memoText = input.memo.trim();
   const parsedAmount = Number(input.amountXlm.trim());
 
-  if (!isValidStellarPublicKey(sourceAddress)) {
-    throw new Error('Conectá primero una billetera válida de Stellar Testnet en Freighter.');
-  }
-  if (!isTestnetNetwork(input.network, input.networkPassphrase)) {
-    throw new Error(
-      `Freighter está en ${input.network || 'otra red'}. Cambiá Freighter a TESTNET antes de enviar.`,
-    );
-  }
-  if (!destination || !isValidStellarPublicKey(destination)) {
-    throw new Error('El destino debe ser una clave pública Stellar G... válida de 56 caracteres.');
-  }
-  if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
-    throw new Error('El monto debe ser un valor positivo de XLM mayor a 0.');
-  }
-
-  const memoByteLength = new TextEncoder().encode(memoText).length;
-  if (memoByteLength > 28) {
-    throw new Error('El memo de texto en Stellar debe tener 28 bytes o menos.');
-  }
-
-  // Format up to 7 decimals (Stellar stroop precision) without trailing noise
-  const formattedAmount = parsedAmount.toFixed(7).replace(/\.?0+$/, '');
-  const networkPassphrase = SOROBAN_CONFIG.networkPassphrase;
-  const server = new Horizon.Server(HORIZON_TESTNET_URL);
-
-  let sourceAccount;
   try {
-    sourceAccount = await server.loadAccount(sourceAddress);
-  } catch {
-    throw new Error(
-      'Tu cuenta de Testnet todavía no tiene fondos en Horizon. Fondeala con Friendbot e intentá nuevamente.',
-    );
+    input.onLifecycle?.('checking-network');
+
+    if (!isValidStellarPublicKey(sourceAddress)) {
+      throw new Error('Conectá primero una billetera válida de Stellar Testnet en Freighter.');
+    }
+    assertNetworkMatch(input.network, input.networkPassphrase, 'TESTNET');
+
+    if (!destination || !isValidStellarPublicKey(destination)) {
+      throw new Error('El destino debe ser una clave pública Stellar G... válida de 56 caracteres.');
+    }
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      throw new Error('El monto debe ser un valor positivo de XLM mayor a 0.');
+    }
+
+    const memoByteLength = new TextEncoder().encode(memoText).length;
+    if (memoByteLength > 28) {
+      throw new Error('El memo de texto en Stellar debe tener 28 bytes o menos.');
+    }
+
+    const formattedAmount = parsedAmount.toFixed(7).replace(/\.?0+$/, '');
+    const networkPassphrase = ACTIVE_STELLAR_NETWORK.networkPassphrase;
+    const server = new Horizon.Server(HORIZON_TESTNET_URL);
+
+    const sourceAccount = await withRetryBackoff(() => server.loadAccount(sourceAddress), {
+      maxAttempts: 2,
+      baseDelayMs: 300,
+    });
+
+    const txBuilder = new TransactionBuilder(sourceAccount, {
+      fee: BASE_FEE,
+      networkPassphrase,
+    })
+      .addOperation(
+        Operation.payment({
+          destination,
+          asset: Asset.native(),
+          amount: formattedAmount,
+        }),
+      )
+      .setTimeout(60);
+
+    if (memoText) {
+      txBuilder.addMemo(Memo.text(memoText));
+    }
+
+    const unsignedTx = txBuilder.build();
+    const signer = getSignerAdapter(input.providerId ?? 'freighter');
+
+    input.onLifecycle?.('awaiting-signature');
+    const signedTxXdr = await signer.signTransactionXdr(unsignedTx.toXDR(), {
+      networkPassphrase,
+      address: sourceAddress,
+      expectedNetworkId: 'TESTNET',
+    });
+
+    input.onLifecycle?.('submitting');
+    const signedTx = TransactionBuilder.fromXDR(signedTxXdr, networkPassphrase);
+    const response = await server.submitTransaction(signedTx);
+
+    input.onLifecycle?.('confirmed');
+    return {
+      txHash: response.hash,
+      ledger: response.ledger,
+      explorerUrl: getStellarExpertTxUrl(response.hash, 'TESTNET'),
+      destination,
+      amountXlm: formattedAmount,
+      memo: memoText,
+    };
+  } catch (err) {
+    input.onLifecycle?.('failed');
+    throw mapStellarError(err, 'payment');
   }
-
-  const txBuilder = new TransactionBuilder(sourceAccount, {
-    fee: BASE_FEE,
-    networkPassphrase,
-  })
-    .addOperation(
-      Operation.payment({
-        destination,
-        asset: Asset.native(),
-        amount: formattedAmount,
-      }),
-    )
-    .setTimeout(60);
-
-  if (memoText) {
-    txBuilder.addMemo(Memo.text(memoText));
-  }
-
-  const unsignedTx = txBuilder.build();
-  const signed = await signTransaction(unsignedTx.toXDR(), {
-    networkPassphrase,
-    address: sourceAddress,
-  });
-
-  if (signed.error || !signed.signedTxXdr) {
-    const errMsg = extractFreighterError(signed.error);
-    throw new Error(errMsg || 'La firma de la transacción fue cancelada en Freighter.');
-  }
-
-  const signedTx = TransactionBuilder.fromXDR(signed.signedTxXdr, networkPassphrase);
-  const response = await server.submitTransaction(signedTx);
-
-  return {
-    txHash: response.hash,
-    ledger: response.ledger,
-    explorerUrl: getStellarExpertTxUrl(response.hash),
-    destination,
-    amountXlm: formattedAmount,
-    memo: memoText,
-  };
 }
 
 export { WatchWalletChanges };

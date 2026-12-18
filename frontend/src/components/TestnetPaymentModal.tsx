@@ -20,6 +20,7 @@ import {
   formatShortAddress,
   isValidStellarPublicKey,
 } from '../lib/sorobanClient';
+import { TX_LIFECYCLE_LABELS, type TxLifecycleStatus } from '../lib/txLifecycle';
 import type { StellarWalletState } from '../hooks/useStellarWallet';
 
 interface TestnetPaymentModalProps {
@@ -39,6 +40,7 @@ export function TestnetPaymentModal({
   const [amountXlm, setAmountXlm] = useState<string>('1');
   const [memo, setMemo] = useState<string>(DEFAULT_PAYMENT_MEMO);
   const [submitting, setSubmitting] = useState<boolean>(false);
+  const [txLifecycle, setTxLifecycle] = useState<TxLifecycleStatus>('idle');
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<TestnetPaymentResult | null>(null);
   const [copiedField, setCopiedField] = useState<'hash' | 'url' | null>(null);
@@ -108,6 +110,7 @@ export function TestnetPaymentModal({
     }
 
     setSubmitting(true);
+    setTxLifecycle('checking-network');
     try {
       const confirmed = await sendTestnetXlmPayment({
         sourceAddress: wallet.address,
@@ -116,11 +119,13 @@ export function TestnetPaymentModal({
         memo: memo.trim(),
         network: wallet.network,
         networkPassphrase: wallet.networkPassphrase,
+        onLifecycle: setTxLifecycle,
       });
       setResult(confirmed);
       onPaymentConfirmed?.(confirmed);
       void wallet.refreshBalance();
     } catch (err) {
+      setTxLifecycle('failed');
       setError(
         err instanceof Error ? err.message : 'El pago en Testnet falló. Intentá nuevamente.',
       );
@@ -372,7 +377,7 @@ export function TestnetPaymentModal({
               className="w-full inline-flex items-center justify-center gap-2 border border-ink-primary bg-ink-primary px-4 py-2.5 text-xs font-medium text-paper transition hover:bg-ink-secondary disabled:opacity-50"
             >
               <Send className="h-3.5 w-3.5" />
-              {submitting ? 'Esperando Freighter y Horizon…' : 'Firmar y Enviar Pago Testnet'}
+              {submitting ? TX_LIFECYCLE_LABELS[txLifecycle] : 'Firmar y Enviar Pago Testnet'}
             </button>
           </form>
 

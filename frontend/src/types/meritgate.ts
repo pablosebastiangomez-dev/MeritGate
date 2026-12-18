@@ -73,6 +73,8 @@ export interface LedgerEntry {
   detail: string;
   hash: string;
   feeXlm: number;
+  explorerUrl?: string;
+  anchorMode?: 'testnet_signed' | 'deterministic_preview';
 }
 
 export interface PostEventReviewInput {

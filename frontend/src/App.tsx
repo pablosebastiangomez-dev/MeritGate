@@ -26,7 +26,15 @@ import type {
   ReputationTier,
 } from './types/meritgate';
 import { TIER_RANK } from './types/meritgate';
-import { buildSimulatedTxHash, formatShortAddress } from './lib/sorobanClient';
+import { formatShortAddress } from './lib/sorobanClient';
+import {
+  anchorCheckInOnChain,
+  anchorPostEventAuditOnChain,
+} from './lib/meritGateAnchoring';
+import {
+  buildReconciliationReport,
+  reconcileAttendeesWithOnChain,
+} from './lib/ledgerReconciliation';
 import type { TestnetPaymentResult } from './lib/stellarWallet';
 import { useSorobanState } from './hooks/useSorobanState';
 import { useStellarWallet } from './hooks/useStellarWallet';
@@ -93,7 +101,12 @@ export function App() {
       setMinTier(snapshot.event.minTier);
       setEventNumber(snapshot.event.eventId);
     }
+    if (snapshot.attendee) {
+      setAttendees((prev) => reconcileAttendeesWithOnChain(prev, snapshot).attendees);
+    }
   }, [snapshot]);
+
+  const reconciliationReport = buildReconciliationReport(publishedEvents, attendees, snapshot);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -187,7 +200,14 @@ export function App() {
     const isFeeActive = organizer.freeEventsRemaining === 0;
     const feeXlm = isEligible && isFeeActive ? organizer.feePerCheckinXlm : 0;
 
-    const tx = await buildSimulatedTxHash('validate_checkin', attendee.walletAddress, attendee.tier);
+    const anchor = await anchorCheckInOnChain({
+      contractId: query.contractId,
+      eventId: eventNumber,
+      organizerAddress: organizer.walletAddress,
+      attendeeAddress: attendee.walletAddress,
+      tier: attendee.tier,
+      eligible: isEligible,
+    });
 
     if (!isEligible) {
       const excludedEntry: LedgerEntry = {
@@ -202,8 +222,10 @@ export function App() {
           attendee.tier === 'Restricted'
             ? 'Ingreso bloqueado: invitado en estado Restringido'
             : `Ingreso bloqueado: nivel ${attendee.tier} por debajo del umbral ${minTier}`,
-        hash: tx.txHash,
+        hash: anchor.txHash,
         feeXlm: 0,
+        explorerUrl: anchor.explorerUrl ?? undefined,
+        anchorMode: anchor.mode,
       };
       setLedger((prev) => [excludedEntry, ...prev]);
       return;
@@ -223,7 +245,7 @@ export function App() {
                   organizerName: organizer.name,
                   date: new Date().toISOString().slice(0, 10),
                   tierAtCheckin: a.tier,
-                  txHash: tx.txHash,
+                  txHash: anchor.txHash,
                   outcome: 'Validated',
                 },
                 ...a.eventHistory,
@@ -245,8 +267,10 @@ export function App() {
         detail: isFeeActive
           ? 'Ingreso confirmado · Plan pago activo'
           : 'Ingreso confirmado · Plan inicial sin costo',
-        hash: tx.txHash,
+        hash: anchor.txHash,
         feeXlm: 0,
+        explorerUrl: anchor.explorerUrl ?? undefined,
+        anchorMode: anchor.mode,
       },
     ];
 
@@ -260,8 +284,10 @@ export function App() {
         subjectAddress: attendee.walletAddress,
         status: 'Fee Settled',
         detail: 'Liquidación por asistente acreditado registrada',
-        hash: tx.txHash,
+        hash: anchor.txHash,
         feeXlm,
+        explorerUrl: anchor.explorerUrl ?? undefined,
+        anchorMode: anchor.mode,
       });
     }
 
@@ -269,6 +295,15 @@ export function App() {
   };
 
   const handleCommitAiAudit = async (attendee: AttendeeProfile, result: AiAuditResult) => {
+    const anchor = await anchorPostEventAuditOnChain({
+      contractId: query.contractId,
+      eventId: eventNumber,
+      attendeeAddress: attendee.walletAddress,
+      recommendedTier: result.recommendedTier,
+      trustScore: result.trustScore,
+      auditHash: result.auditHash,
+    });
+
     setAttendees((prev) =>
       prev.map((a) =>
         a.id === attendee.id
@@ -292,9 +327,11 @@ export function App() {
       subjectName: attendee.displayName,
       subjectAddress: attendee.walletAddress,
       status: 'Tier Committed',
-      detail: `Nivel actualizado (${result.trustScore}/100) · Registro verificado`,
-      hash: result.auditHash,
+      detail: `Nivel actualizado (${result.trustScore}/100) · Hash auditado determinístico`,
+      hash: anchor.txHash,
       feeXlm: 0,
+      explorerUrl: anchor.explorerUrl ?? undefined,
+      anchorMode: anchor.mode,
     };
 
     setLedger((prev) => [tierEntry, ...prev]);
@@ -312,6 +349,8 @@ export function App() {
       detail: `Confirmado en Stellar Testnet (Ledger #${result.ledger}) · Memo: ${result.memo || '—'}`,
       hash: result.txHash,
       feeXlm: Number(result.amountXlm) || 0,
+      explorerUrl: result.explorerUrl,
+      anchorMode: 'testnet_signed',
     };
     setLedger((prev) => [paymentEntry, ...prev]);
   };
@@ -502,6 +541,7 @@ export function App() {
             entries={ledger}
             dataSource={snapshot.dataSource}
             liveEvent={snapshot.event}
+            reconciliation={reconciliationReport}
           />
         )}
 

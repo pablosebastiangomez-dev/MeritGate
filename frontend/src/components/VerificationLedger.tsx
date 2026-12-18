@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Coins, Copy, ShieldAlert, UserCheck } from 'lucide-react';
+import { Check, Coins, Copy, ExternalLink, ShieldAlert, UserCheck } from 'lucide-react';
 import type { LedgerCategory, LedgerEntry } from '../types/meritgate';
 import {
   formatShortAddress,
@@ -7,6 +7,7 @@ import {
   type DataSourceMode,
   type OnChainEventRecord,
 } from '../lib/sorobanClient';
+import type { ReconciliationReport } from '../lib/ledgerReconciliation';
 
 type LedgerFilter = 'all' | LedgerCategory;
 
@@ -28,12 +29,14 @@ interface VerificationLedgerProps {
   entries: LedgerEntry[];
   dataSource: DataSourceMode;
   liveEvent: OnChainEventRecord | null;
+  reconciliation?: ReconciliationReport;
 }
 
 export function VerificationLedger({
   entries,
   dataSource,
   liveEvent,
+  reconciliation,
 }: VerificationLedgerProps) {
   const [filter, setFilter] = useState<LedgerFilter>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -91,6 +94,9 @@ export function VerificationLedger({
           <p className="mt-1.5 text-xs text-ink-secondary tabular-nums">
             Evento #{liveEvent.eventId} ({liveEvent.closed ? 'Finalizado' : 'En curso'}) ·{' '}
             {liveEvent.validatedCheckins} acreditados · {liveEvent.excludedAttempts} sin acceso
+            {reconciliation && reconciliation.preservedLocalDrafts > 0
+              ? ` · ${reconciliation.preservedLocalDrafts} borrador(es) local(es) preservado(s)`
+              : ''}
           </p>
         )}
       </div>
@@ -217,22 +223,36 @@ export function VerificationLedger({
                         </span>
                       </td>
                       <td className="px-5 py-3.5 font-mono text-xs text-ink-primary whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => void handleCopyHash(entry.id, entry.hash)}
-                          title={`Copiar hash completo: ${entry.hash}`}
-                          className="inline-flex items-center gap-1.5 text-ink-primary transition hover:text-ink-secondary"
-                        >
-                          <span>{formatShortHash(entry.hash)}</span>
-                          {copiedId === entry.id ? (
-                            <span className="inline-flex items-center gap-0.5 text-[10px] text-[#1C5542]">
-                              <Check className="h-3 w-3" />
-                              Copiado
-                            </span>
-                          ) : (
-                            <Copy className="h-3 w-3 text-ink-muted" />
+                        <div className="inline-flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => void handleCopyHash(entry.id, entry.hash)}
+                            title={`Copiar hash completo: ${entry.hash}`}
+                            className="inline-flex items-center gap-1.5 text-ink-primary transition hover:text-ink-secondary"
+                          >
+                            <span>{formatShortHash(entry.hash)}</span>
+                            {copiedId === entry.id ? (
+                              <span className="inline-flex items-center gap-0.5 text-[10px] text-[#1C5542]">
+                                <Check className="h-3 w-3" />
+                                Copiado
+                              </span>
+                            ) : (
+                              <Copy className="h-3 w-3 text-ink-muted" />
+                            )}
+                          </button>
+                          {entry.explorerUrl && (
+                            <a
+                              href={entry.explorerUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              title="Verificar transacción en Stellar Expert Testnet"
+                              className="inline-flex items-center gap-0.5 text-[10px] font-medium text-[#1C5542] underline underline-offset-2 hover:text-ink-primary"
+                            >
+                              <span>Explorer</span>
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
                           )}
-                        </button>
+                        </div>
                       </td>
                       <td className="px-5 py-3.5 text-right font-mono text-xs whitespace-nowrap tabular-nums">
                         {entry.feeXlm > 0 ? (
@@ -270,19 +290,32 @@ export function VerificationLedger({
                   </div>
                   <p className="text-xs text-ink-secondary">{entry.detail}</p>
                   <div className="flex items-center justify-between border-t border-hairline pt-2 font-mono text-[11px]">
-                    <button
-                      type="button"
-                      onClick={() => void handleCopyHash(entry.id, entry.hash)}
-                      title={`Copiar hash completo: ${entry.hash}`}
-                      className="inline-flex items-center gap-1 text-ink-muted transition hover:text-ink-primary"
-                    >
-                      <span>{formatShortHash(entry.hash)}</span>
-                      {copiedId === entry.id ? (
-                        <Check className="h-3 w-3 text-[#1C5542]" />
-                      ) : (
-                        <Copy className="h-3 w-3" />
+                    <div className="inline-flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyHash(entry.id, entry.hash)}
+                        title={`Copiar hash completo: ${entry.hash}`}
+                        className="inline-flex items-center gap-1 text-ink-muted transition hover:text-ink-primary"
+                      >
+                        <span>{formatShortHash(entry.hash)}</span>
+                        {copiedId === entry.id ? (
+                          <Check className="h-3 w-3 text-[#1C5542]" />
+                        ) : (
+                          <Copy className="h-3 w-3" />
+                        )}
+                      </button>
+                      {entry.explorerUrl && (
+                        <a
+                          href={entry.explorerUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-0.5 text-[10px] font-medium text-[#1C5542] underline"
+                        >
+                          <span>Explorer</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
                       )}
-                    </button>
+                    </div>
                     <span
                       className={`tabular-nums ${
                         entry.feeXlm > 0 ? 'text-[#7A5410] font-medium' : 'text-ink-muted'
