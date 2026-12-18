@@ -345,6 +345,7 @@ flowchart LR
   - Se definió la interfaz `StellarSignerAdapter` (`providerId`, `custodyModel`, `isAvailable`, `restoreSession` estrictamente pasivo, `connect`, `getNetwork`, `signTransactionXdr`).
   - `FreighterSignerAdapter` encapsula `@stellar/freighter-api` (`non_custodial_extension`).
   - `PollarSignerAdapter` provee un adaptador tipado (`non_custodial_embedded`) listo para montar el SDK de **Pollar** vía `window.__POLLAR_STELLAR_SIGNER__` sin modificar los constructores de transacciones ni violar el límite de custodia cero.
+  - **Contrato de seguridad obligatorio previo a producción (`PollarSignerAdapter`):** el puente global `window.__POLLAR_STELLAR_SIGNER__` es únicamente un punto de integración para MVP/Testnet. Antes de habilitarse en producción, el adaptador debe exigir: (1) validación estricta de origen/dominio (`window.location.origin` permitido y canal autenticado del SDK oficial de Pollar, evitando suplantación por scripts/extensiones en el navegador), y (2) rechazo automático de cualquier firma en red `PUBLIC` (Mainnet) si no existe una sesión criptográficamente verificada.
 
 ### 3. Ciclo de Vida Tipado de Transacciones, Mapeo de Errores y Reintentos Acotados (`frontend/src/lib/txLifecycle.ts`)
 
@@ -356,6 +357,8 @@ flowchart LR
 
 ```mermaid
 stateDiagram-v2
+    state "checking-network" as checking_network
+    state "awaiting-signature" as awaiting_signature
     [*] --> idle
     idle --> checking_network : Iniciar pago / reclamo / anclaje
     checking_network --> failed : NetworkMismatchError o cuenta inválida
@@ -376,6 +379,7 @@ stateDiagram-v2
 - **Cómo está implementado:**
   - [`meritGateAnchoring.ts`](./frontend/src/lib/meritGateAnchoring.ts) expone `anchorCheckInOnChain` y `anchorPostEventAuditOnChain` bajo el dominio estricto `meritgate_core`, generando hashes canónicos SHA-256 y devolviendo `explorerUrl` hacia Stellar Expert (renderizado en [`VerificationLedger.tsx`](./frontend/src/components/VerificationLedger.tsx)).
   - [`ledgerReconciliation.ts`](./frontend/src/lib/ledgerReconciliation.ts) implementa `reconcileEventsWithOnChain`, `reconcileAttendeesWithOnChain` y `buildReconciliationReport`: adopta datos confirmados on-chain (tier, puntaje, `lastAuditHash`, `Math.max` de check-ins) **sin sobrescribir jamás borradores locales del usuario**.
+  - **Condición de borde al migrar a persistencia real:** preservar borradores con `createdInSession === true` evita pérdida de trabajo en el MVP, pero al conectar persistencia real (Supabase + indexador) o recargar tras mutaciones on-chain, los borradores locales deben transicionar a un estado explícito `pending_anchor` y expirar o limpiarse automáticamente una vez confirmado su `txHash` on-chain, evitando divergencia permanente frente al estado canónico del ledger.
 
 ```mermaid
 sequenceDiagram
