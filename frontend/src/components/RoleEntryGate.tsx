@@ -113,7 +113,7 @@ export function RoleEntryGate({
         <div className="mb-5 inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-hairline bg-white/95 px-4 py-1.5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
           <span className="h-2 w-2 rounded-full bg-[#15803D]" />
           <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-primary">
-            Acceso verificado · RBAC
+            Acceso verificado
           </span>
           <span className="text-hairline" aria-hidden="true">·</span>
           <span className="text-xs text-ink-secondary">Pases y organización</span>
@@ -128,7 +128,7 @@ export function RoleEntryGate({
 
         <p className="mt-4 max-w-xl text-sm sm:text-base leading-relaxed text-ink-secondary">
           Iniciá sesión con tu cuenta verificada. Tu rol de acceso (<strong>Organizador</strong> o{' '}
-          <strong>Asistente</strong>) se resuelve directamente desde el servidor mediante políticas RLS.
+          <strong>Asistente</strong>) se resuelve de forma segura en el servidor.
         </p>
 
         {/* Production Authentication Card */}
@@ -181,10 +181,10 @@ export function RoleEntryGate({
               <div className="flex items-start gap-2">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
                 <div>
-                  <p className="font-semibold">Autenticación en modo fail-closed</p>
+                  <p className="font-semibold">Inicio de sesión pendiente de configuración</p>
                   <p className="mt-0.5 leading-relaxed text-[11px]">
                     Configurá <code>VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_ANON_KEY</code>{' '}
-                    en Vercel para habilitar el inicio de sesión verificado y el aislamiento RLS.
+                    en Vercel para habilitar el acceso verificado en producción.
                   </p>
                 </div>
               </div>

@@ -21,7 +21,7 @@ create or replace function public.consume_door_checkin_nonce(
 returns uuid
 language plpgsql
 security invoker
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_caller uuid := auth.uid();
@@ -76,7 +76,7 @@ exception
 end;
 $$;
 
-revoke all on function public.consume_door_checkin_nonce(uuid, uuid, text, timestamptz, text) from public;
+revoke all on function public.consume_door_checkin_nonce(uuid, uuid, text, timestamptz, text) from public, anon;
 grant execute on function public.consume_door_checkin_nonce(uuid, uuid, text, timestamptz, text) to authenticated;
 
 -- 3. Auditable Data Deletion Request Ledger & Atomic Withdrawal RPC
@@ -115,7 +115,7 @@ create or replace function public.request_user_data_deletion(
 returns text
 language plpgsql
 security invoker
-set search_path = public
+set search_path = public, pg_temp
 as $$
 declare
   v_caller uuid := auth.uid();
@@ -173,5 +173,5 @@ begin
 end;
 $$;
 
-revoke all on function public.request_user_data_deletion(text, text) from public;
+revoke all on function public.request_user_data_deletion(text, text) from public, anon;
 grant execute on function public.request_user_data_deletion(text, text) to authenticated;
