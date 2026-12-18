@@ -44,6 +44,8 @@ export interface AttendeeHistoryItem {
   outcome: 'Validated' | 'Excluded';
 }
 
+export type EventSyncStatus = 'pending_anchor' | 'anchored' | 'sync_error';
+
 export interface UpcomingEvent {
   id: string;
   title: string;
@@ -56,6 +58,20 @@ export interface UpcomingEvent {
   description?: string;
   minTier: Exclude<ReputationTier, 'Restricted'>;
   createdInSession?: boolean;
+  syncStatus?: EventSyncStatus;
+  draftCreatedAt?: number;
+  sorobanEventId?: number;
+  sorobanTxHash?: string;
+  ownerId?: string;
+}
+
+export interface UserConsentRecord {
+  version: string;
+  purpose: 'attendance_and_reputation_evaluation';
+  granted: boolean;
+  grantedAt: string | null;
+  withdrawnAt: string | null;
+  deletionRequestedAt: string | null;
 }
 
 export type LedgerCategory = 'checkin' | 'tier_update' | 'fee';

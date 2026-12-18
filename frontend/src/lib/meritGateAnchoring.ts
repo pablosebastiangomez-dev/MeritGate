@@ -17,6 +17,7 @@ import {
 import { TIER_RANK, type ReputationTier } from '../types/meritgate';
 import { computeSha256Hex } from './sorobanClient';
 import { getSignerAdapter, type SignerProviderId } from './signerAdapter';
+import { assertAuthorizedRole, type AuthSession } from './supabaseAuth';
 import { mapStellarError, type TxLifecycleCallback } from './txLifecycle';
 
 export type AnchorExecutionMode = 'testnet_signed' | 'deterministic_preview';
@@ -188,9 +189,11 @@ export async function anchorCheckInOnChain(params: {
   attendeeAddress: string;
   tier: ReputationTier;
   eligible: boolean;
+  authSession: AuthSession | null;
   wallet?: AnchorWalletContext;
   onLifecycle?: TxLifecycleCallback;
 }): Promise<OnChainAnchorReceipt> {
+  assertAuthorizedRole(params.authSession, ['organizer', 'admin']);
   const contractId = (params.contractId || CONTRACT_REGISTRY.meritgateCore.contractId).trim();
   assertContractDomain(contractId, 'meritgate_core');
 
@@ -274,9 +277,11 @@ export async function anchorPostEventAuditOnChain(params: {
   recommendedTier: ReputationTier;
   trustScore: number;
   auditHash: string;
+  authSession: AuthSession | null;
   wallet?: AnchorWalletContext;
   onLifecycle?: TxLifecycleCallback;
 }): Promise<OnChainAnchorReceipt> {
+  assertAuthorizedRole(params.authSession, ['organizer', 'admin']);
   const contractId = (params.contractId || CONTRACT_REGISTRY.meritgateCore.contractId).trim();
   assertContractDomain(contractId, 'meritgate_core');
 

@@ -26,15 +26,15 @@
 Todas las capturas se sirven directamente desde [`./frontend/public/screenshots/`](./frontend/public/screenshots/):
 
 ### Selector Inicial de Rol MVP (`Bienvenido a MeritGate.`)
-![Pantalla inicial de MeritGate con las opciones Soy organizador y Soy asistente](./frontend/public/screenshots/Captura%20de%20pantalla%202026-12-17%20044520.png)
+![Pantalla inicial de MeritGate con las opciones Soy organizador y Soy asistente](./frontend/public/screenshots/01-role-entry-gate.png)
 *Pantalla de bienvenida limpia y agnóstica del evento, con estrictamente dos elecciones de perfil (`Soy organizador` vs. `Soy asistente`), aviso transparente del selector temporal de MVP y acceso directo a `Privacidad y Términos`.*
 
 ### Panel de Organizador (`Panel de Organizador`)
-![Panel de Organizador de MeritGate con tarjeta en vivo de Meridian Builders BA y módulos operativos](./frontend/public/screenshots/Captura%20de%20pantalla%202026-12-17%20044545.png)
+![Panel de Organizador de MeritGate con tarjeta en vivo de Meridian Builders BA y módulos operativos](./frontend/public/screenshots/02-organizer-dashboard.png)
 *Consola en 2 niveles con progreso de acreditaciones en puerta en tiempo real (`Meridian Builders · BA`), pases de invitados pseudonimizados, cupo gratuito de eventos (`4 de 5 disponibles`), selector en línea de nivel mínimo de acceso (`Nuevo / Plata / Oro`), acceso a evaluación post-evento y cajón colapsado `Opciones técnicas` en el pie de página.*
 
 ### Pase Personal de Asistente (`Mi Pase de Asistente`)
-![Pase Personal de Asistente de MeritGate mostrando tarjeta dorada PASE PERSONAL, próximos encuentros e historial de asistencia](./frontend/public/screenshots/Captura%20de%20pantalla%202026-12-17%20044621.png)
+![Pase Personal de Asistente de MeritGate mostrando tarjeta dorada PASE PERSONAL, próximos encuentros e historial de asistencia](./frontend/public/screenshots/03-attendee-pass.png)
 *Vista estrictamente confidencial del pase personal: muestra el nivel propio del asistente (`Nivel Oro`, `94/100`, `9` asistencias confirmadas), los eventos habilitados (`Próximos Encuentros`) y su historial personal (`Mi Historial de Asistencia`) sin exponer puntajes ni evaluaciones de terceros.*
 
 ---

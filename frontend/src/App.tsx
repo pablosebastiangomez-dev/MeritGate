@@ -7,6 +7,7 @@ import {
   IdCard,
   LayoutDashboard,
   Lock,
+  LogOut,
   Mail,
   Scale,
   Search,
@@ -39,6 +40,9 @@ import type { TestnetPaymentResult } from './lib/stellarWallet';
 import { useSorobanState } from './hooks/useSorobanState';
 import { useStellarWallet } from './hooks/useStellarWallet';
 import { useEventsStore } from './hooks/useEventsStore';
+import { useAuthSession } from './hooks/useAuthSession';
+import { useUserConsent } from './hooks/useUserConsent';
+import { assertAuthorizedRole } from './lib/supabaseAuth';
 import { RoleEntryGate, type MvpRole } from './components/RoleEntryGate';
 import { OrganizerConsole } from './components/OrganizerConsole';
 import { AttendeePass } from './components/AttendeePass';
@@ -59,11 +63,20 @@ function isVaultPathname(pathname: string): boolean {
 }
 
 export function App() {
-  // Strict MVP entry gate: null on initial load until user picks Soy organizador or Soy asistente
+  // Public vault route vs authenticated RBAC session
   const [vaultOpen, setVaultOpen] = useState<boolean>(() =>
     typeof window !== 'undefined' ? isVaultPathname(window.location.pathname) : false,
   );
-  const [selectedRole, setSelectedRole] = useState<MvpRole | null>(null);
+  const auth = useAuthSession();
+  const { consent, saving: consentSaving, grantConsent, withdrawConsent } = useUserConsent(
+    auth.session,
+  );
+  const effectiveRole: MvpRole | null =
+    auth.session === null
+      ? null
+      : auth.session.role === 'organizer' || auth.session.role === 'admin'
+        ? 'organizer'
+        : 'attendee';
   const [organizerView, setOrganizerView] = useState<OrganizerView>('console');
   const [attendeeView, setAttendeeView] = useState<AttendeeView>('pass');
   const [organizer, setOrganizer] = useState<OrganizerState>(INITIAL_ORGANIZER);
@@ -80,7 +93,7 @@ export function App() {
   const { query, snapshot, loading, isCustomContract, refresh, updateQuery, resetContract } =
     useSorobanState();
   const wallet = useStellarWallet();
-  const { events: publishedEvents, addEvent, removeEvent } = useEventsStore();
+  const { events: publishedEvents, addEvent, removeEvent } = useEventsStore(auth.session);
 
   useEffect(() => {
     if (snapshot.dataSource !== 'live_rpc') return;
@@ -135,8 +148,8 @@ export function App() {
   const currentEventTitle = `Meridian Builders · BA (#${eventNumber})`;
   const nowStamp = () => new Date().toISOString().slice(0, 16).replace('T', ' ');
 
-  const handleSelectRole = (role: MvpRole) => {
-    setSelectedRole(role);
+  const handleSelectDevRole = (role: MvpRole) => {
+    auth.selectDevRole(role);
     setOrganizerView('console');
     setAttendeeView('pass');
     if (wallet.errorMessage) {
@@ -150,8 +163,8 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleReturnToRoleGate = () => {
-    setSelectedRole(null);
+  const handleSignOutOrSwitch = () => {
+    void auth.signOut();
     setTechDrawerOpen(false);
     if (wallet.errorMessage) {
       wallet.dismissError();
@@ -183,18 +196,22 @@ export function App() {
   };
 
   const handlePublishEvent = (input: CreateEventInput) => {
+    assertAuthorizedRole(auth.session, ['organizer', 'admin']);
     const created = addEvent(input, organizer.name);
     handleCreateEvent();
     return created;
   };
 
   const handlePreviewInAttendeeExplorer = () => {
-    setSelectedRole('attendee');
+    if (auth.devRoleSwitchEnabled) {
+      auth.selectDevRole('attendee');
+    }
     setAttendeeView('explore');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleValidateCheckin = async (attendee: AttendeeProfile) => {
+    assertAuthorizedRole(auth.session, ['organizer', 'admin']);
     const isEligible =
       attendee.tier !== 'Restricted' && TIER_RANK[attendee.tier] >= TIER_RANK[minTier];
     const isFeeActive = organizer.freeEventsRemaining === 0;
@@ -207,6 +224,7 @@ export function App() {
       attendeeAddress: attendee.walletAddress,
       tier: attendee.tier,
       eligible: isEligible,
+      authSession: auth.session,
     });
 
     if (!isEligible) {
@@ -295,6 +313,7 @@ export function App() {
   };
 
   const handleCommitAiAudit = async (attendee: AttendeeProfile, result: AiAuditResult) => {
+    assertAuthorizedRole(auth.session, ['organizer', 'admin']);
     const anchor = await anchorPostEventAuditOnChain({
       contractId: query.contractId,
       eventId: eventNumber,
@@ -302,6 +321,7 @@ export function App() {
       recommendedTier: result.recommendedTier,
       trustScore: result.trustScore,
       auditHash: result.auditHash,
+      authSession: auth.session,
     });
 
     setAttendees((prev) =>
@@ -360,16 +380,24 @@ export function App() {
     return <VaultScreen wallet={wallet} onBackToApp={handleCloseVault} />;
   }
 
-  // STRICT ENTRY GATE: before a role is selected, render ONLY the clean MVP role-choice screen
-  if (selectedRole === null) {
+  // STRICT AUTH GATE: fail-closed until a verified session (or explicit dev-only mock) is active
+  if (effectiveRole === null) {
     return (
       <>
         <RoleEntryGate
-          onSelectRole={handleSelectRole}
+          auth={auth}
+          onSelectDevRole={handleSelectDevRole}
           onOpenPrivacy={() => setPrivacyOpen(true)}
           onOpenVault={handleOpenVault}
         />
-        <PrivacyTermsModal open={privacyOpen} onClose={() => setPrivacyOpen(false)} />
+        <PrivacyTermsModal
+          open={privacyOpen}
+          consent={consent}
+          consentSaving={consentSaving}
+          onGrantConsent={grantConsent}
+          onWithdrawConsent={withdrawConsent}
+          onClose={() => setPrivacyOpen(false)}
+        />
       </>
     );
   }
@@ -383,9 +411,9 @@ export function App() {
           <div className="flex items-center gap-2.5">
             <button
               type="button"
-              onClick={handleReturnToRoleGate}
+              onClick={handleSignOutOrSwitch}
               className="flex items-center gap-2.5 text-left"
-              title="Volver al selector de rol"
+              title={auth.devRoleSwitchEnabled ? 'Cambiar rol (Dev)' : 'Cerrar sesión'}
             >
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-ink-primary font-editorial text-sm font-bold text-paper">
                 M
@@ -396,17 +424,17 @@ export function App() {
             </button>
             <span
               className={`hidden sm:inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
-                selectedRole === 'organizer'
+                effectiveRole === 'organizer'
                   ? 'border-ink-primary/20 bg-muted text-ink-primary'
                   : 'border-[#D9BE7B] bg-[#FBF3DF] text-[#7A5410]'
               }`}
             >
-              {selectedRole === 'organizer' ? 'Vista Organizador' : 'Vista Asistente'}
+              {effectiveRole === 'organizer' ? 'Vista Organizador' : 'Vista Asistente'}
             </span>
           </div>
 
-          {/* Center Navigation: Scoped Strictly to the Selected Role */}
-          {selectedRole === 'organizer' ? (
+          {/* Center Navigation: Scoped Strictly to the Server-Resolved Role */}
+          {effectiveRole === 'organizer' ? (
             <nav
               className="hidden md:flex items-center gap-1 rounded-full border border-hairline/90 bg-muted/75 p-1"
               aria-label="Secciones de Organizador"
@@ -468,16 +496,29 @@ export function App() {
             </nav>
           )}
 
-          {/* Right Actions: Cambiar rol (MVP) + Privacidad + Ayuda (strictly core-scoped, zero vault demo CTA leakage) */}
+          {/* Right Actions: Cerrar sesión (or Dev role switch strictly in DEV) + Privacidad + Ayuda */}
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={handleReturnToRoleGate}
+              onClick={handleSignOutOrSwitch}
               className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-ink-primary bg-white px-3.5 py-1.5 text-xs font-semibold text-ink-primary transition hover:bg-ink-primary hover:text-paper"
-              title="Cambiar entre Soy organizador y Soy asistente (MVP)"
+              title={
+                auth.devRoleSwitchEnabled
+                  ? 'Cambiar rol en modo desarrollo local'
+                  : 'Cerrar sesión verificada'
+              }
             >
-              <ArrowLeftRight className="h-3.5 w-3.5" />
-              <span>Cambiar rol (MVP)</span>
+              {auth.devRoleSwitchEnabled ? (
+                <>
+                  <ArrowLeftRight className="h-3.5 w-3.5" />
+                  <span>Cambiar rol (Dev)</span>
+                </>
+              ) : (
+                <>
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>Cerrar sesión</span>
+                </>
+              )}
             </button>
 
             <button
@@ -504,9 +545,9 @@ export function App() {
         </div>
       </header>
 
-      {/* Main Content: Strictly Scoped to the Selected Role */}
+      {/* Main Content: Strictly Scoped to the Verified Role (fail-closed) */}
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-        {selectedRole === 'organizer' && organizerView === 'console' && (
+        {effectiveRole === 'organizer' && organizerView === 'console' && (
           <OrganizerConsole
             organizer={organizer}
             attendees={attendees}
@@ -526,7 +567,7 @@ export function App() {
           />
         )}
 
-        {selectedRole === 'organizer' && organizerView === 'ledger' && (
+        {effectiveRole === 'organizer' && organizerView === 'ledger' && (
           <VerificationLedger
             entries={ledger}
             dataSource={snapshot.dataSource}
@@ -535,7 +576,7 @@ export function App() {
           />
         )}
 
-        {selectedRole === 'attendee' && attendeeView === 'pass' && (
+        {effectiveRole === 'attendee' && attendeeView === 'pass' && (
           <AttendeePass
             attendees={attendees}
             selectedAttendeeId={selectedAttendeeId}
@@ -544,13 +585,12 @@ export function App() {
             liveAttendee={snapshot.attendee}
             liveEvent={snapshot.event}
             liveEligible={snapshot.eligibleForEvent}
-            onSwitchToOrganizer={() => handleSelectRole('organizer')}
             onOpenPrivacy={() => setPrivacyOpen(true)}
             onOpenEventExplorer={() => handleOpenAttendeeView('explore')}
           />
         )}
 
-        {selectedRole === 'attendee' && attendeeView === 'explore' && (
+        {effectiveRole === 'attendee' && attendeeView === 'explore' && (
           <AttendeeEventExplorer
             attendee={attendees.find((a) => a.id === selectedAttendeeId) ?? attendees[0]}
             events={publishedEvents}
@@ -637,7 +677,14 @@ export function App() {
       </footer>
 
       <HelpSupportModal open={helpOpen} onClose={() => setHelpOpen(false)} />
-      <PrivacyTermsModal open={privacyOpen} onClose={() => setPrivacyOpen(false)} />
+      <PrivacyTermsModal
+        open={privacyOpen}
+        consent={consent}
+        consentSaving={consentSaving}
+        onGrantConsent={grantConsent}
+        onWithdrawConsent={withdrawConsent}
+        onClose={() => setPrivacyOpen(false)}
+      />
       <TestnetPaymentModal
         open={paymentOpen}
         wallet={wallet}
@@ -646,7 +693,7 @@ export function App() {
       />
 
       {/* Mobile Bottom Navigation */}
-      {selectedRole === 'organizer' && (
+      {effectiveRole === 'organizer' && (
         <nav
           aria-label="Vistas de organizador móvil"
           className="fixed bottom-0 inset-x-0 z-20 grid grid-cols-2 border-t border-hairline bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
@@ -678,7 +725,7 @@ export function App() {
         </nav>
       )}
 
-      {selectedRole === 'attendee' && (
+      {effectiveRole === 'attendee' && (
         <nav
           aria-label="Vistas de asistente móvil"
           className="fixed bottom-0 inset-x-0 z-20 grid grid-cols-2 border-t border-hairline bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"

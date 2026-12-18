@@ -9,7 +9,9 @@ import {
 } from '@stellar/freighter-api';
 import {
   ACTIVE_STELLAR_NETWORK,
+  assertNetworkMatch,
   isValidStellarPublicKey,
+  resolveWalletNetworkId,
   type StellarNetworkId,
 } from '../config/stellarNetwork';
 import { StellarTxError, extractRawErrorMessage, mapStellarError } from './txLifecycle';
@@ -49,11 +51,16 @@ export interface StellarSignerAdapter {
 }
 
 /**
- * Optional runtime bridge for Pollar SDK / embedded wallet integration.
- * Allows plugging in Pollar without modifying MeritGate's transaction builders or zero-custody boundary.
+ * Hardened capability contract for the Pollar embedded/smart-account signer.
+ * Unverified injected globals missing explicit provider/version/origin/session verification
+ * are rejected fail-closed to mitigate browser extension or script spoofing.
  */
 export interface PollarInjectedBridge {
-  isReady?: () => Promise<boolean> | boolean;
+  readonly provider: 'pollar';
+  readonly sdkVersion: string;
+  readonly allowedOrigin: string;
+  isReady: () => Promise<boolean> | boolean;
+  verifySession: () => Promise<{ verified: boolean; origin: string }>;
   getSession?: () => Promise<{ address: string; network?: string; networkPassphrase?: string } | null>;
   connect: () => Promise<{ address: string; network?: string; networkPassphrase?: string }>;
   signTransaction: (
@@ -64,8 +71,53 @@ export interface PollarInjectedBridge {
 
 declare global {
   interface Window {
-    __POLLAR_STELLAR_SIGNER__?: PollarInjectedBridge;
+    __POLLAR_STELLAR_SIGNER__?: unknown;
   }
+}
+
+const DEFAULT_ALLOWED_ORIGINS = [
+  'https://frontend-roan-one-69.vercel.app',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+];
+
+function getAllowedPollarOrigins(): string[] {
+  const configured = ((import.meta.env.VITE_POLLAR_ALLOWED_ORIGINS as string | undefined) ?? '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  return configured.length > 0 ? configured : DEFAULT_ALLOWED_ORIGINS;
+}
+
+/**
+ * Validates that an injected Pollar bridge strictly conforms to the capability contract
+ * and origin allowlist (fail-closed against spoofed browser globals).
+ */
+function resolveVerifiedPollarBridge(): PollarInjectedBridge | null {
+  if (typeof window === 'undefined') return null;
+
+  const currentOrigin = window.location.origin;
+  const allowedOrigins = getAllowedPollarOrigins();
+  if (!allowedOrigins.includes(currentOrigin)) {
+    return null;
+  }
+
+  const candidate = window.__POLLAR_STELLAR_SIGNER__;
+  if (!candidate || typeof candidate !== 'object') return null;
+
+  const bridge = candidate as Partial<PollarInjectedBridge>;
+  const validShape =
+    bridge.provider === 'pollar' &&
+    typeof bridge.sdkVersion === 'string' &&
+    bridge.sdkVersion.length >= 3 &&
+    typeof bridge.allowedOrigin === 'string' &&
+    bridge.allowedOrigin === currentOrigin &&
+    typeof bridge.isReady === 'function' &&
+    typeof bridge.verifySession === 'function' &&
+    typeof bridge.connect === 'function' &&
+    typeof bridge.signTransaction === 'function';
+
+  return validShape ? (bridge as PollarInjectedBridge) : null;
 }
 
 async function readFreighterNetworkPassive(): Promise<{
@@ -174,6 +226,13 @@ export class FreighterSignerAdapter implements StellarSignerAdapter {
   }
 
   async signTransactionXdr(xdr: string, options: SignTransactionOptions): Promise<string> {
+    const activeNet = await readFreighterNetworkPassive();
+    assertNetworkMatch(
+      activeNet.network,
+      activeNet.networkPassphrase,
+      options.expectedNetworkId ?? ACTIVE_STELLAR_NETWORK.networkId,
+    );
+
     const signed = await signTransaction(xdr, {
       networkPassphrase: options.networkPassphrase,
       address: options.address,
@@ -189,28 +248,24 @@ export class FreighterSignerAdapter implements StellarSignerAdapter {
 }
 
 /**
- * Pollar-compatible non-custodial signer adapter.
- * Ready for Pollar SDK / passkey smart-account integration without storing any private key material.
+ * Hardened Pollar-compatible non-custodial signer adapter.
+ * - Rejects unverified injected globals or disallowed origins.
+ * - Enforces `assertNetworkMatch` before every signature.
+ * - Fails closed on `PUBLIC` (Mainnet) unless `verifySession()` confirms a cryptographically verified session.
  */
 export class PollarSignerAdapter implements StellarSignerAdapter {
   readonly providerId = 'pollar' as const;
   readonly displayName = 'Pollar (Smart Account)';
   readonly custodyModel = 'non_custodial_embedded' as const;
 
-  private getBridge(): PollarInjectedBridge | null {
-    if (typeof window === 'undefined') return null;
-    return window.__POLLAR_STELLAR_SIGNER__ ?? null;
-  }
-
   async isAvailable(): Promise<boolean> {
-    const bridge = this.getBridge();
+    const bridge = resolveVerifiedPollarBridge();
     if (!bridge) return false;
-    if (!bridge.isReady) return true;
     return Boolean(await bridge.isReady());
   }
 
   async restoreSession(): Promise<SignerSession | null> {
-    const bridge = this.getBridge();
+    const bridge = resolveVerifiedPollarBridge();
     if (!bridge?.getSession) return null;
     try {
       const session = await bridge.getSession();
@@ -229,11 +284,19 @@ export class PollarSignerAdapter implements StellarSignerAdapter {
   }
 
   async connect(): Promise<SignerSession> {
-    const bridge = this.getBridge();
+    const bridge = resolveVerifiedPollarBridge();
     if (!bridge) {
       throw new StellarTxError(
         'SIGNER_UNAVAILABLE',
-        'El adaptador Pollar está listo para integrarse, pero el SDK de Pollar no está montado en esta sesión. Usá Freighter mientras tanto.',
+        'No se detectó un proveedor Pollar verificado para este origen. Usá Freighter o verificá el SDK oficial de Pollar.',
+      );
+    }
+
+    const verification = await bridge.verifySession();
+    if (!verification?.verified || verification.origin !== window.location.origin) {
+      throw new StellarTxError(
+        'SIGNER_UNAVAILABLE',
+        'La sesión del firmador Pollar no superó la verificación de origen.',
       );
     }
 
@@ -265,11 +328,28 @@ export class PollarSignerAdapter implements StellarSignerAdapter {
   }
 
   async signTransactionXdr(xdr: string, options: SignTransactionOptions): Promise<string> {
-    const bridge = this.getBridge();
+    const bridge = resolveVerifiedPollarBridge();
     if (!bridge) {
       throw new StellarTxError(
         'SIGNER_UNAVAILABLE',
-        'El firmador Pollar no está inicializado en este entorno.',
+        'El firmador Pollar no está verificado para este dominio.',
+      );
+    }
+
+    const activeNet = await this.getNetwork();
+    const expectedNet = options.expectedNetworkId ?? ACTIVE_STELLAR_NETWORK.networkId;
+    assertNetworkMatch(activeNet.network, activeNet.networkPassphrase, expectedNet);
+
+    const verification = await bridge.verifySession();
+    const resolvedTarget = resolveWalletNetworkId(activeNet.network, options.networkPassphrase);
+    if (
+      !verification?.verified ||
+      verification.origin !== window.location.origin ||
+      (resolvedTarget === 'PUBLIC' && !verification.verified)
+    ) {
+      throw new StellarTxError(
+        'SIGNER_UNAVAILABLE',
+        'Firma bloqueada: Pollar requiere una sesión criptográficamente verificada para este origen y red.',
       );
     }
 

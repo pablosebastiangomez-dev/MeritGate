@@ -1,13 +1,25 @@
-import { Lock, Scale, ShieldCheck, UserCheck, X } from 'lucide-react';
+import { CheckCircle2, Lock, Scale, ShieldCheck, Trash2, UserCheck, X } from 'lucide-react';
+import type { UserConsentRecord } from '../types/meritgate';
 import { useModalBehavior } from '../hooks/useModalBehavior';
 import { SUPPORT_EMAIL } from './HelpSupportModal';
 
 interface PrivacyTermsModalProps {
   open: boolean;
+  consent?: UserConsentRecord;
+  consentSaving?: boolean;
+  onGrantConsent?: () => Promise<void>;
+  onWithdrawConsent?: (requestDeletion?: boolean) => Promise<void>;
   onClose: () => void;
 }
 
-export function PrivacyTermsModal({ open, onClose }: PrivacyTermsModalProps) {
+export function PrivacyTermsModal({
+  open,
+  consent,
+  consentSaving = false,
+  onGrantConsent,
+  onWithdrawConsent,
+  onClose,
+}: PrivacyTermsModalProps) {
   useModalBehavior(open, onClose);
   if (!open) return null;
 
@@ -91,6 +103,70 @@ export function PrivacyTermsModal({ open, onClose }: PrivacyTermsModalProps) {
               </li>
             </ul>
           </section>
+
+          {consent && (
+            <section className="rounded-2xl border border-hairline bg-surface p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-ink-primary font-semibold">
+                  <CheckCircle2
+                    className={`h-4 w-4 ${consent.granted ? 'text-[#15803D]' : 'text-ink-muted'}`}
+                  />
+                  <h3>Consentimiento para evaluaciones ({consent.version})</h3>
+                </div>
+                <span
+                  className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold ${
+                    consent.granted
+                      ? 'border-[#A7CFC0] bg-[#E8F3EE] text-[#1C5542]'
+                      : 'border-hairline bg-white text-ink-muted'
+                  }`}
+                >
+                  {consent.granted ? 'CONSENTIMIENTO ACTIVO' : 'SIN CONSENTIMIENTO'}
+                </span>
+              </div>
+
+              <p className="text-xs leading-relaxed text-ink-secondary">
+                {consent.granted && consent.grantedAt
+                  ? `Otorgado el ${consent.grantedAt.slice(0, 10)} para evaluaciones de asistencia y reputación.`
+                  : consent.deletionRequestedAt
+                    ? `Revocado con solicitud de eliminación registrada el ${consent.deletionRequestedAt.slice(0, 10)}.`
+                    : 'Antes de registrar evaluaciones post-evento, podés otorgar o revocar tu consentimiento en cualquier momento.'}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {!consent.granted && onGrantConsent && (
+                  <button
+                    type="button"
+                    disabled={consentSaving}
+                    onClick={() => void onGrantConsent()}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-ink-primary px-4 py-1.5 text-xs font-semibold text-paper transition hover:bg-ink-secondary disabled:opacity-50"
+                  >
+                    Otorgar consentimiento
+                  </button>
+                )}
+                {consent.granted && onWithdrawConsent && (
+                  <button
+                    type="button"
+                    disabled={consentSaving}
+                    onClick={() => void onWithdrawConsent(false)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-3.5 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary disabled:opacity-50"
+                  >
+                    Revocar consentimiento
+                  </button>
+                )}
+                {onWithdrawConsent && (
+                  <button
+                    type="button"
+                    disabled={consentSaving}
+                    onClick={() => void onWithdrawConsent(true)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#DFB0B0] bg-[#FBEAEA] px-3.5 py-1.5 text-xs font-medium text-[#8A2222] transition hover:border-[#8A2222] disabled:opacity-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Solicitar eliminación de datos
+                  </button>
+                )}
+              </div>
+            </section>
+          )}
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-t border-hairline pt-4">
             <p className="text-[11px] text-ink-muted">

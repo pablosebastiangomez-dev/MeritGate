@@ -1,8 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { Check, Copy, Download, Lock, QrCode, X } from 'lucide-react';
+import { Check, Clock, Copy, Download, Lock, QrCode, RefreshCw, X } from 'lucide-react';
 import type { AttendeeProfile } from '../types/meritgate';
-import { buildAttendeePassQrPayload, formatShortPassCode } from '../lib/passQr';
+import {
+  buildEphemeralPassQr,
+  formatShortPassCode,
+  type EphemeralPassQr,
+} from '../lib/passQr';
+import { useModalBehavior } from '../hooks/useModalBehavior';
 import { TierBadge } from './TierBadge';
 
 interface AttendeeQrModalProps {
@@ -12,11 +17,40 @@ interface AttendeeQrModalProps {
 }
 
 export function AttendeeQrModal({ open, attendee, onClose }: AttendeeQrModalProps) {
+  const [ephemeralQr, setEphemeralQr] = useState<EphemeralPassQr>(() =>
+    buildEphemeralPassQr(attendee),
+  );
+  const [secondsLeft, setSecondsLeft] = useState<number>(120);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [qrError, setQrError] = useState<string | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
 
-  const payload = buildAttendeePassQrPayload(attendee);
+  useModalBehavior(open, onClose);
+
+  const rotateQr = useCallback(() => {
+    const next = buildEphemeralPassQr(attendee);
+    setEphemeralQr(next);
+    setSecondsLeft(next.ttlSeconds);
+  }, [attendee]);
+
+  useEffect(() => {
+    if (!open) return;
+    rotateQr();
+  }, [open, rotateQr]);
+
+  useEffect(() => {
+    if (!open) return;
+    const interval = window.setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((ephemeralQr.expiresAt - Date.now()) / 1000));
+      setSecondsLeft(remaining);
+      if (remaining === 0) {
+        rotateQr();
+      }
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [open, ephemeralQr.expiresAt, rotateQr]);
+
+  const payload = ephemeralQr.payload;
   const shortCode = formatShortPassCode(attendee.id);
 
   useEffect(() => {
@@ -49,17 +83,6 @@ export function AttendeeQrModal({ open, attendee, onClose }: AttendeeQrModalProp
       cancelled = true;
     };
   }, [open, payload]);
-
-  useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -151,7 +174,24 @@ export function AttendeeQrModal({ open, attendee, onClose }: AttendeeQrModalProp
               </div>
             )}
 
-            <p className="mt-3 font-mono text-[11px] text-ink-muted select-all">{payload}</p>
+            <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-hairline bg-paper px-3 py-1 text-[11px] text-ink-secondary">
+              <Clock className="h-3.5 w-3.5 text-[#7A5410]" />
+              <span className="font-mono tabular-nums" aria-live="polite">
+                QR dinámico · expira en {secondsLeft}s
+              </span>
+              <button
+                type="button"
+                onClick={rotateQr}
+                className="inline-flex items-center gap-1 font-semibold text-ink-primary underline underline-offset-2 hover:text-[#7A5410]"
+              >
+                <RefreshCw className="h-3 w-3" />
+                Renovar
+              </button>
+            </div>
+
+            <p className="mt-2 font-mono text-[10px] text-ink-muted break-all text-center select-all">
+              {payload}
+            </p>
           </div>
 
           {/* Actions */}

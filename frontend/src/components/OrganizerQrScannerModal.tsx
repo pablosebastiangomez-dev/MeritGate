@@ -18,6 +18,7 @@ import {
   formatShortPassCode,
   parsePassQrPayload,
   resolveAttendeeFromQr,
+  verifyPassQrFreshness,
 } from '../lib/passQr';
 import { TIER_LABELS, TierBadge } from './TierBadge';
 
@@ -56,6 +57,8 @@ export function OrganizerQrScannerModal({
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
   const lastScanTsRef = useRef<number>(0);
+  const usedNoncesRef = useRef<Set<string>>(new Set());
+  const pendingNonceRef = useRef<string | null>(null);
 
   const matchedAttendee = matchedAttendeeId
     ? attendees.find((a) => a.id === matchedAttendeeId) ?? null
@@ -86,12 +89,23 @@ export function OrganizerQrScannerModal({
         return false;
       }
 
+      const freshness = verifyPassQrFreshness(parsed, usedNoncesRef.current);
+      if (!freshness.ok) {
+        setScanError(freshness.message);
+        return false;
+      }
+
       const found = resolveAttendeeFromQr(parsed, attendees);
       if (!found) {
         setScanError(
           `No encontramos ningún invitado registrado para el código "${parsed.attendeeId || parsed.walletAddress || rawText}".`,
         );
         return false;
+      }
+
+      pendingNonceRef.current = parsed.nonce ?? null;
+      if (parsed.nonce) {
+        usedNoncesRef.current.add(parsed.nonce);
       }
 
       setScanError(null);

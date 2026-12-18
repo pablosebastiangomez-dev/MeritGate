@@ -1,0 +1,263 @@
+import type { CreateEventInput } from '../data/events';
+import { formatEventDateLabel } from '../data/events';
+import type { EventSyncStatus, UpcomingEvent, UserConsentRecord } from '../types/meritgate';
+import {
+  SUPABASE_PUBLIC_CONFIG,
+  assertAuthorizedRole,
+  isSupabaseConfigured,
+  type AuthSession,
+} from './supabaseAuth';
+
+export const CURRENT_CONSENT_VERSION = '2026-12-v2';
+const CONSENT_PURPOSE = 'attendance_and_reputation_evaluation' as const;
+
+function buildAuthHeaders(session: AuthSession | null): Record<string, string> {
+  const headers: Record<string, string> = {
+    apikey: SUPABASE_PUBLIC_CONFIG.anonKey,
+    Accept: 'application/json',
+    'Content-Type': 'application/json',
+  };
+  if (session && !session.isDevMock && session.accessToken) {
+    headers.Authorization = `Bearer ${session.accessToken}`;
+  }
+  return headers;
+}
+
+function validateCreateEventInput(input: CreateEventInput): void {
+  if (!input.title || input.title.trim().length < 3 || input.title.trim().length > 140) {
+    throw new Error('El título del evento debe tener entre 3 y 140 caracteres.');
+  }
+  if (!input.venue || input.venue.trim().length < 2 || input.venue.trim().length > 120) {
+    throw new Error('La sede del evento es obligatoria (2 a 120 caracteres).');
+  }
+  if (!input.neighborhood || input.neighborhood.trim().length < 2 || input.neighborhood.trim().length > 80) {
+    throw new Error('El barrio o zona es obligatorio (2 a 80 caracteres).');
+  }
+  if (input.minTier !== 'New' && input.minTier !== 'Silver' && input.minTier !== 'Gold') {
+    throw new Error('Nivel mínimo de acceso inválido.');
+  }
+  if (
+    input.maxCapacity !== undefined &&
+    (!Number.isFinite(input.maxCapacity) || input.maxCapacity <= 0 || input.maxCapacity > 50_000)
+  ) {
+    throw new Error('El cupo máximo debe ser un entero positivo válido.');
+  }
+}
+
+function mapSupabaseEventRow(row: Record<string, unknown>): UpcomingEvent | null {
+  const id = typeof row.id === 'string' ? row.id : '';
+  const title = typeof row.title === 'string' ? row.title : '';
+  const minTier = row.min_tier;
+  if (!id || !title || (minTier !== 'New' && minTier !== 'Silver' && minTier !== 'Gold')) {
+    return null;
+  }
+
+  const syncRaw = row.sync_status;
+  const syncStatus: EventSyncStatus =
+    syncRaw === 'anchored' || syncRaw === 'sync_error' ? syncRaw : 'pending_anchor';
+
+  return {
+    id,
+    title,
+    organizerName: typeof row.organizer_name === 'string' ? row.organizer_name : 'Organizador verificado',
+    date: typeof row.starts_at === 'string' ? row.starts_at.slice(0, 16).replace('T', ' · ') : 'Fecha a confirmar',
+    location: typeof row.location === 'string' ? row.location : 'Sede a confirmar',
+    venue: typeof row.venue === 'string' ? row.venue : undefined,
+    neighborhood: typeof row.neighborhood === 'string' ? row.neighborhood : undefined,
+    maxCapacity: typeof row.max_capacity === 'number' ? row.max_capacity : undefined,
+    description: typeof row.description === 'string' ? row.description : undefined,
+    minTier,
+    createdInSession: false,
+    syncStatus,
+    sorobanEventId: typeof row.soroban_event_id === 'number' ? row.soroban_event_id : undefined,
+    sorobanTxHash: typeof row.soroban_tx_hash === 'string' ? row.soroban_tx_hash : undefined,
+    ownerId: typeof row.owner_id === 'string' ? row.owner_id : undefined,
+  };
+}
+
+/**
+ * Fetches published events from Supabase (RLS-protected).
+ * Returns `null` when Supabase is not configured in the current environment.
+ */
+export async function fetchPersistedEvents(
+  session: AuthSession | null,
+): Promise<UpcomingEvent[] | null> {
+  if (!isSupabaseConfigured()) return null;
+
+  const res = await fetch(
+    `${SUPABASE_PUBLIC_CONFIG.url}/rest/v1/events?status=eq.published&order=created_at.desc&select=id,soroban_event_id,owner_id,title,location,venue,neighborhood,max_capacity,description,starts_at,min_tier,sync_status,soroban_tx_hash`,
+    { headers: buildAuthHeaders(session) },
+  );
+
+  if (!res.ok) {
+    throw new Error(`No pudimos cargar eventos desde Supabase (HTTP ${res.status}).`);
+  }
+
+  const rows = (await res.json()) as Array<Record<string, unknown>>;
+  return rows.map(mapSupabaseEventRow).filter((evt): evt is UpcomingEvent => evt !== null);
+}
+
+/**
+ * Persists a validated event to Supabase `events` under `owner_id = auth.uid()` (RLS enforced).
+ * Enforces RBAC fail-closed check before sending any write.
+ */
+export async function persistEventToSupabase(
+  input: CreateEventInput,
+  organizerName: string,
+  session: AuthSession | null,
+): Promise<UpcomingEvent> {
+  assertAuthorizedRole(session, ['organizer', 'admin']);
+  validateCreateEventInput(input);
+
+  const cleanTitle = input.title.trim();
+  const cleanVenue = input.venue.trim();
+  const cleanNeighborhood = input.neighborhood.trim();
+  const cleanDescription = input.description?.trim() || undefined;
+  const startsAtIso =
+    input.date && input.time
+      ? new Date(`${input.date}T${input.time}:00`).toISOString()
+      : new Date().toISOString();
+
+  if (!isSupabaseConfigured() || session.isDevMock) {
+    return {
+      id: `evt-draft-${Date.now()}`,
+      title: cleanTitle,
+      organizerName,
+      date: formatEventDateLabel(input.date, input.time),
+      location: `${cleanNeighborhood} · ${cleanVenue}`,
+      venue: cleanVenue,
+      neighborhood: cleanNeighborhood,
+      maxCapacity: input.maxCapacity ? Math.floor(input.maxCapacity) : undefined,
+      description: cleanDescription,
+      minTier: input.minTier,
+      createdInSession: true,
+      syncStatus: 'pending_anchor',
+      draftCreatedAt: Date.now(),
+      ownerId: session.userId,
+    };
+  }
+
+  const response = await fetch(`${SUPABASE_PUBLIC_CONFIG.url}/rest/v1/events`, {
+    method: 'POST',
+    headers: {
+      ...buildAuthHeaders(session),
+      Prefer: 'return=representation',
+    },
+    body: JSON.stringify({
+      soroban_event_id: Math.floor(Date.now() / 1000),
+      owner_id: session.userId,
+      title: cleanTitle,
+      location: `${cleanNeighborhood} · ${cleanVenue}`,
+      venue: cleanVenue,
+      neighborhood: cleanNeighborhood,
+      max_capacity: input.maxCapacity ? Math.floor(input.maxCapacity) : null,
+      description: cleanDescription ?? null,
+      starts_at: startsAtIso,
+      min_tier: input.minTier,
+      status: 'published',
+      sync_status: 'pending_anchor',
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      `No se pudo guardar el evento en Supabase (HTTP ${response.status}). Verificá tu aprobación de organizador.`,
+    );
+  }
+
+  const inserted = (await response.json()) as Array<Record<string, unknown>>;
+  const mapped = inserted[0] ? mapSupabaseEventRow(inserted[0]) : null;
+  if (!mapped) {
+    throw new Error('Supabase no devolvió un registro de evento válido.');
+  }
+
+  return {
+    ...mapped,
+    organizerName,
+    date: formatEventDateLabel(input.date, input.time),
+  };
+}
+
+/**
+ * Archives an event owned by the authenticated organizer (`owner_id = auth.uid()`).
+ */
+export async function archiveEventInSupabase(
+  eventId: string,
+  session: AuthSession | null,
+): Promise<void> {
+  assertAuthorizedRole(session, ['organizer', 'admin']);
+  if (!isSupabaseConfigured() || session.isDevMock) return;
+
+  const response = await fetch(
+    `${SUPABASE_PUBLIC_CONFIG.url}/rest/v1/events?id=eq.${encodeURIComponent(eventId)}&owner_id=eq.${encodeURIComponent(session.userId)}`,
+    {
+      method: 'PATCH',
+      headers: buildAuthHeaders(session),
+      body: JSON.stringify({ status: 'archived' }),
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(`No se pudo archivar el evento (HTTP ${response.status}).`);
+  }
+}
+
+/**
+ * Loads the authenticated user's persisted consent record from `user_consents` (RLS: `user_id = auth.uid()`).
+ */
+export async function fetchUserConsentRecord(
+  session: AuthSession | null,
+): Promise<UserConsentRecord | null> {
+  if (!session || session.isDevMock || !isSupabaseConfigured()) return null;
+
+  const res = await fetch(
+    `${SUPABASE_PUBLIC_CONFIG.url}/rest/v1/user_consents?user_id=eq.${encodeURIComponent(session.userId)}&purpose=eq.${CONSENT_PURPOSE}&select=consent_version,purpose,granted,granted_at,withdrawn_at,deletion_requested_at`,
+    { headers: buildAuthHeaders(session) },
+  );
+
+  if (!res.ok) return null;
+  const rows = (await res.json()) as Array<Record<string, unknown>>;
+  const row = rows[0];
+  if (!row) return null;
+
+  return {
+    version: typeof row.consent_version === 'string' ? row.consent_version : CURRENT_CONSENT_VERSION,
+    purpose: CONSENT_PURPOSE,
+    granted: Boolean(row.granted),
+    grantedAt: typeof row.granted_at === 'string' ? row.granted_at : null,
+    withdrawnAt: typeof row.withdrawn_at === 'string' ? row.withdrawn_at : null,
+    deletionRequestedAt:
+      typeof row.deletion_requested_at === 'string' ? row.deletion_requested_at : null,
+  };
+}
+
+/**
+ * Upserts a user's explicit consent grant or withdrawal/deletion request in `user_consents`.
+ */
+export async function upsertUserConsentRecord(
+  session: AuthSession | null,
+  record: UserConsentRecord,
+): Promise<void> {
+  if (!session || session.isDevMock || !isSupabaseConfigured()) return;
+
+  const res = await fetch(`${SUPABASE_PUBLIC_CONFIG.url}/rest/v1/user_consents`, {
+    method: 'POST',
+    headers: {
+      ...buildAuthHeaders(session),
+      Prefer: 'resolution=merge-duplicates',
+    },
+    body: JSON.stringify({
+      user_id: session.userId,
+      consent_version: record.version,
+      purpose: record.purpose,
+      granted: record.granted,
+      granted_at: record.grantedAt ?? new Date().toISOString(),
+      withdrawn_at: record.withdrawnAt,
+      deletion_requested_at: record.deletionRequestedAt,
+    }),
+  });
+
+  if (!res.ok) {
+    throw new Error(`No pudimos guardar tu preferencia de consentimiento (HTTP ${res.status}).`);
+  }
+}
