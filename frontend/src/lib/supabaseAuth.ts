@@ -15,11 +15,10 @@ const STORAGE_AUTH_KEY = 'meritgate:auth:session:v1';
 
 /**
  * Dev-only mock role switcher flag.
- * Strictly disabled in all production builds (`import.meta.env.PROD === true`).
+ * Uses direct `import.meta.env.DEV` so Vite statically tree-shakes dev mock branches out of production bundles.
  */
 export const IS_DEV_ROLE_SWITCH_ENABLED: boolean =
-  Boolean(import.meta.env.DEV) &&
-  String(import.meta.env.VITE_ENABLE_DEV_ROLE_SWITCH ?? '').toLowerCase() === 'true';
+  import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEV_ROLE_SWITCH === 'true';
 
 export const SUPABASE_PUBLIC_CONFIG = {
   url: ((import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? '').trim().replace(/\/+$/, ''),

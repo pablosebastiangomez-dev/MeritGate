@@ -68,9 +68,13 @@ export function App() {
     typeof window !== 'undefined' ? isVaultPathname(window.location.pathname) : false,
   );
   const auth = useAuthSession();
-  const { consent, saving: consentSaving, grantConsent, withdrawConsent } = useUserConsent(
-    auth.session,
-  );
+  const {
+    consent,
+    saving: consentSaving,
+    consentError,
+    grantConsent,
+    withdrawConsent,
+  } = useUserConsent(auth.session);
   const effectiveRole: MvpRole | null =
     auth.session === null
       ? null
@@ -394,6 +398,7 @@ export function App() {
           open={privacyOpen}
           consent={consent}
           consentSaving={consentSaving}
+          consentError={consentError}
           onGrantConsent={grantConsent}
           onWithdrawConsent={withdrawConsent}
           onClose={() => setPrivacyOpen(false)}
@@ -681,6 +686,7 @@ export function App() {
         open={privacyOpen}
         consent={consent}
         consentSaving={consentSaving}
+        consentError={consentError}
         onGrantConsent={grantConsent}
         onWithdrawConsent={withdrawConsent}
         onClose={() => setPrivacyOpen(false)}

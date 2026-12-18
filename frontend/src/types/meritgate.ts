@@ -72,6 +72,7 @@ export interface UserConsentRecord {
   grantedAt: string | null;
   withdrawnAt: string | null;
   deletionRequestedAt: string | null;
+  deletionTicketRef?: string | null;
 }
 
 export type LedgerCategory = 'checkin' | 'tier_update' | 'fee';

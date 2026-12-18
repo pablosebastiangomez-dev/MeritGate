@@ -4,6 +4,7 @@ import type { AuthSession } from '../lib/supabaseAuth';
 import {
   CURRENT_CONSENT_VERSION,
   fetchUserConsentRecord,
+  requestUserDataDeletionInSupabase,
   upsertUserConsentRecord,
 } from '../lib/supabaseRepository';
 
@@ -51,6 +52,7 @@ function saveLocalConsent(record: UserConsentRecord): void {
 export function useUserConsent(session: AuthSession | null) {
   const [consent, setConsent] = useState<UserConsentRecord>(() => loadLocalConsent());
   const [saving, setSaving] = useState<boolean>(false);
+  const [consentError, setConsentError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -87,18 +89,40 @@ export function useUserConsent(session: AuthSession | null) {
 
   const withdrawConsent = useCallback(
     async (requestDeletion: boolean = false) => {
-      const now = new Date().toISOString();
-      const next: UserConsentRecord = {
-        ...consent,
-        granted: false,
-        withdrawnAt: now,
-        deletionRequestedAt: requestDeletion ? now : consent.deletionRequestedAt,
-      };
-      setConsent(next);
-      saveLocalConsent(next);
+      setConsentError(null);
       setSaving(true);
       try {
-        await upsertUserConsentRecord(session, next);
+        const now = new Date().toISOString();
+        let ticketRef = consent.deletionTicketRef ?? null;
+
+        if (requestDeletion) {
+          const res = await requestUserDataDeletionInSupabase(
+            session,
+            consent.version,
+            'user_withdrawal',
+          );
+          ticketRef = res.ticketRef;
+        }
+
+        const next: UserConsentRecord = {
+          ...consent,
+          granted: false,
+          withdrawnAt: now,
+          deletionRequestedAt: requestDeletion ? now : consent.deletionRequestedAt,
+          deletionTicketRef: ticketRef,
+        };
+        setConsent(next);
+        saveLocalConsent(next);
+
+        if (!requestDeletion) {
+          await upsertUserConsentRecord(session, next);
+        }
+      } catch (err) {
+        setConsentError(
+          err instanceof Error
+            ? err.message
+            : 'No se pudo completar la revocación o solicitud de borrado.',
+        );
       } finally {
         setSaving(false);
       }
@@ -109,6 +133,7 @@ export function useUserConsent(session: AuthSession | null) {
   return {
     consent,
     saving,
+    consentError,
     grantConsent,
     withdrawConsent,
   };

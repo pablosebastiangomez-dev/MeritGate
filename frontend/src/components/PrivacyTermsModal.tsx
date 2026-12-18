@@ -7,6 +7,7 @@ interface PrivacyTermsModalProps {
   open: boolean;
   consent?: UserConsentRecord;
   consentSaving?: boolean;
+  consentError?: string | null;
   onGrantConsent?: () => Promise<void>;
   onWithdrawConsent?: (requestDeletion?: boolean) => Promise<void>;
   onClose: () => void;
@@ -16,6 +17,7 @@ export function PrivacyTermsModal({
   open,
   consent,
   consentSaving = false,
+  consentError = null,
   onGrantConsent,
   onWithdrawConsent,
   onClose,
@@ -127,10 +129,21 @@ export function PrivacyTermsModal({
               <p className="text-xs leading-relaxed text-ink-secondary">
                 {consent.granted && consent.grantedAt
                   ? `Otorgado el ${consent.grantedAt.slice(0, 10)} para evaluaciones de asistencia y reputación.`
-                  : consent.deletionRequestedAt
-                    ? `Revocado con solicitud de eliminación registrada el ${consent.deletionRequestedAt.slice(0, 10)}.`
-                    : 'Antes de registrar evaluaciones post-evento, podés otorgar o revocar tu consentimiento en cualquier momento.'}
+                  : consent.deletionTicketRef
+                    ? `Baja y solicitud de eliminación auditada registrada · Ticket: ${consent.deletionTicketRef}`
+                    : consent.deletionRequestedAt
+                      ? `Revocado con solicitud de eliminación registrada el ${consent.deletionRequestedAt.slice(0, 10)}.`
+                      : 'Antes de registrar evaluaciones post-evento, podés otorgar o revocar tu consentimiento en cualquier momento.'}
               </p>
+
+              {consentError && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-[#DFB0B0] bg-[#FBEAEA] px-3 py-2 text-[11px] text-[#8A2222]"
+                >
+                  {consentError}
+                </div>
+              )}
 
               <div className="flex flex-wrap items-center gap-2">
                 {!consent.granted && onGrantConsent && (

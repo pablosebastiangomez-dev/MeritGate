@@ -1,6 +1,7 @@
 import type { CreateEventInput } from '../data/events';
 import { formatEventDateLabel } from '../data/events';
 import type { EventSyncStatus, UpcomingEvent, UserConsentRecord } from '../types/meritgate';
+import { computeSha256Hex } from './sorobanClient';
 import {
   SUPABASE_PUBLIC_CONFIG,
   assertAuthorizedRole,
@@ -260,4 +261,95 @@ export async function upsertUserConsentRecord(
   if (!res.ok) {
     throw new Error(`No pudimos guardar tu preferencia de consentimiento (HTTP ${res.status}).`);
   }
+}
+
+/**
+ * Calls the atomic PostgreSQL RPC `consume_door_checkin_nonce` to enforce
+ * single-use QR nonce anti-replay + server-side TTL (`FOR UPDATE` + `UNIQUE(nonce_hash)`).
+ */
+export async function consumeDoorCheckinNonceInSupabase(params: {
+  session: AuthSession | null;
+  eventId: string;
+  attendeeUserId: string;
+  nonce: string;
+  expiresAtMs: number;
+  sorobanTxHash?: string;
+}): Promise<{ checkinId: string | null; enforcedOnServer: boolean }> {
+  assertAuthorizedRole(params.session, ['organizer', 'admin']);
+  if (!isSupabaseConfigured() || params.session.isDevMock) {
+    return { checkinId: null, enforcedOnServer: false };
+  }
+
+  const nonceHash = await computeSha256Hex(`meritgate:door-nonce:${params.nonce}`);
+  const res = await fetch(
+    `${SUPABASE_PUBLIC_CONFIG.url}/rest/v1/rpc/consume_door_checkin_nonce`,
+    {
+      method: 'POST',
+      headers: buildAuthHeaders(params.session),
+      body: JSON.stringify({
+        p_event_id: params.eventId,
+        p_attendee_user_id: params.attendeeUserId,
+        p_nonce_hash: nonceHash,
+        p_token_expires_at: new Date(params.expiresAtMs).toISOString(),
+        p_soroban_tx_hash: params.sorobanTxHash ?? null,
+      }),
+    },
+  );
+
+  if (!res.ok) {
+    const errPayload = (await res.json().catch(() => ({}))) as { message?: string };
+    const msg = errPayload.message || '';
+    if (msg.includes('QR_NONCE_REPLAYED')) {
+      throw new Error(
+        'Este código QR ya fue consumido en base de datos (protección atómica anti-reproducción).',
+      );
+    }
+    if (msg.includes('QR_TOKEN_EXPIRED')) {
+      throw new Error('El código QR expiró según el reloj del servidor. Solicitá un QR nuevo.');
+    }
+    if (msg.includes('FORBIDDEN_EVENT_OWNER')) {
+      throw new Error('No tenés permisos de propietario sobre este evento para validar ingresos.');
+    }
+    throw new Error(`Error al consumir el nonce de check-in en servidor (HTTP ${res.status}).`);
+  }
+
+  const checkinId = (await res.json()) as string;
+  return { checkinId, enforcedOnServer: true };
+}
+
+/**
+ * Calls the atomic PostgreSQL RPC `request_user_data_deletion` to withdraw consent AND
+ * create an immutable, auditable deletion ticket (`data_deletion_requests.ticket_ref`).
+ */
+export async function requestUserDataDeletionInSupabase(
+  session: AuthSession | null,
+  consentVersion: string = CURRENT_CONSENT_VERSION,
+  reason: string = 'user_withdrawal',
+): Promise<{ ticketRef: string; persistedOnServer: boolean }> {
+  if (!session || session.isDevMock || !isSupabaseConfigured()) {
+    throw new Error(
+      'Para emitir un ticket auditable de eliminación de datos debés iniciar sesión con una cuenta verificada de Supabase.',
+    );
+  }
+
+  const res = await fetch(
+    `${SUPABASE_PUBLIC_CONFIG.url}/rest/v1/rpc/request_user_data_deletion`,
+    {
+      method: 'POST',
+      headers: buildAuthHeaders(session),
+      body: JSON.stringify({
+        p_consent_version: consentVersion,
+        p_reason: reason,
+      }),
+    },
+  );
+
+  if (!res.ok) {
+    throw new Error(
+      `No pudimos registrar el ticket auditable de eliminación (HTTP ${res.status}).`,
+    );
+  }
+
+  const ticketRef = (await res.json()) as string;
+  return { ticketRef, persistedOnServer: true };
 }
