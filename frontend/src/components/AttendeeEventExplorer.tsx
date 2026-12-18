@@ -194,8 +194,9 @@ export function AttendeeEventExplorer({
                 <button
                   key={chip.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setSelectedChip(chip.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs transition tabular-nums ${
+                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs transition tabular-nums ${
                     active
                       ? 'border-ink-primary bg-ink-primary font-medium text-paper'
                       : 'border-hairline bg-paper text-ink-secondary hover:border-ink-primary hover:text-ink-primary'
@@ -214,7 +215,11 @@ export function AttendeeEventExplorer({
             })}
           </div>
 
-          <span className="font-mono text-[11px] text-ink-muted tabular-nums">
+          <span
+            role="status"
+            aria-live="polite"
+            className="font-mono text-[11px] text-ink-muted tabular-nums"
+          >
             {filteredEvents.length} de {events.length} encuentros
           </span>
         </div>
@@ -258,7 +263,14 @@ export function AttendeeEventExplorer({
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <p className="text-xs font-medium text-ink-muted">{evt.organizerName}</p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-xs font-medium text-ink-muted">{evt.organizerName}</p>
+                        {evt.createdInSession && (
+                          <span className="inline-flex items-center rounded-full border border-[#D9BE7B] bg-[#FBF3DF] px-2 py-0.5 text-[10px] font-semibold text-[#7A5410]">
+                            Nuevo en tu sesión
+                          </span>
+                        )}
+                      </div>
                       <h2 className="mt-0.5 font-editorial text-lg font-bold leading-snug text-ink-primary">
                         {evt.title}
                       </h2>

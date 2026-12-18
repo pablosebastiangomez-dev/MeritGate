@@ -21,7 +21,9 @@ import {
   isValidStellarPublicKey,
 } from '../lib/sorobanClient';
 import { TX_LIFECYCLE_LABELS, type TxLifecycleStatus } from '../lib/txLifecycle';
+import { useModalBehavior } from '../hooks/useModalBehavior';
 import type { StellarWalletState } from '../hooks/useStellarWallet';
+import { TxLifecycleBanner } from './TxLifecycleBanner';
 
 interface TestnetPaymentModalProps {
   open: boolean;
@@ -49,6 +51,19 @@ export function TestnetPaymentModal({
   const isUnfunded = Boolean(isConnected && wallet.balance && !wallet.balance.funded);
   const canSubmit = isConnected && wallet.isTestnet && !isUnfunded && !submitting;
 
+  const handleClose = () => {
+    setError(null);
+    if (!submitting) {
+      setTxLifecycle('idle');
+    }
+    if (wallet.errorScope === 'modal') {
+      wallet.dismissError();
+    }
+    onClose();
+  };
+
+  useModalBehavior(open, handleClose);
+
   // Re-check Freighter network passively whenever the modal opens while connected
   useEffect(() => {
     if (open && isConnected) {
@@ -57,14 +72,6 @@ export function TestnetPaymentModal({
   }, [open, isConnected, wallet.refreshNetwork]);
 
   if (!open) return null;
-
-  const handleClose = () => {
-    setError(null);
-    if (wallet.errorScope === 'modal') {
-      wallet.dismissError();
-    }
-    onClose();
-  };
 
   const handleCopy = async (field: 'hash' | 'url', value: string) => {
     try {
@@ -76,8 +83,7 @@ export function TestnetPaymentModal({
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const executePayment = async () => {
     setError(null);
 
     if (!isConnected || !wallet.address) {
@@ -132,6 +138,11 @@ export function TestnetPaymentModal({
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await executePayment();
   };
 
   return (
@@ -364,8 +375,20 @@ export function TestnetPaymentModal({
               </div>
             </div>
 
-            {error && (
-              <div className="flex items-start gap-2 border border-[#DFB0B0] bg-[#FBEAEA] p-3 text-xs text-[#8A2222]">
+            {txLifecycle !== 'idle' && (
+              <TxLifecycleBanner
+                status={txLifecycle}
+                errorMessage={error}
+                onRetry={txLifecycle === 'failed' ? () => void executePayment() : undefined}
+                retryDisabled={submitting}
+              />
+            )}
+
+            {error && txLifecycle === 'idle' && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-xl border border-[#DFB0B0] bg-[#FBEAEA] p-3 text-xs text-[#8A2222]"
+              >
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{error}</span>
               </div>
@@ -374,7 +397,7 @@ export function TestnetPaymentModal({
             <button
               type="submit"
               disabled={!canSubmit}
-              className="w-full inline-flex items-center justify-center gap-2 border border-ink-primary bg-ink-primary px-4 py-2.5 text-xs font-medium text-paper transition hover:bg-ink-secondary disabled:opacity-50"
+              className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-full border border-ink-primary bg-ink-primary px-4 py-2.5 text-xs font-medium text-paper transition hover:bg-ink-secondary disabled:opacity-50"
             >
               <Send className="h-3.5 w-3.5" />
               {submitting ? TX_LIFECYCLE_LABELS[txLifecycle] : 'Firmar y Enviar Pago Testnet'}

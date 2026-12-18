@@ -375,7 +375,7 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-paper text-ink-primary pb-24 md:pb-12">
+    <div className="min-h-screen bg-paper text-ink-primary pb-28 md:pb-12">
       {/* Role-Scoped Top Navigation Bar */}
       <header className="sticky top-0 z-20 border-b border-hairline/80 bg-paper/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
@@ -468,22 +468,12 @@ export function App() {
             </nav>
           )}
 
-          {/* Right Actions: La Bóveda + Cambiar rol (MVP) + Privacidad + Ayuda */}
+          {/* Right Actions: Cambiar rol (MVP) + Privacidad + Ayuda (strictly core-scoped, zero vault demo CTA leakage) */}
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={handleOpenVault}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#D9BE7B] bg-[#FBF3DF] px-3 py-1.5 text-xs font-semibold text-[#7A5410] transition hover:border-[#C89D3C] hover:bg-[#F7EAC8]"
-              title="Abrir La Bóveda (5,555 XLM en Stellar Testnet)"
-            >
-              <Lock className="h-3.5 w-3.5" />
-              <span>La Bóveda</span>
-            </button>
-
-            <button
-              type="button"
               onClick={handleReturnToRoleGate}
-              className="inline-flex items-center gap-1.5 rounded-full border border-ink-primary bg-white px-3.5 py-1.5 text-xs font-semibold text-ink-primary transition hover:bg-ink-primary hover:text-paper"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-ink-primary bg-white px-3.5 py-1.5 text-xs font-semibold text-ink-primary transition hover:bg-ink-primary hover:text-paper"
               title="Cambiar entre Soy organizador y Soy asistente (MVP)"
             >
               <ArrowLeftRight className="h-3.5 w-3.5" />
@@ -659,12 +649,12 @@ export function App() {
       {selectedRole === 'organizer' && (
         <nav
           aria-label="Vistas de organizador móvil"
-          className="fixed bottom-0 inset-x-0 z-20 grid grid-cols-2 border-t border-hairline bg-white/95 backdrop-blur md:hidden"
+          className="fixed bottom-0 inset-x-0 z-20 grid grid-cols-2 border-t border-hairline bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
         >
           <button
             type="button"
             onClick={() => setOrganizerView('console')}
-            className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] transition ${
+            className={`flex min-h-[56px] flex-col items-center justify-center gap-1 py-2.5 text-[11px] transition ${
               organizerView === 'console'
                 ? 'border-t-2 border-ink-primary bg-paper font-semibold text-ink-primary'
                 : 'text-ink-secondary hover:bg-paper'
@@ -676,7 +666,7 @@ export function App() {
           <button
             type="button"
             onClick={() => setOrganizerView('ledger')}
-            className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] transition ${
+            className={`flex min-h-[56px] flex-col items-center justify-center gap-1 py-2.5 text-[11px] transition ${
               organizerView === 'ledger'
                 ? 'border-t-2 border-ink-primary bg-paper font-semibold text-ink-primary'
                 : 'text-ink-secondary hover:bg-paper'
@@ -691,12 +681,12 @@ export function App() {
       {selectedRole === 'attendee' && (
         <nav
           aria-label="Vistas de asistente móvil"
-          className="fixed bottom-0 inset-x-0 z-20 grid grid-cols-2 border-t border-hairline bg-white/95 backdrop-blur md:hidden"
+          className="fixed bottom-0 inset-x-0 z-20 grid grid-cols-2 border-t border-hairline bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
         >
           <button
             type="button"
             onClick={() => handleOpenAttendeeView('pass')}
-            className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] transition ${
+            className={`flex min-h-[56px] flex-col items-center justify-center gap-1 py-2.5 text-[11px] transition ${
               attendeeView === 'pass'
                 ? 'border-t-2 border-ink-primary bg-paper font-semibold text-ink-primary'
                 : 'text-ink-secondary hover:bg-paper'
@@ -708,7 +698,7 @@ export function App() {
           <button
             type="button"
             onClick={() => handleOpenAttendeeView('explore')}
-            className={`flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] transition ${
+            className={`flex min-h-[56px] flex-col items-center justify-center gap-1 py-2.5 text-[11px] transition ${
               attendeeView === 'explore'
                 ? 'border-t-2 border-ink-primary bg-paper font-semibold text-ink-primary'
                 : 'text-ink-secondary hover:bg-paper'

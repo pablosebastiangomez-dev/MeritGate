@@ -7,8 +7,13 @@
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     background-color: #F7F6F1;
     color: #111827;
+    scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    overflow-x: clip;
   }
 
   h1, h2, h3, .font-editorial {

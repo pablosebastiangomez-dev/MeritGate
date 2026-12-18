@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Check, ChevronDown, Copy, HelpCircle, Mail, X } from 'lucide-react';
+import { useModalBehavior } from '../hooks/useModalBehavior';
 
 export const SUPPORT_EMAIL = 'pablosebastian.gomez@bue.edu.ar';
 
@@ -38,6 +39,8 @@ interface HelpSupportModalProps {
 export function HelpSupportModal({ open, onClose }: HelpSupportModalProps) {
   const [expandedId, setExpandedId] = useState<string>(QUICK_HELP_ITEMS[0].id);
   const [copied, setCopied] = useState<boolean>(false);
+
+  useModalBehavior(open, onClose);
 
   if (!open) return null;
 

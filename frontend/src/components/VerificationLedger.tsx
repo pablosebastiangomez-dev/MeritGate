@@ -1,5 +1,14 @@
 import { useState } from 'react';
-import { Check, Coins, Copy, ExternalLink, ShieldAlert, UserCheck } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+  Coins,
+  Copy,
+  ExternalLink,
+  ShieldAlert,
+  SlidersHorizontal,
+  UserCheck,
+} from 'lucide-react';
 import type { LedgerCategory, LedgerEntry } from '../types/meritgate';
 import {
   formatShortAddress,
@@ -40,6 +49,7 @@ export function VerificationLedger({
 }: VerificationLedgerProps) {
   const [filter, setFilter] = useState<LedgerFilter>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [techDetailsOpen, setTechDetailsOpen] = useState<boolean>(false);
 
   const validatedCount = entries.filter((e) => e.status === 'Validated').length;
   const excludedCount = entries.filter((e) => e.status === 'Excluded').length;
@@ -91,13 +101,41 @@ export function VerificationLedger({
           Historial de Actividad
         </h1>
         {dataSource === 'live_rpc' && liveEvent && (
-          <p className="mt-1.5 text-xs text-ink-secondary tabular-nums">
-            Evento #{liveEvent.eventId} ({liveEvent.closed ? 'Finalizado' : 'En curso'}) ·{' '}
-            {liveEvent.validatedCheckins} acreditados · {liveEvent.excludedAttempts} sin acceso
-            {reconciliation && reconciliation.preservedLocalDrafts > 0
-              ? ` · ${reconciliation.preservedLocalDrafts} borrador(es) local(es) preservado(s)`
-              : ''}
-          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2.5">
+            <p className="text-xs text-ink-secondary tabular-nums">
+              Evento #{liveEvent.eventId} ({liveEvent.closed ? 'Finalizado' : 'En curso'}) ·{' '}
+              {liveEvent.validatedCheckins} acreditados · {liveEvent.excludedAttempts} sin acceso
+            </p>
+            {reconciliation && (
+              <button
+                type="button"
+                onClick={() => setTechDetailsOpen((v) => !v)}
+                aria-expanded={techDetailsOpen}
+                className="inline-flex items-center gap-1 rounded-full border border-hairline bg-surface px-2.5 py-0.5 text-[11px] font-medium text-ink-muted transition hover:border-ink-primary hover:text-ink-primary"
+              >
+                <SlidersHorizontal className="h-3 w-3" />
+                <span>Detalle técnico</span>
+                <ChevronDown
+                  className={`h-3 w-3 transition-transform ${techDetailsOpen ? 'rotate-180' : ''}`}
+                />
+              </button>
+            )}
+          </div>
+        )}
+
+        {techDetailsOpen && reconciliation && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mt-3 rounded-xl border border-hairline bg-surface px-3.5 py-2.5 text-[11px] text-ink-secondary space-y-1"
+          >
+            <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
+              Reconciliación on-chain · Estado: {reconciliation.status}
+            </p>
+            {reconciliation.notes.map((note) => (
+              <p key={note}>{note}</p>
+            ))}
+          </div>
         )}
       </div>
 

@@ -1,4 +1,5 @@
 import { Lock, Scale, ShieldCheck, UserCheck, X } from 'lucide-react';
+import { useModalBehavior } from '../hooks/useModalBehavior';
 import { SUPPORT_EMAIL } from './HelpSupportModal';
 
 interface PrivacyTermsModalProps {
@@ -7,6 +8,7 @@ interface PrivacyTermsModalProps {
 }
 
 export function PrivacyTermsModal({ open, onClose }: PrivacyTermsModalProps) {
+  useModalBehavior(open, onClose);
   if (!open) return null;
 
   return (
