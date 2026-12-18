@@ -6,7 +6,8 @@
 
 - **Repositorio:** `https://github.com/pablosebastiangomez-dev/MeritGate`
 - **Aplicación en Producción (Vercel):** `https://frontend-roan-one-69.vercel.app`
-- **Contrato Activo en Testnet (`v1.20`):** `CDQXXKPEAPXIX3E345XAS4IHT5I7O4WE2EO2DS3D2K5ZE2TLZCG4FSVK` ([Stellar Lab](https://lab.stellar.org/r/testnet/contract/CDQXXKPEAPXIX3E345XAS4IHT5I7O4WE2EO2DS3D2K5ZE2TLZCG4FSVK))
+- **Contrato Core Activo en Testnet (`v1.20`):** `CDQXXKPEAPXIX3E345XAS4IHT5I7O4WE2EO2DS3D2K5ZE2TLZCG4FSVK` ([Stellar Lab](https://lab.stellar.org/r/testnet/contract/CDQXXKPEAPXIX3E345XAS4IHT5I7O4WE2EO2DS3D2K5ZE2TLZCG4FSVK))
+- **Desafío Independiente — La Bóveda (`5,555 XLM` Testnet):** `CAQLPGINWWQ3EG4WCRHJHUIPSDDDAF57U3WMNESCSBJY5QM2HWLI4YLL` ([Stellar Expert](https://stellar.expert/explorer/testnet/contract/CAQLPGINWWQ3EG4WCRHJHUIPSDDDAF57U3WMNESCSBJY5QM2HWLI4YLL) · [Abrir `/boveda`](https://frontend-roan-one-69.vercel.app/boveda))
 - **Contacto de Soporte:** `pablosebastian.gomez@bue.edu.ar`
 
 ---
@@ -304,6 +305,110 @@ else                                                               -> New
 
 ---
 
+## 10.5 Capa Web3 / Soroban de Grado Productivo (Decisiones de Arquitectura)
+
+Para llevar la integración Stellar/Soroban de MeritGate de un prototipo a una arquitectura lista para producción (manteniendo **cero custodia de claves privadas** y sin romper la experiencia en español), se diseñaron cinco pilares técnicos explícitos en `frontend/src/config/` y `frontend/src/lib/`:
+
+### 1. Separación Estricta de Dominios y Configuración Centralizada (`frontend/src/config/stellarNetwork.ts`)
+
+- **Por qué lo hicimos:** En proyectos Web3 que combinan un protocolo principal con desafíos o demos de hackathon (como **La Bóveda** de `5,555 XLM`), mezclar direcciones `C...`, endpoints RPC o lógica de reclamo dentro del modelo principal genera dos riesgos graves: (1) contaminación del estado de organizadores/asistentes con transacciones de demo, y (2) firmas accidentales entre **Testnet** y **Mainnet** cuando la configuración está repartida en múltiples archivos.
+- **Cómo está implementado:**
+  - `STELLAR_NETWORK_PROFILES` y `ACTIVE_STELLAR_NETWORK` centralizan `networkId` (`TESTNET` | `PUBLIC`), `networkPassphrase`, `rpcUrl`, `horizonUrl`, `stellarExpertBaseUrl` y el `nativeXlmSacId` oficial.
+  - `CONTRACT_REGISTRY` separa explícitamente `meritgateCore` (`domain: 'meritgate_core'`, `isDemoOnly: false`) de `hackathonVaultDemo` (`domain: 'hackathon_vault_demo'`, `isDemoOnly: true`, `CAQLPGINWWQ3EG4WCRHJHUIPSDDDAF57U3WMNESCSBJY5QM2HWLI4YLL`).
+  - **Guardas pre-firma:** `assertContractDomain(contractId, expectedDomain)` impide invocar el contrato de La Bóveda desde flujos de check-in/credenciales (y viceversa), y `assertNetworkMatch(walletNetwork, walletPassphrase, expectedNetwork)` lanza `NetworkMismatchError` antes de construir o firmar cualquier XDR si la billetera está en una red distinta.
+
+```mermaid
+flowchart LR
+    subgraph Registry["stellarNetwork.ts · Registro Tipado"]
+        CORE["meritgateCore<br/>domain: meritgate_core<br/>CDQXXK...FSVK"]
+        VAULT["hackathonVaultDemo<br/>domain: hackathon_vault_demo<br/>CAQLPG...4YLL"]
+    end
+
+    subgraph Guards["Barrera Pre-Firma"]
+        GD["assertContractDomain()"]
+        GN["assertNetworkMatch()<br/>TESTNET vs PUBLIC"]
+    end
+
+    subgraph Flows["Flujos Aislados"]
+        CHK["Check-In y Auditoría IA<br/>meritGateAnchoring.ts"]
+        CLM["Reclamo /boveda<br/>vaultClient.ts"]
+    end
+
+    CHK --> GD --> GN --> CORE
+    CLM --> GD --> GN --> VAULT
+```
+
+### 2. Adaptador de Firma Sin Custodia Preparado para Pollar (`frontend/src/lib/signerAdapter.ts`)
+
+- **Por qué lo hicimos:** Acoplar la construcción de transacciones Soroban directamente a una extensión concreta (`@stellar/freighter-api`) dificulta incorporar billeteras embebidas o cuentas inteligentes con passkeys para asistentes no técnicos. Al mismo tiempo, **ninguna clave privada, semilla ni mnemónico puede tocar el estado del frontend ni Supabase**.
+- **Cómo está implementado:**
+  - Se definió la interfaz `StellarSignerAdapter` (`providerId`, `custodyModel`, `isAvailable`, `restoreSession` estrictamente pasivo, `connect`, `getNetwork`, `signTransactionXdr`).
+  - `FreighterSignerAdapter` encapsula `@stellar/freighter-api` (`non_custodial_extension`).
+  - `PollarSignerAdapter` provee un adaptador tipado (`non_custodial_embedded`) listo para montar el SDK de **Pollar** vía `window.__POLLAR_STELLAR_SIGNER__` sin modificar los constructores de transacciones ni violar el límite de custodia cero.
+
+### 3. Ciclo de Vida Tipado de Transacciones, Mapeo de Errores y Reintentos Acotados (`frontend/src/lib/txLifecycle.ts`)
+
+- **Por qué lo hicimos:** Un simple estado booleano `submitting` deja ciego al usuario (no distingue si debe abrir Freighter para firmar o si el nodo RPC está confirmando el ledger). Además, los endpoints públicos de Soroban RPC y Horizon sufren errores transitorios (`429`, `502`, `503`, `504`, cortes de red) que no deberían romper una lectura de estado, mientras que los rechazos del usuario o errores de contrato **jamás** deben reintentarse automáticamente.
+- **Cómo está implementado:**
+  - **Estados tipados (`TxLifecycleStatus`):** `idle`, `checking-network`, `awaiting-signature`, `submitting`, `confirmed`, `failed`, integrados en [`TestnetPaymentModal.tsx`](./frontend/src/components/TestnetPaymentModal.tsx) y [`VaultScreen.tsx`](./frontend/src/components/VaultScreen.tsx) con etiquetas claras en español (`TX_LIFECYCLE_LABELS`).
+  - **Mapeo accionable (`mapStellarError`):** Traduce errores crudos de Freighter, Soroban y Horizon a `StellarTxError` con códigos tipados (`NETWORK_MISMATCH`, `USER_REJECTED`, `ACCOUNT_UNFUNDED`, `SIMULATION_REJECTED`, `RPC_TIMEOUT`, `CONTRACT_ERROR`) y pasos concretos de recuperación.
+  - **Resiliencia en lecturas (`withRetryBackoff`):** Backoff exponencial acotado (`maxAttempts <= 3`, jitter aleatorio) aplicado a simulaciones Soroban RPC (`sorobanClient.ts`, `vaultClient.ts`) y consultas de saldo/cuenta en Horizon (`stellarWallet.ts`).
+
+```mermaid
+stateDiagram-v2
+    [*] --> idle
+    idle --> checking_network : Iniciar pago / reclamo / anclaje
+    checking_network --> failed : NetworkMismatchError o cuenta inválida
+    checking_network --> awaiting_signature : Red validada + XDR preparado
+    awaiting_signature --> failed : Usuario cancela en Freighter/Pollar
+    awaiting_signature --> submitting : XDR firmado recibido
+    submitting --> confirmed : Ledger confirmado (txHash + Stellar Expert)
+    submitting --> failed : Simulación / red rechazada o timeout
+    confirmed --> [*]
+    failed --> idle : Reintentar
+```
+
+### 4. Anclaje Determinístico On-Chain y Reconciliación No Destructiva (`meritGateAnchoring.ts` + `ledgerReconciliation.ts`)
+
+- **Por qué lo hicimos:**
+  1. Cada decisión de check-in y cada evaluación post-evento con IA necesitan un comprobante determinístico auditable (`SHA-256`) alineado con la ABI real de `contracts/merit_gate` (`Tier` serializado como `u32` y `audit_hash` como `BytesN<32>`), mostrando enlaces directos a **Stellar Expert** cuando la transacción se firma en Testnet y manteniendo el memo en texto plano (`SHIP-S97KF8`) visible en `TestnetPaymentModal.tsx`.
+  2. Al sincronizar el frontend contra el estado confirmado de Soroban Testnet, sobrescribir ciegamente la memoria local destruiría los borradores de eventos creados por el organizador en la sesión actual (`createdInSession === true`) o check-ins recientes aún no indexados.
+- **Cómo está implementado:**
+  - [`meritGateAnchoring.ts`](./frontend/src/lib/meritGateAnchoring.ts) expone `anchorCheckInOnChain` y `anchorPostEventAuditOnChain` bajo el dominio estricto `meritgate_core`, generando hashes canónicos SHA-256 y devolviendo `explorerUrl` hacia Stellar Expert (renderizado en [`VerificationLedger.tsx`](./frontend/src/components/VerificationLedger.tsx)).
+  - [`ledgerReconciliation.ts`](./frontend/src/lib/ledgerReconciliation.ts) implementa `reconcileEventsWithOnChain`, `reconcileAttendeesWithOnChain` y `buildReconciliationReport`: adopta datos confirmados on-chain (tier, puntaje, `lastAuditHash`, `Math.max` de check-ins) **sin sobrescribir jamás borradores locales del usuario**.
+
+```mermaid
+sequenceDiagram
+    actor Org as Organizador
+    participant UI as Frontend MeritGate
+    participant Guard as stellarNetwork.ts + txLifecycle.ts
+    participant Signer as SignerAdapter (Freighter / Pollar)
+    participant RPC as Soroban Testnet RPC
+    participant Rec as ledgerReconciliation.ts
+
+    Org->>UI: Valida Check-In o Evaluación Post-Evento
+    UI->>Guard: assertContractDomain("meritgate_core") + SHA-256 canónico
+    alt Billetera Testnet conectada (modo firmado)
+        Guard->>Guard: assertNetworkMatch(TESTNET)
+        Guard->>RPC: prepareTransaction(validate_checkin / update_attendee_tier)
+        UI->>Signer: signTransactionXdr (0 custodia)
+        Signer-->>UI: XDR firmado
+        UI->>RPC: sendTransaction + polling confirmación
+        RPC-->>UI: txHash + ledger + enlace Stellar Expert
+    else Modo demostración / sin billetera
+        Guard-->>UI: Comprobante determinístico SHA-256 (preview)
+    end
+    RPC-->>Rec: Snapshot on-chain confirmado (con withRetryBackoff)
+    Rec->>UI: Reconcilia asistentes/eventos preservando borradores locales
+```
+
+### 5. Contrato Independiente La Bóveda (`contracts/vault` + ruta `/boveda`)
+
+- **Arquitectura del contrato (`merit_gate_vault`):** Implementado en [`contracts/vault/src/lib.rs`](./contracts/vault/src/lib.rs) con `soroban-sdk = "25.0.1"`, patrón **Checks-Effects-Interactions** (marca `claimed = true` y `claimed_by` antes de ejecutar `token::Client::transfer` sobre el SAC XLM nativo), verificación exacta del código `"Ship It"`, `claimant.require_auth()`, helpers de lectura (`get_status`, `get_amount`, `is_claimed`), **6/6 pruebas unitarias aprobadas** y WASM optimizado de **`4,980 bytes`**.
+- **Acceso público sin romper el MVP:** Disponible en [`/boveda`](https://frontend-roan-one-69.vercel.app/boveda) ([`VaultScreen.tsx`](./frontend/src/components/VaultScreen.tsx)) manteniendo aislado el selector de roles (`Soy organizador` vs. `Soy asistente`) y sin contaminar el historial ni el estado de eventos de MeritGate.
+
+---
+
 ## 11. Arquitectura Frontend, Soroban RPC y Optimización de Bundle (`frontend/`)
 
 - **UI Editorial Cálida Inspirada en E4C, Localización al Español y Geometría Meridian Lisbon:**
@@ -426,6 +531,7 @@ MeritGate incrementa su versión menor (`1.x`) en cada hito funcional y de ingen
 | **`v1.15`** | `evaluate_reputation_tier` (`New → Silver`) | `CAAV6WTQ3R66NFTUSARSAWCTRCLYMOIWYX63IXQHPR2S43CX2FGJO4P3` | 27,168 B | [10ad8b4c…bc6f1b](https://stellar.expert/explorer/testnet/tx/10ad8b4c79b5d0bb4ae19ef75032fa240531784aafbc88b9640eb06b3bbc6f1b) |
 | **`v1.20`** | `assign_event_co_organizer` (Evento `#3001`) | `CDQXXKPEAPXIX3E345XAS4IHT5I7O4WE2EO2DS3D2K5ZE2TLZCG4FSVK` | 29,555 B | [0ea821d4…4abcb5](https://stellar.expert/explorer/testnet/tx/0ea821d48eb526e41f1c052c525fe3f0661ad695cd7b5745588fd2e5434abcb5) |
 | **Pago en App** | Freighter `Operation.payment` (`1 XLM`, memo `SHIP-S97KF8`, Ledger `#6271178`) | XLM Nativo (Horizon Testnet) | — | [b042424e…e2789f](https://stellar.expert/explorer/testnet/tx/b042424e36b15224032f5519c38419f3d1367cc195e49dd3d0f70bb305e2789f) |
+| **La Bóveda (Demo Aislado)** | `init` + `claim` (`5,555 XLM`, código `"Ship It"`, 6/6 tests) | `CAQLPGINWWQ3EG4WCRHJHUIPSDDDAF57U3WMNESCSBJY5QM2HWLI4YLL` | 4,980 B | [Despliegue](https://stellar.expert/explorer/testnet/tx/d528fabdc7ef60b5199432582c45e1cdafb0c8b80f633cfa808c2d1e916d4924) · [Fondeo 5,555 XLM](https://stellar.expert/explorer/testnet/tx/918c50a56a1f35e6a28c4d68b985d87451d9e425257da01ae3e8d36bf729dce3) |
 
 ---
 
@@ -433,8 +539,9 @@ MeritGate incrementa su versión menor (`1.x`) en cada hito funcional y de ingen
 
 ### Comandos Locales
 ```bash
-# 1. Pruebas unitarias y de seguridad del contrato Soroban (14/14) + Clippy (0 advertencias)
+# 1. Pruebas unitarias y de seguridad de los contratos Soroban (merit_gate 14/14 + vault 6/6) + Clippy
 cargo test --manifest-path contracts/merit_gate/Cargo.toml --lib --locked
+cargo test --manifest-path contracts/vault/Cargo.toml --lib --locked
 cargo clippy --manifest-path contracts/merit_gate/Cargo.toml --lib --tests -- -D warnings
 
 # 2. Compilar WASM optimizado de Soroban
@@ -471,3 +578,4 @@ El Contract ID y Event ID por defecto se cargan automáticamente desde `frontend
 | `VITE_DEFAULT_ORGANIZER_ADDRESS` | `GC3NERVWXH7RJ63JDX62ASTBR3UYCNMRYIKSEI7Y36MDRBSXTY73CLRW` |
 | `VITE_DEFAULT_ATTENDEE_ADDRESS` | `GAGNRMKT4ICBV34P3ELIPFON6775EVLJ2KEWXNWAUD4SLFWY6G677HCR` |
 | `VITE_DEFAULT_EVENT_ID` | `3001` |
+| `VITE_VAULT_CONTRACT_ID` | `CAQLPGINWWQ3EG4WCRHJHUIPSDDDAF57U3WMNESCSBJY5QM2HWLI4YLL` *(contrato aislado del desafío La Bóveda en Testnet)* |
