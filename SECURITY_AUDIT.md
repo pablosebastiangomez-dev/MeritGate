@@ -22,9 +22,18 @@
 ## 2. Verified Deployment & Build State (2026-12-18)
 
 - **Vercel Production Env Audit (`vercel env ls --cwd frontend`):**
-  - Only 7 public Stellar Testnet `VITE_*` variables are configured (`VITE_SOROBAN_CONTRACT_ID`, `VITE_SOROBAN_RPC_URL`, `VITE_STELLAR_NETWORK_PASSPHRASE`, `VITE_DEFAULT_EVENT_ID`, `VITE_DEFAULT_ADMIN_ADDRESS`, `VITE_DEFAULT_ORGANIZER_ADDRESS`, `VITE_DEFAULT_ATTENDEE_ADDRESS`).
+  - 10 public `VITE_*` variables configured on Production: `VITE_SUPABASE_URL` (`https://nckendfehquiongcdbor.supabase.co`), `VITE_SUPABASE_ANON_KEY` (publishable key `sb_publishable_...`), `VITE_POLLAR_ALLOWED_ORIGINS` (`https://frontend-roan-one-69.vercel.app`), plus the 7 public Stellar Testnet Soroban variables.
   - Confirmed **0 `service_role` keys**, **0 `VITE_ENABLE_DEV_ROLE_SWITCH` flags**, and **0 Mainnet (`PUBLIC`) configs**.
-  - Because `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are not yet provisioned in Vercel, the production app operates **fail-closed** on authentication until Supabase is provisioned (while `/boveda` remains publicly reachable at `https://frontend-roan-one-69.vercel.app/boveda` pointing to `CAQLPGINWWQ3EG4WCRHJHUIPSDDDAF57U3WMNESCSBJY5QM2HWLI4YLL`).
+  - Production redeploy `dpl_9P3TDYWEoNfGy1Qqz1iQiAHoPajk` (`READY`) live at `https://frontend-roan-one-69.vercel.app` (and `/boveda` pointing to `CAQLPGINWWQ3EG4WCRHJHUIPSDDDAF57U3WMNESCSBJY5QM2HWLI4YLL`).
+- **Live Supabase Production Verification (`nckendfehquiongcdbor.supabase.co`):**
+  - `GET /auth/v1/settings` → `HTTP 200 OK` (Auth active).
+  - Migrations `0001`–`0003` verified live (`user_roles`, `events`, `attendees`, `door_checkins`, `consume_door_checkin_nonce`, `request_user_data_deletion` present).
+  - **5/5 Anon Negative Tests Confirmed (`HTTP 401` / PostgreSQL `42501`):**
+    1. `POST /rest/v1/user_roles` → `42501 permission denied for table user_roles`
+    2. `GET /rest/v1/attendees` → `42501 permission denied for table attendees`
+    3. `GET /rest/v1/door_checkins` → `42501 permission denied for table door_checkins`
+    4. `POST /rest/v1/rpc/consume_door_checkin_nonce` → `42501 permission denied for function consume_door_checkin_nonce`
+    5. `POST /rest/v1/rpc/request_user_data_deletion` → `42501 permission denied for function request_user_data_deletion`
 - **Soroban Contracts:**
   - `contracts/merit_gate`: `14/14` unit & security tests passing.
   - `contracts/vault`: `6/6` unit tests passing (`4,980 B` optimized WASM deployed & funded with `5,555 XLM` on Testnet).
@@ -34,26 +43,13 @@
 
 ---
 
-## 3. Operational Checklist Before Closing Production Audit (Supabase)
+## 3. Final Authenticated-JWT Verification & Pre-Mainnet Residual Risks
 
-> **Status:** Open — requires live Supabase project credentials (`VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY`) to apply migrations and execute live negative-JWT tests.
-
-1. **Apply Migrations `0001` → `0003` to Target Supabase Project:**
-   ```bash
-   supabase db push
-   # Or via psql against target Postgres:
-   # psql "$DATABASE_URL" -f supabase/migrations/0001_meritgate_schema.sql
-   # psql "$DATABASE_URL" -f supabase/migrations/0002_security_rbac_rls_consent.sql
-   # psql "$DATABASE_URL" -f supabase/migrations/0003_atomic_checkin_and_deletion_audit.sql
-   ```
-   Confirm both RPCs (`consume_door_checkin_nonce`, `request_user_data_deletion`) have `SET search_path = public, pg_temp` and `EXECUTE` granted strictly to `authenticated` (revoked from `public` and `anon`).
-2. **Run the 3 Mandatory Negative-JWT Tests (Attendee JWT):**
-   - `POST` / `PATCH` / `DELETE` on `/rest/v1/user_roles` with attendee JWT → must fail (`401`/`403` permission denied).
-   - `GET /rest/v1/attendees` and `GET /rest/v1/door_checkins` with attendee JWT → must return 0 third-party rows (only caller's own rows).
-   - Two sequential calls to `POST /rest/v1/rpc/consume_door_checkin_nonce` with the same `p_nonce_hash` → second call must fail with `QR_NONCE_REPLAYED` (`23505`).
-3. **Configure Public Vercel Env Vars & Redeploy:**
-   - Add `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_POLLAR_ALLOWED_ORIGINS=https://frontend-roan-one-69.vercel.app` in Vercel Project Settings (never add `service_role` or `VITE_ENABLE_DEV_ROLE_SWITCH`), redeploy, and verify the amber configuration notice disappears.
-4. **Remaining Residual Risks (Pre-Mainnet):**
+1. **Authenticated Attendee-JWT Negative Spot-Check (using a real signed-in `attendee` JWT):**
+   - `POST /rest/v1/user_roles` with attendee JWT → must fail (`401`/`403` / `42501`).
+   - `GET /rest/v1/attendees` and `GET /rest/v1/door_checkins` with attendee JWT → must return ONLY caller's own rows (0 third-party rows).
+   - Two sequential calls to `POST /rest/v1/rpc/consume_door_checkin_nonce` with organizer JWT and identical `p_nonce_hash` → second call must fail with `QR_NONCE_REPLAYED` (`23505`).
+2. **Remaining Residual Risks (Pre-Mainnet):**
    - Server-side cryptographic signature (HMAC/Ed25519) over QR `(id, exp, nonce)` to prevent offline `exp` tampering.
    - Official Pollar SDK swap + CSP headers (`frame-ancestors`, `script-src`).
    - Third-party Soroban smart contract audit, `cargo audit`, `npm audit`, and Semgrep/CodeQL SAST.
