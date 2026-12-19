@@ -62,3 +62,168 @@
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+/* ==========================================================================
+   MeritGate Login Entry Screen (LinkedIn-style 2-column layout + exact tokens)
+   ========================================================================== */
+.mg-login-root {
+  --mg-login-bg: #f5f3ec;
+  --mg-login-bg-band: #efece3;
+  --mg-login-card: #fdfcf8;
+  --mg-login-ink: #111827;
+  --mg-login-ink-secondary: #4b5563;
+  --mg-login-border: #e4dfcf;
+  --mg-login-gold: #c9a227;
+  --mg-login-gold-dark: #9a7b12;
+  --mg-login-gold-soft: #f8f0d4;
+  --mg-login-privacy-green: #2f7d4f;
+  --mg-login-cta-bg: #111827;
+  --mg-login-cta-hover: #1f2937;
+  --mg-login-cta-text: #ffffff;
+  --mg-login-tab-bg: #efece3;
+
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--mg-login-bg);
+  color: var(--mg-login-ink);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  .mg-login-root {
+    --mg-login-bg: #0e131d;
+    --mg-login-bg-band: #141c2b;
+    --mg-login-card: #182131;
+    --mg-login-ink: #f3efe3;
+    --mg-login-ink-secondary: #b8c0ce;
+    --mg-login-border: #2a3548;
+    --mg-login-gold: #c9a227;
+    --mg-login-gold-dark: #e4c14e;
+    --mg-login-gold-soft: rgba(201, 162, 39, 0.14);
+    --mg-login-privacy-green: #4fb87a;
+    --mg-login-cta-bg: #c9a227;
+    --mg-login-cta-hover: #d8b236;
+    --mg-login-cta-text: #0e131d;
+    --mg-login-tab-bg: #141c2b;
+  }
+}
+
+.mg-login-root :focus-visible {
+  outline: 2px solid var(--mg-login-gold);
+  outline-offset: 2px;
+}
+
+.mg-login-container {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.mg-login-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: 64px;
+  background-color: var(--mg-login-bg);
+  border-bottom: 1px solid var(--mg-login-border);
+  display: flex;
+  align-items: center;
+}
+
+.mg-login-hero-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 48px;
+  align-items: center;
+  padding: 56px 0 72px;
+}
+
+.mg-login-h1 {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-weight: 800;
+  font-size: clamp(38px, 4.6vw, 60px);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  color: var(--mg-login-ink);
+}
+
+.mg-login-illustration-wrap {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.mg-login-illustration {
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  display: block;
+}
+
+.mg-login-band {
+  background-color: var(--mg-login-bg-band);
+  border-top: 1px solid var(--mg-login-border);
+  padding: 64px 0;
+}
+
+.mg-login-band-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 48px;
+  align-items: start;
+}
+
+.mg-login-privacy-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 40px;
+  margin-bottom: 8px;
+  padding: 24px 28px;
+  border-radius: 16px;
+  border: 1px solid var(--mg-login-border);
+  background-color: var(--mg-login-card);
+}
+
+@media (max-width: 860px) {
+  .mg-login-header-privacy {
+    display: none;
+  }
+
+  .mg-login-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    padding: 36px 0 56px;
+  }
+
+  .mg-login-illustration-wrap {
+    order: -1;
+    justify-content: center;
+  }
+
+  .mg-login-illustration {
+    max-width: 380px;
+  }
+
+  .mg-login-band-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+  }
+
+  .mg-login-privacy-card {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mg-login-root *,
+  .mg-login-root *::before,
+  .mg-login-root *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
