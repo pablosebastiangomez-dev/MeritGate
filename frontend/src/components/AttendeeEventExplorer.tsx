@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   Calendar,
   CheckCircle2,
+  Loader2,
   MapPin,
   Search,
   ShieldAlert,
@@ -12,11 +14,19 @@ import {
 } from 'lucide-react';
 import type { AttendeeProfile, UpcomingEvent } from '../types/meritgate';
 import { TIER_RANK } from '../types/meritgate';
+import type { EventRsvpRecord } from '../lib/supabaseRepository';
+import type { RsvpUiError } from '../hooks/useEventRsvps';
 import { TIER_LABELS, TierBadge } from './TierBadge';
 
 interface AttendeeEventExplorerProps {
   attendee: AttendeeProfile;
   events: UpcomingEvent[];
+  rsvps: Record<string, EventRsvpRecord>;
+  pendingEventId: string | null;
+  rsvpError: RsvpUiError | null;
+  loadError?: string | null;
+  onConfirmRsvp: (eventId: string) => Promise<void>;
+  onCancelRsvp: (eventId: string) => Promise<void>;
   onBackToPass: () => void;
 }
 
@@ -38,6 +48,12 @@ function extractNeighborhood(evt: UpcomingEvent): string {
 export function AttendeeEventExplorer({
   attendee,
   events,
+  rsvps,
+  pendingEventId,
+  rsvpError,
+  loadError,
+  onConfirmRsvp,
+  onCancelRsvp,
   onBackToPass,
 }: AttendeeEventExplorerProps) {
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -66,9 +82,11 @@ export function AttendeeEventExplorer({
 
   const filterChips = useMemo(() => {
     const eligibleCount = events.filter(isEventEligible).length;
+    const confirmedCount = events.filter((evt) => rsvps[evt.id]?.status === 'confirmed').length;
     const base = [
       { id: 'all', label: 'Todos', count: events.length },
       { id: 'eligible', label: 'Habilitados', count: eligibleCount },
+      { id: 'confirmed', label: 'Mis confirmados', count: confirmedCount },
     ];
     const hoodChips = neighborhoods.map((hood) => ({
       id: `hood:${hood}`,
@@ -81,13 +99,16 @@ export function AttendeeEventExplorer({
       count: events.filter((evt) => evt.minTier === tier).length,
     }));
     return [...base, ...hoodChips, ...tierChips];
-  }, [events, neighborhoods, presentTiers, attendee.tier]);
+  }, [events, neighborhoods, presentTiers, attendee.tier, rsvps]);
 
   const filteredEvents = useMemo(() => {
     const query = normalizeText(searchQuery.trim());
 
     return events.filter((evt) => {
       if (selectedChip === 'eligible' && !isEventEligible(evt)) {
+        return false;
+      }
+      if (selectedChip === 'confirmed' && rsvps[evt.id]?.status !== 'confirmed') {
         return false;
       }
       if (selectedChip.startsWith('hood:')) {
@@ -110,7 +131,7 @@ export function AttendeeEventExplorer({
       );
       return haystack.includes(query);
     });
-  }, [events, searchQuery, selectedChip, attendee.tier]);
+  }, [events, searchQuery, selectedChip, attendee.tier, rsvps]);
 
   const handleResetFilters = () => {
     setSearchQuery('');
@@ -225,6 +246,17 @@ export function AttendeeEventExplorer({
         </div>
       </section>
 
+      {/* Global RSVP Load Error (never fails silently) */}
+      {loadError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-2xl border border-[#DFB0B0] bg-[#FBEAEA] px-4 py-3 text-xs text-[#8A2222]"
+        >
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{loadError}</span>
+        </div>
+      )}
+
       {/* Matching Events List / Empty State */}
       {filteredEvents.length === 0 ? (
         <section className="ledger-card-elevated px-6 py-12 text-center space-y-3">
@@ -255,10 +287,19 @@ export function AttendeeEventExplorer({
         <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {filteredEvents.map((evt) => {
             const eligible = isEventEligible(evt);
+            const rsvpRecord = rsvps[evt.id];
+            const isConfirmed = rsvpRecord?.status === 'confirmed';
+            const isSaving = pendingEventId === evt.id;
+            const cardError = rsvpError?.eventId === evt.id ? rsvpError.message : null;
+
             return (
               <article
                 key={evt.id}
-                className="ledger-card-elevated flex flex-col justify-between gap-4 p-6 transition hover:border-ink-primary/40"
+                className={`ledger-card-elevated flex flex-col justify-between gap-4 p-6 transition ${
+                  isConfirmed
+                    ? 'border-[#15803D]/50 ring-1 ring-[#15803D]/15'
+                    : 'hover:border-ink-primary/40'
+                }`}
               >
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-3">
@@ -311,21 +352,95 @@ export function AttendeeEventExplorer({
                   )}
                 </div>
 
-                {/* Tier Comparison Footer */}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline/80 pt-3.5 text-xs">
-                  <span className="text-ink-secondary">
-                    Requiere:{' '}
-                    <strong className="font-semibold text-ink-primary">
-                      Nivel {TIER_LABELS[evt.minTier]}+
-                    </strong>
-                  </span>
-                  <span
-                    className={`font-medium ${
-                      eligible ? 'text-[#15803D]' : 'text-[#8A2222]'
-                    }`}
-                  >
-                    Tu pase: Nivel {TIER_LABELS[attendee.tier]}
-                  </span>
+                {/* Tier Comparison & Interactive RSVP Action Footer */}
+                <div className="space-y-3 border-t border-hairline/80 pt-3.5 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-ink-secondary">
+                      Requiere:{' '}
+                      <strong className="font-semibold text-ink-primary">
+                        Nivel {TIER_LABELS[evt.minTier]}+
+                      </strong>
+                    </span>
+                    <span
+                      className={`font-medium ${
+                        eligible ? 'text-[#15803D]' : 'text-[#8A2222]'
+                      }`}
+                    >
+                      Tu pase: Nivel {TIER_LABELS[attendee.tier]}
+                    </span>
+                  </div>
+
+                  {cardError && (
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2 rounded-xl border border-[#DFB0B0] bg-[#FBEAEA] px-3 py-2 text-[11px] text-[#8A2222]"
+                    >
+                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      <span className="break-words">{cardError}</span>
+                    </div>
+                  )}
+
+                  {eligible ? (
+                    isConfirmed ? (
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span
+                          role="status"
+                          aria-live="polite"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-[#A7CFC0] bg-[#E8F3EE] px-3.5 py-1.5 text-xs font-semibold text-[#1C5542]"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          <span>
+                            {rsvpRecord?.persistedOnServer
+                              ? 'Asistencia confirmada'
+                              : 'Confirmado (demo local)'}
+                          </span>
+                        </span>
+                        <button
+                          type="button"
+                          disabled={isSaving}
+                          onClick={() => void onCancelRsvp(evt.id)}
+                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-hairline bg-white px-3.5 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-[#8A2222] hover:text-[#8A2222] disabled:opacity-50"
+                        >
+                          {isSaving ? (
+                            <>
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              <span>Cancelando…</span>
+                            </>
+                          ) : (
+                            <span>Cancelar inscripción</span>
+                          )}
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={isSaving}
+                        onClick={() => void onConfirmRsvp(evt.id)}
+                        className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full bg-ink-primary px-4 py-2 text-xs font-semibold text-paper transition hover:bg-ink-secondary disabled:opacity-50"
+                      >
+                        {isSaving ? (
+                          <>
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            <span>Confirmando asistencia…</span>
+                          </>
+                        ) : (
+                          <>
+                            <CheckCircle2 className="h-3.5 w-3.5 text-[#C89D3C]" />
+                            <span>Confirmar asistencia</span>
+                          </>
+                        )}
+                      </button>
+                    )
+                  ) : (
+                    <button
+                      type="button"
+                      disabled
+                      className="inline-flex min-h-[40px] w-full cursor-not-allowed items-center justify-center gap-1.5 rounded-full border border-hairline bg-paper px-4 py-2 text-xs font-medium text-ink-muted"
+                    >
+                      <ShieldAlert className="h-3.5 w-3.5" />
+                      <span>Requiere Nivel {TIER_LABELS[evt.minTier]}+ para inscribirse</span>
+                    </button>
+                  )}
                 </div>
               </article>
             );

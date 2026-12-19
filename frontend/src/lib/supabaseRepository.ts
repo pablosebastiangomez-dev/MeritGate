@@ -353,3 +353,160 @@ export async function requestUserDataDeletionInSupabase(
   const ticketRef = (await res.json()) as string;
   return { ticketRef, persistedOnServer: true };
 }
+
+export type RsvpStatus = 'confirmed' | 'cancelled';
+
+export interface EventRsvpRecord {
+  eventId: string;
+  status: RsvpStatus;
+  persistedOnServer: boolean;
+  updatedAt: string;
+}
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isSupabaseUuid(value: string): boolean {
+  return UUID_REGEX.test(value.trim());
+}
+
+async function formatSupabaseError(res: Response, fallback: string): Promise<string> {
+  try {
+    const body = (await res.json()) as {
+      code?: string;
+      message?: string;
+      details?: string;
+      hint?: string;
+    };
+    const parts: string[] = [];
+    if (body.code) parts.push(`[${body.code}]`);
+    if (body.message) parts.push(body.message);
+    if (body.hint) parts.push(`(${body.hint})`);
+    if (parts.length > 0) {
+      return `${fallback} — HTTP ${res.status} ${parts.join(' ')}`;
+    }
+  } catch {
+    // Ignore non-JSON body
+  }
+  return `${fallback} (HTTP ${res.status})`;
+}
+
+/**
+ * Fetches the authenticated attendee's own RSVPs (`attendee_user_id = auth.uid()`).
+ */
+export async function fetchMyRsvpsFromSupabase(
+  session: AuthSession | null,
+): Promise<EventRsvpRecord[]> {
+  if (!session || session.isDevMock || !isSupabaseConfigured()) return [];
+
+  const res = await fetch(
+    `${SUPABASE_PUBLIC_CONFIG.url}/rest/v1/event_rsvps?attendee_user_id=eq.${encodeURIComponent(session.userId)}&select=event_id,status,created_at`,
+    { headers: buildAuthHeaders(session) },
+  );
+
+  if (!res.ok) {
+    throw new Error(await formatSupabaseError(res, 'No pudimos cargar tus inscripciones'));
+  }
+
+  const rows = (await res.json()) as Array<{
+    event_id?: string;
+    status?: string;
+    created_at?: string;
+  }>;
+
+  return rows
+    .filter(
+      (r): r is { event_id: string; status: RsvpStatus; created_at?: string } =>
+        typeof r.event_id === 'string' &&
+        (r.status === 'confirmed' || r.status === 'cancelled'),
+    )
+    .map((r) => ({
+      eventId: r.event_id,
+      status: r.status,
+      persistedOnServer: true,
+      updatedAt: r.created_at ?? new Date().toISOString(),
+    }));
+}
+
+/**
+ * Confirms or cancels an attendee RSVP in Supabase (`public.event_rsvps`).
+ * - Uses atomic RPC `confirm_event_rsvp` when available, with automatic fallback to
+ *   RLS-scoped UPSERT on `public.event_rsvps` if migration `0004` is pending.
+ * - Surfaces exact Supabase/PostgreSQL error codes so the UI never fails silently.
+ */
+export async function upsertEventRsvpInSupabase(
+  session: AuthSession | null,
+  eventId: string,
+  status: RsvpStatus = 'confirmed',
+): Promise<EventRsvpRecord> {
+  if (!session) {
+    throw new Error('Iniciá sesión con tu cuenta verificada para confirmar tu asistencia.');
+  }
+
+  // Non-UUID local seeded demo events (e.g. evt-204) cannot be stored in UUID FK `event_rsvps.event_id`
+  if (!isSupabaseUuid(eventId) || session.isDevMock || !isSupabaseConfigured()) {
+    return {
+      eventId,
+      status,
+      persistedOnServer: false,
+      updatedAt: new Date().toISOString(),
+    };
+  }
+
+  // 1) Try atomic RPC `confirm_event_rsvp` (migration 0004)
+  const rpcRes = await fetch(
+    `${SUPABASE_PUBLIC_CONFIG.url}/rest/v1/rpc/confirm_event_rsvp`,
+    {
+      method: 'POST',
+      headers: buildAuthHeaders(session),
+      body: JSON.stringify({
+        p_event_id: eventId,
+        p_status: status,
+      }),
+    },
+  );
+
+  if (rpcRes.ok) {
+    return {
+      eventId,
+      status,
+      persistedOnServer: true,
+      updatedAt: new Date().toISOString(),
+    };
+  }
+
+  // If RPC does not exist yet (404 / PGRST202), fall back to direct RLS-enforced UPSERT on `event_rsvps`
+  if (rpcRes.status === 404) {
+    const upsertRes = await fetch(
+      `${SUPABASE_PUBLIC_CONFIG.url}/rest/v1/event_rsvps?on_conflict=event_id,attendee_user_id`,
+      {
+        method: 'POST',
+        headers: {
+          ...buildAuthHeaders(session),
+          Prefer: 'resolution=merge-duplicates,return=representation',
+        },
+        body: JSON.stringify({
+          event_id: eventId,
+          attendee_user_id: session.userId,
+          status,
+        }),
+      },
+    );
+
+    if (!upsertRes.ok) {
+      throw new Error(
+        await formatSupabaseError(upsertRes, 'No pudimos confirmar tu asistencia en Supabase'),
+      );
+    }
+
+    return {
+      eventId,
+      status,
+      persistedOnServer: true,
+      updatedAt: new Date().toISOString(),
+    };
+  }
+
+  throw new Error(
+    await formatSupabaseError(rpcRes, 'No pudimos confirmar tu asistencia en Supabase'),
+  );
+}

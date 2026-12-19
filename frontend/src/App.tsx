@@ -40,6 +40,7 @@ import type { TestnetPaymentResult } from './lib/stellarWallet';
 import { useSorobanState } from './hooks/useSorobanState';
 import { useStellarWallet } from './hooks/useStellarWallet';
 import { useEventsStore } from './hooks/useEventsStore';
+import { useEventRsvps } from './hooks/useEventRsvps';
 import { useAuthSession } from './hooks/useAuthSession';
 import { useUserConsent } from './hooks/useUserConsent';
 import { assertAuthorizedRole } from './lib/supabaseAuth';
@@ -98,6 +99,14 @@ export function App() {
     useSorobanState();
   const wallet = useStellarWallet();
   const { events: publishedEvents, addEvent, removeEvent } = useEventsStore(auth.session);
+  const {
+    rsvps,
+    pendingEventId,
+    rsvpError,
+    loadError: rsvpLoadError,
+    confirmRsvp,
+    cancelRsvp,
+  } = useEventRsvps(auth.session);
 
   useEffect(() => {
     if (snapshot.dataSource !== 'live_rpc') return;
@@ -599,6 +608,12 @@ export function App() {
           <AttendeeEventExplorer
             attendee={attendees.find((a) => a.id === selectedAttendeeId) ?? attendees[0]}
             events={publishedEvents}
+            rsvps={rsvps}
+            pendingEventId={pendingEventId}
+            rsvpError={rsvpError}
+            loadError={rsvpLoadError}
+            onConfirmRsvp={confirmRsvp}
+            onCancelRsvp={cancelRsvp}
             onBackToPass={() => handleOpenAttendeeView('pass')}
           />
         )}
