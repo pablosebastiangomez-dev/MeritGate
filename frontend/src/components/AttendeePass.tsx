@@ -6,6 +6,7 @@ import {
   FileCheck2,
   Lock,
   QrCode,
+  Scale,
   Search,
   ShieldAlert,
   Sparkles,
@@ -39,6 +40,7 @@ export function AttendeePass({
   upcomingEvents,
   liveEvent,
   liveEligible,
+  onOpenPrivacy,
   onOpenEventExplorer,
 }: AttendeePassProps) {
   const upcomingRef = useRef<HTMLElement | null>(null);
@@ -406,6 +408,34 @@ export function AttendeePass({
           )}
         </div>
       </section>
+
+      {/* Visible Privacy, Criteria & Consent Management Notice for Attendees */}
+      {onOpenPrivacy && (
+        <section
+          aria-label="Privacidad y consentimiento de tu pase"
+          className="rounded-2xl border border-hairline bg-surface p-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#15803D]">
+              <Scale className="h-3.5 w-3.5" />
+              <span>Privacidad, criterios y consentimiento</span>
+            </div>
+            <p className="text-xs leading-relaxed text-ink-secondary">
+              Solo vos ves tu pase e historial. Las evaluaciones usan criterios objetivos
+              (asistencia, puntualidad, conducta y aporte) y podés gestionar tu consentimiento o
+              solicitar la baja de tus datos cuando quieras.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenPrivacy}
+            className="shrink-0 self-start sm:self-center rounded-full border border-ink-primary bg-white px-4 py-2 text-xs font-semibold text-ink-primary transition hover:bg-ink-primary hover:text-paper"
+          >
+            Privacidad y consentimiento
+          </button>
+        </section>
+      )}
+
       <AttendeeQrModal
         open={qrOpen}
         attendee={attendee}

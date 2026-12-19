@@ -408,6 +408,7 @@ export function App() {
           consent={consent}
           consentSaving={consentSaving}
           consentError={consentError}
+          isAuthenticated={false}
           onGrantConsent={grantConsent}
           onWithdrawConsent={withdrawConsent}
           onClose={() => setPrivacyOpen(false)}
@@ -702,6 +703,7 @@ export function App() {
         consent={consent}
         consentSaving={consentSaving}
         consentError={consentError}
+        isAuthenticated={Boolean(auth.session && !auth.session.isDevMock)}
         onGrantConsent={grantConsent}
         onWithdrawConsent={withdrawConsent}
         onClose={() => setPrivacyOpen(false)}
