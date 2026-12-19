@@ -409,29 +409,99 @@ sequenceDiagram
 ### 5. Contrato Independiente La Bóveda (`contracts/vault` + ruta `/boveda`)
 
 - **Arquitectura del contrato (`merit_gate_vault`):** Implementado en [`contracts/vault/src/lib.rs`](./contracts/vault/src/lib.rs) con `soroban-sdk = "25.0.1"`, patrón **Checks-Effects-Interactions** (marca `claimed = true` y `claimed_by` antes de ejecutar `token::Client::transfer` sobre el SAC XLM nativo), verificación exacta del código `"Ship It"`, `claimant.require_auth()`, helpers de lectura (`get_status`, `get_amount`, `is_claimed`), **6/6 pruebas unitarias aprobadas** y WASM optimizado de **`4,980 bytes`**.
-- **Acceso público sin romper el MVP:** Disponible en [`/boveda`](https://frontend-roan-one-69.vercel.app/boveda) ([`VaultScreen.tsx`](./frontend/src/components/VaultScreen.tsx)) manteniendo aislado el selector de roles (`Soy organizador` vs. `Soy asistente`) y sin contaminar el historial ni el estado de eventos de MeritGate.
+- **Acceso público sin romper el MVP:** Disponible en [`/boveda`](https://frontend-roan-one-69.vercel.app/boveda) ([`VaultScreen.tsx`](./frontend/src/components/VaultScreen.tsx)) manteniendo aislado el acceso autenticado por rol y sin contaminar el historial ni el estado de eventos de MeritGate.
 
 ---
 
-## 11. Arquitectura Frontend, Soroban RPC y Optimización de Bundle (`frontend/`)
+## 10.6 Capa de Seguridad Supabase, RBAC Fail-Closed, QR Anti-Replay e Inscripciones (`event_rsvps`)
 
-- **UI Editorial Cálida Inspirada en E4C, Localización al Español y Geometría Meridian Lisbon:**
-  - **Disciplina de Color y Superficies:** Lienzo editorial blanco cálido (`#F7F6F1` papel, `#FCFBF7` superficie, tarjetas elevadas `#FFFFFF` `rounded-2xl` con sombras suaves), líneas sutiles `#E5E2D9`, tinta carbón de alto contraste (`#111827`), indicadores activos esmeralda `#15803D` y trazos curvos dorados estilo Meridian Lisbon (`#C89D3C`).
-  - **Tipografía e Iconografía:** **Plus Jakarta Sans** (`500/600/700`) para títulos principales combinada con acentos en cursiva subrayada **Instrument Serif**, **Inter** para textos cotidianos en español (cero jerga cripto intimidante en pantallas principales), **JetBrains Mono** (`tabular-nums`) para controles/métricas técnicas y trazos Lucide uniformes de `1.75`.
-  - **Selector Estricto de Rol MVP y Vistas Aisladas por Rol:**
-    1. **Selector Inicial de Rol (`RoleEntryGate.tsx`):** Pantalla de bienvenida limpia y agnóstica del evento (`Bienvenido a MeritGate.`) que muestra exclusivamente **`Soy organizador`** y **`Soy asistente`** al cargar, con aviso transparente de selector MVP y acceso a `Privacidad y Términos`.
-    2. **Panel de Organizador (`OrganizerConsole.tsx`):** Diseño en 2 niveles con Hero despejado + tarjeta en vivo `Meridian Builders · BA` y 3 módulos operativos (`Cupo de eventos`, selector en línea `Regla de acceso activa` `Nuevo / Plata / Oro` y `Evaluación post-evento`), más pestañas dedicadas de `Check-In` (barra de estado, búsqueda, filtros rápidos, selector `Marcar asistencia` vs. `Evaluar invitado`, motivos de elegibilidad por fila, micro-barras de puntaje de 40px) y `Post-Evento` con botón inferior destacado **`← Volver al Inicio`**.
-    3. **Pase de Asistente (`AttendeePass.tsx`):** Vista estrictamente confidencial del pase personal (Hero en 2 niveles + tarjeta dorada `PASE PERSONAL` + 3 módulos resumen + `Próximos Encuentros` y `Mi Historial de Asistencia`) con cero exposición de puntajes o evaluaciones de terceros.
-    4. **Historial del Evento (`VerificationLedger.tsx`), Privacidad y Términos (`PrivacyTermsModal.tsx`) y Centro de Ayuda (`HelpSupportModal.tsx`):** KPIs de actividad y registro filtrable (`Historial del Evento`), modal en español claro sobre minimización de datos, consentimiento y límites de acceso (`Privacidad y Términos`), y modal de soporte con correo directo (`pablosebastian.gomez@bue.edu.ar`).
-    5. **Datos de Demostración con Privacidad Primero (`mockLedger.ts`):** Todas las tarjetas de demostración usan identificadores pseudonimizados (`Invitado #01 · Pase Verificado`, etc.) en lugar de nombres personales reales asociados a puntajes conductuales.
+A partir de las auditorías de seguridad ([`SECURITY_AUDIT.md`](./SECURITY_AUDIT.md)) y las pruebas de usuario reales (Issue #1 / PR #2 y PR #3), MeritGate evolucionó de un selector MVP local a una arquitectura **fail-closed con autenticación real en Supabase Auth**, control de acceso por rol resuelto en servidor, protección anti-replay para QR en puerta, registro auditable de consentimiento/baja y gestión completa de inscripciones de asistentes.
+
+### 1. Evolución Incremental de Migraciones SQL (`supabase/migrations/0001` → `0005`)
+
+| Migración | Alcance Técnico | Guardas de Seguridad Aplicadas |
+| :--- | :--- | :--- |
+| **[`0001_meritgate_schema.sql`](./supabase/migrations/0001_meritgate_schema.sql)** | Esquema base (`organizers`, `events`, `attendees`, `event_reviews`, `verification_ledger`) y enum `reputation_tier`. | RLS habilitado en todas las tablas; cero claves privadas en PostgreSQL. |
+| **[`0002_security_rbac_rls_consent.sql`](./supabase/migrations/0002_security_rbac_rls_consent.sql)** | Tablas `user_roles` (`attendee`, `organizer`, `admin`), `event_rsvps`, `door_checkins` y `user_consents`; columnas `owner_id`, `venue`, `neighborhood`, `max_capacity`, `status`, `sync_status` en `events`. | `events` aislados por `owner_id = auth.uid()` para escrituras; `attendees` restringido a lectura propia (`auth.uid() = auth_user_id`) evitando filtración de puntajes de terceros. |
+| **[`0003_atomic_checkin_and_deletion_audit.sql`](./supabase/migrations/0003_atomic_checkin_and_deletion_audit.sql)** | RPC atómico `consume_door_checkin_nonce` (`FOR UPDATE` + `UNIQUE(nonce_hash)` + TTL en servidor) y tabla/RPC `user_deletion_requests` + `request_user_data_deletion`. | `SET search_path = public, pg_temp` en todas las funciones; `REVOKE EXECUTE FROM anon`; revocación de escrituras de cliente sobre `user_roles` para impedir auto-escalada de privilegios; tickets auditables de baja. |
+| **[`0004_attendee_rsvp_selection.sql`](./supabase/migrations/0004_attendee_rsvp_selection.sql)** | `GRANT`s explícitos de mínimo privilegio para `authenticated` en `events`, `attendees` y `event_rsvps`; RPC atómico `confirm_event_rsvp` con control de cupo `max_capacity`. | Políticas RLS separadas `SELECT` / `INSERT` / `UPDATE` estrictamente por `attendee_user_id = auth.uid()` y validación de evento `published`. |
+| **[`0005_event_rsvp_statuses.sql`](./supabase/migrations/0005_event_rsvp_statuses.sql)** | Expande el `CHECK` de `event_rsvps.status` a `('confirmed', 'pending', 'rejected', 'cancelled')` para el dashboard **Mis Inscripciones**. | Impide que un asistente sobrescriba o auto-apruebe una inscripción en estado `rejected` (tanto por política RLS `UPDATE` como en `confirm_event_rsvp`); habilita `UPDATE` de estados únicamente al organizador dueño (`events.owner_id = auth.uid()`). |
+
+> **Orden obligatorio de despliegue en producción:** aplicar `0001` → `0005` en orden secuencial en Supabase SQL Editor antes de probar o promover cambios del frontend que consuman nuevos estados o RPCs. Validado en `meritgate-prod` con **5/5 pruebas negativas `anon` bloqueadas**.
+
+### 2. Autenticación Real y Enrutamiento Fail-Closed por Rol (`useAuthSession.ts` + `supabaseAuth.ts`)
+
+```mermaid
+flowchart TD
+    U["Usuario abre MeritGate"] --> GATE["RoleEntryGate.tsx<br/>Contraseña o Enlace Mágico"]
+    GATE -->|"POST /auth/v1/token o /otp"| AUTH["Supabase Auth<br/>Emite JWT de sesión"]
+    AUTH -->|"GET /rest/v1/user_roles<br/>RLS: user_id = auth.uid()"| ROLE{"Rol resuelto<br/>en servidor"}
+    ROLE -->|"organizer / admin"| ORG["Panel de Organizador<br/>OrganizerConsole + VerificationLedger"]
+    ROLE -->|"attendee (default seguro)"| ATT["Vista Asistente (confidencial)<br/>AttendeePass + Mis Inscripciones + Explorer"]
+    ROLE -->|"Sin sesión / error"| FAIL["Fail-Closed<br/>Permanece en RoleEntryGate"]
+```
+
+- **Sin selector manual en producción:** el cambio de rol local solo existe cuando se cumplen simultáneamente `import.meta.env.DEV` y `VITE_ENABLE_DEV_ROLE_SWITCH === 'true'`. En producción, cualquier mutación de organizador ejecuta además `assertAuthorizedRole(session, ['organizer', 'admin'])` antes de tocar Supabase o Soroban.
+
+### 3. Ciclo de Vida de Inscripciones (`Mis Inscripciones` + `Próximos Encuentros`)
+
+```mermaid
+stateDiagram-v2
+    [*] --> SinInscripcion : Evento publicado
+    SinInscripcion --> Restringido : tier < event.min_tier o Restricted
+    SinInscripcion --> Adentro : Click "Inscribirme"<br/>confirm_event_rsvp() -> status='confirmed'
+    Adentro --> Pendiente : Organizador marca 'pending'
+    Pendiente --> Adentro : Organizador aprueba 'confirmed'
+    Pendiente --> Rechazado : Organizador rechaza 'rejected'
+    Adentro --> Rechazado : Organizador rechaza 'rejected'
+    Adentro --> Cancelado : Asistente cancela ('cancelled')
+    Cancelado --> Adentro : Re-inscripción permitida
+    Rechazado --> [*] : Bloqueado por RLS y RPC<br/>(no auto-aprobable)
+```
+
+- **Dashboard `Mis Inscripciones` ([`AttendeeRsvpDashboard.tsx`](./frontend/src/components/AttendeeRsvpDashboard.tsx)):** consulta `fetchMyRsvpsFromSupabase` (`event_rsvps` + snapshot `events(title,starts_at,location,venue)` bajo RLS), muestra contadores en vivo para **Adentro** (verde `#2f7d4f`), **Pendiente** (ámbar `#92400e`) y **Rechazado** (rojo `#8a2222`), lista cada evento con título, fecha/hora, sede y badge semántico, e incluye estado vacío claro y manejo visible de errores de sincronización.
+- **Columna `Próximos Encuentros` ([`AttendeePass.tsx`](./frontend/src/components/AttendeePass.tsx)):**
+  1. Si el asistente ya tiene inscripción activa (`confirmed`, `pending` o `rejected`), muestra el badge real (`Adentro`, `Pendiente` o `Rechazado`).
+  2. Si no está inscripto y cumple `event.minTier`, habilita el botón interactivo **`Inscribirme`** (estado `Inscribiendo...`, actualización inmediata y alerta inline si Supabase devuelve error de cupo/red).
+  3. Si no cumple el nivel requerido, muestra **`Restringido`** deshabilitado indicando el nivel mínimo (`Requiere nivel ...+`).
+
+### 4. QR Anti-Replay en Puerta y Gestión de Consentimiento/Baja
+
+```mermaid
+sequenceDiagram
+    actor Att as Asistente
+    participant QR as AttendeeQrModal + passQr.ts
+    participant Scan as OrganizerQrScannerModal
+    participant RPC as Supabase RPC<br/>consume_door_checkin_nonce
+    participant Cons as PrivacyTermsModal + useUserConsent
+
+    Att->>QR: Genera QR personal efímero (TTL + nonce único)
+    QR-->>Scan: Escaneo en puerta (jsQR)
+    Scan->>RPC: consume_door_checkin_nonce(event_id, attendee, nonce, expires_at)
+    RPC-->>Scan: Lock FOR UPDATE + UNIQUE(nonce_hash) -> Validado o Rechazado (replay/expirado)
+    Att->>Cons: Otorgar / revocar consentimiento (user_consents) o solicitar baja
+    Cons->>RPC: request_user_data_deletion() -> Ticket auditable de eliminación
+```
+
+---
+
+## 11. Arquitectura Frontend, Sistema Visual Unificado y Optimización de Bundle (`frontend/`)
+
+- **Sistema Visual Editorial Unificado (`1120px`, Portada Estilo LinkedIn e Identidad de Marca):**
+  - **Tokens Canónicos ([`tailwind.config.js`](./frontend/tailwind.config.js), [`index.css`](./frontend/src/index.css)):** Fondo marfil cálido (`#f5f3ec`), banda secundaria (`#efece3`), superficies/tarjetas (`#fdfcf8`), bordes finos (`#e4dfcf`), tinta principal (`#111827`), tinta secundaria (`#4b5563`), dorado de marca (`#c9a227`, oscuro `#9a7b12`, suave `#f8f0d4`) y verde de privacidad (`#2f7d4f`). La portada soporta además modo oscuro opcional vía `prefers-color-scheme: dark` (`#0e131d`, `#182131`, `#f3efe3`, mismo dorado).
+  - **Tipografía, Foco y Accesibilidad:** **Inter** (`400/500/600/700/800`, `h1` en peso `800` con tracking `-0.035em`), **Instrument Serif** en cursiva dorada subrayada (`2px`, offset `6px`) para los acentos de marca/titulares, **JetBrains Mono** (`tabular-nums`) para etiquetas pequeñas y métricas técnicas, foco visible global de `2px` dorado (`offset 2px`) y respeto estricto de `prefers-reduced-motion: reduce`.
+  - **Identidad de Marca ([`MeritGateBrand.tsx`](./frontend/src/components/MeritGateBrand.tsx), [`meritgate-logo.jpg`](./frontend/public/meritgate-logo.jpg), [`favicon.svg`](./frontend/public/favicon.svg)):** Logo oficial con arco y estrella dorada integrado como SVG inline en el header sticky de `64px` compartido por el contenedor único `.mg-shell-container` (`max-width: 1120px`, `padding: 0 24px`) en toda la app.
+  - **Vistas Aisladas por Rol:**
+    1. **Portada de Acceso (`RoleEntryGate.tsx`):** Layout de dos columnas estilo LinkedIn (titular + formulario sin tarjeta `max-width: 400px` con tabs `role="tablist"` `Contraseña` / `Enlace mágico` y validación inline `role="status"` a la izquierda; ilustración SVG inline `520×520` `aria-hidden="true"` con portal, estrella dorada y tarjeta `PASE DE ASISTENTE` inclinada `-4°` a la derecha), banda inferior informativa en `#efece3` (`Dos espacios, un solo acceso` + `Cómo se evalúa` con chips de criterios y niveles + bloque de privacidad ancho completo) y colapso responsive bajo `860px`.
+    2. **Vista Asistente (`AttendeePass.tsx`, `AttendeeRsvpDashboard.tsx`, `AttendeeEventExplorer.tsx`, `AttendeeQrModal.tsx`):** Vista estrictamente confidencial con tarjeta dorada `PASE PERSONAL`, generador QR con TTL/nonce, dashboard **Mis Inscripciones** (`Adentro` / `Pendiente` / `Rechazado`), **Próximos Encuentros** interactivos (`Inscribirme` / badge real / `Restringido`), **Explorador de Eventos** con filtros rápidos y bloque visible de privacidad/consentimiento.
+    3. **Panel de Organizador (`OrganizerConsole.tsx`, `OrganizerEventCreator.tsx`, `OrganizerQrScannerModal.tsx`, `VerificationLedger.tsx`):** Consola en 2 niveles (Hero + tarjeta en vivo `Meridian Builders · BA` + 3 módulos operativos), creación de eventos persistidos en Supabase, escáner QR en puerta (`jsQR`), evaluación post-evento auditada con IA e **Historial de Actividad** filtrable con reconciliación on-chain.
+    4. **Privacidad y Consentimiento (`PrivacyTermsModal.tsx` + `useUserConsent.ts`) y Centro de Ayuda (`HelpSupportModal.tsx`):** Resumen en lenguaje claro (qué datos se usan, bajo qué criterio objetivo se evalúa y cómo gestionar el consentimiento/baja auditada en `user_consents`), más soporte directo (`pablosebastian.gomez@bue.edu.ar`).
 - **Cajón Técnico de Divulgación Progresiva (`Opciones técnicas` en `App.tsx` + `TestnetStatusBar.tsx`):**
-  - Mantiene todos los controles técnicos (`Testnet RPC en vivo`, versión `v1.20` por defecto migrada automáticamente vía `meritgate:defaultVersion`, inspector de presets/personalizado `Contrato y RPC`, `Sincronizar`, `Conectar billetera` y `Pagar Testnet`) colapsados por defecto en el pie de página para ofrecer una experiencia libre de distracciones a usuarios no técnicos y acceso completo en un clic para revisores.
+  - Mantiene todos los controles técnicos (`Testnet RPC en vivo`, versión `v1.20` por defecto, inspector `Contrato y RPC`, `Sincronizar`, `Conectar billetera` y `Pagar Testnet`) colapsados por defecto en el pie de página (`#efece3`) para ofrecer una experiencia limpia a usuarios no técnicos y acceso completo en un clic para revisores.
 - **Conexión de Billetera Stellar (Freighter) y Pago en Vivo en Testnet (`stellarWallet.ts`, `useStellarWallet.ts`, `TestnetPaymentModal.tsx`):**
-  - Integra `@stellar/freighter-api` (`v6.0.1`) con restauración estrictamente pasiva al montar (`isConnected`, `isAllowed`, `getAddress`, `readFreighterNetwork` con fallback a `getNetworkDetails` — nunca dispara popups interactivos al cargar), avisos de rechazo acotados (`errorScope`), limpieza de instancia única de `WatchWalletChanges` y saldo XLM en Horizon Testnet (`0.00 XLM · Sin fondos Testnet` + enlace a Friendbot).
-  - Detección robusta de Testnet (`isTestnetNetwork` aceptando `'TESTNET'`, `'testnet'` y `'Test SDF Network ; September 2015'`) con guía **`Cambiar a Testnet`** + **`Re-verificar`** cuando Freighter está en `PUBLIC`.
-  - **Pago Testnet Dentro de la App (`TestnetPaymentModal.tsx`):** Construye pagos nativos de XLM vía `@stellar/stellar-sdk` (`Horizon.Server` + `Operation.payment` + `Memo.text('SHIP-S97KF8')` en texto plano), delega la firma estrictamente a Freighter (`signTransaction`, cero custodia de claves privadas), espera la confirmación del ledger en Horizon, muestra el memo, el `txHash` completo copiable y el enlace directo **`https://stellar.expert/explorer/testnet/tx/<txHash>`**, y registra los pagos confirmados en `Historial del Evento`.
+  - Integra `@stellar/freighter-api` (`v6.0.1`) con restauración estrictamente pasiva al montar, avisos de rechazo acotados (`errorScope`), saldo XLM en Horizon Testnet (`0.00 XLM · Sin fondos Testnet` + enlace a Friendbot), detección robusta `isTestnetNetwork` y pago en app con `Memo.text('SHIP-S97KF8')` en texto plano, `txHash` copiable y enlace directo a **`https://stellar.expert/explorer/testnet/tx/<txHash>`**.
 - **División de Código con Vite (`frontend/vite.config.ts`):**
-  - `manualChunks` separa `@stellar/stellar-sdk` + `@stellar/freighter-api`, `@stellar/stellar-base`, `react-vendor` e `icons-vendor` en chunks cacheables dedicados, manteniendo el bundle principal en **`131.04 kB`** (`31.00 kB` gzip) con **0 advertencias de compilación**.
+  - `manualChunks` separa `@stellar/stellar-sdk` + `@stellar/freighter-api`, `@stellar/stellar-base`, `qr-vendor` (`qrcode` + `jsqr`), `react-vendor` e `icons-vendor` en chunks cacheables dedicados, manteniendo el bundle principal en **`272.02 kB`** (`64.91 kB` gzip) con **0 advertencias de compilación**.
 
 ---
 
@@ -443,7 +513,8 @@ sequenceDiagram
 | **Frontend** | React 18, TypeScript 5.7 (estricto), Vite 6, Tailwind CSS 3, `@stellar/stellar-sdk`, `@stellar/freighter-api`, Lucide | `frontend/` |
 | **Manifiesto de Despliegues** | Manifiesto JSON versionado que define Contract ID y Event ID por defecto | `frontend/src/config/testnetDeployments.json` |
 | **Auditor de Reseñas IA** | Node.js 22, TypeScript (`NodeNext`), Zod 3, `node:crypto` SHA-256, `node:test` | `services/ai-review-auditor/` |
-| **Base de Datos** | PostgreSQL / Migraciones Supabase con Row-Level Security (RLS) | `supabase/migrations/0001_meritgate_schema.sql` |
+| **Base de Datos** | PostgreSQL / 5 Migraciones Incrementales Supabase con RLS y RPCs atómicos | `supabase/migrations/0001` → `0005` |
+| **Auditoría de Seguridad** | Modelo de amenazas, pruebas negativas `anon` (5/5) y matriz de mitigación | `SECURITY_AUDIT.md` |
 | **CI / CD** | GitHub Actions (`ci.yml`) + Vercel (`frontend/vercel.json`) | `.github/workflows/ci.yml`, `frontend/vercel.json` |
 
 ---
@@ -511,7 +582,11 @@ MeritGate incrementa su versión menor (`1.x`) en cada hito funcional y de ingen
 - **Mejoras Post-`v1.20` de UX, Pagos, Privacidad y Rediseño Editorial (en `main`, contrato activo `v1.20`):**
   - **Pago Testnet en la App ("Pago al toque" `SHIP-S97KF8`):** Se agregaron `sendTestnetXlmPayment` (`Horizon.Server` + `Memo.text('SHIP-S97KF8')` + Freighter `signTransaction`), `TestnetPaymentModal.tsx` con memo en texto plano, `txHash` copiable, enlace a Stellar Expert, detección robusta `isTestnetNetwork` + fallback `getNetworkDetails`, flujo `Cambiar a Testnet` / `Re-verificar` y restauración pasiva al montar con avisos acotados (`errorScope`).
   - **Localización Completa al Español y Rediseño E4C + Meridian Lisbon:** Se localizó el 100% de la interfaz al español cotidiano (`index.html` `lang="es"`, niveles `Oro`/`Plata`/`Nuevo`/`Restringido`), se incorporó la estética editorial cálida `#F7F6F1` con acentos `Instrument Serif` y curvas doradas `#C89D3C`, y se agruparon los controles técnicos dentro de `Opciones técnicas` colapsado por defecto.
-  - **Selector Estricto de Rol MVP y Guardrails de Privacidad (Misión 06):** Se sumó `RoleEntryGate.tsx` (`Bienvenido a MeritGate.` con exclusivamente `Soy organizador` vs. `Soy asistente`), aislamiento estricto entre paneles (`Cambiar rol (MVP)`), invitados de demostración pseudonimizados (`Invitado #01 · Pase Verificado`), `PrivacyTermsModal.tsx` (`Privacidad y Términos`) y paneles balanceados en 2 niveles sin acciones duplicadas.
+  - **Selector Estricto de Rol MVP y Guardrails de Privacidad (Misión 06):** Se sumó `RoleEntryGate.tsx`, aislamiento estricto entre paneles, invitados de demostración pseudonimizados (`Invitado #01 · Pase Verificado`) y `PrivacyTermsModal.tsx`.
+  - **Endurecimiento de Seguridad, RBAC Fail-Closed y Migraciones `0002` → `0004` (`05b2733` → `708cf56`):** Se implementó Supabase Auth (`useAuthSession.ts`, `supabaseAuth.ts`), tabla autoritativa `user_roles`, QR efímero con TTL/nonce y RPC atómico `consume_door_checkin_nonce`, registro de consentimiento `user_consents` + tickets auditables de baja (`request_user_data_deletion`), `SET search_path = public, pg_temp`, revocación de `anon` y persistencia de inscripciones `event_rsvps` con RPC `confirm_event_rsvp`.
+  - **Resolución de Issue #1 (`PR #2`, `43df2b9`) y Fix de Vercel Root Directory:** Se aclaró la distinción entre Asistente y Organizador desde el primer vistazo en el acceso, se reforzó el aviso de privacidad/consentimiento en `RoleEntryGate`, `PrivacyTermsModal` y `AttendeePass`, y se fijó `Root Directory = frontend` en Vercel para builds automáticos por Git.
+  - **Dashboard `Mis Inscripciones` y Migración `0005` (`PR #3`, `e929116`):** Se creó `AttendeeRsvpDashboard.tsx` (contadores y listado de `Adentro` / `Pendiente` / `Rechazado` + estado vacío), se actualizó `Próximos Encuentros` con estado real, botón interactivo `Inscribirme` y `Restringido` por nivel requerido, y se agregó `0005_event_rsvp_statuses.sql`.
+  - **Identidad de Marca y Rediseño Editorial Unificado `1120px` (`21cf9ba` → `956d2a6`):** Se integraron `/meritgate-logo.jpg`, `/favicon.svg` y `MeritGateBrand.tsx`; se rediseñó la portada de acceso en 2 columnas estilo LinkedIn con ilustración SVG inline `520×520`, modo oscuro opcional y contenedor único `1120px`, replicando el sistema visual unificado (`#f5f3ec`, `#efece3`, `#fdfcf8`, `#111827`, `#c9a227`, `#2f7d4f`) en todos los dashboards.
 
 ---
 
@@ -571,8 +646,11 @@ Fijado en `frontend/vercel.json` (y configurable en **Vercel → Project Setting
 
 El Contract ID y Event ID por defecto se cargan automáticamente desde `frontend/src/config/testnetDeployments.json` (`v1.20`). Variables `VITE_*` opcionales:
 
-| Variable | Valor Recomendado en Testnet |
+| Variable | Valor Recomendado en Testnet / Producción |
 | :--- | :--- |
+| `VITE_SUPABASE_URL` | `https://<tu-proyecto>.supabase.co` *(requerido para Auth RBAC, `events`, `event_rsvps` y `user_consents`)* |
+| `VITE_SUPABASE_ANON_KEY` | Clave pública `anon` de Supabase *(nunca `service_role`; el acceso se controla por RLS)* |
+| `VITE_ENABLE_DEV_ROLE_SWITCH` | `false` en producción *(solo `true` en desarrollo local con `import.meta.env.DEV`)* |
 | `VITE_STELLAR_NETWORK` | `TESTNET` *(por defecto)* |
 | `VITE_SOROBAN_RPC_URL` | `https://soroban-testnet.stellar.org` *(alias de respaldo: `VITE_STELLAR_RPC_URL`)* |
 | `VITE_HORIZON_TESTNET_URL` | `https://horizon-testnet.stellar.org` |
