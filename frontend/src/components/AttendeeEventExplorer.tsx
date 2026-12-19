@@ -16,6 +16,7 @@ import type { AttendeeProfile, UpcomingEvent } from '../types/meritgate';
 import { TIER_RANK } from '../types/meritgate';
 import type { EventRsvpRecord } from '../lib/supabaseRepository';
 import type { RsvpUiError } from '../hooks/useEventRsvps';
+import { RsvpStatusBadge } from './AttendeeRsvpDashboard';
 import { TIER_LABELS, TierBadge } from './TierBadge';
 
 interface AttendeeEventExplorerProps {
@@ -317,7 +318,16 @@ export function AttendeeEventExplorer({
                       </h2>
                     </div>
 
-                    {eligible ? (
+                    {rsvpRecord?.status === 'pending' || rsvpRecord?.status === 'rejected' ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <RsvpStatusBadge status={rsvpRecord.status} />
+                      <span className="text-[11px] text-ink-muted">
+                        {rsvpRecord.status === 'pending'
+                          ? 'Solicitud en revisión por el organizador'
+                          : 'Inscripción no aprobada'}
+                      </span>
+                    </div>
+                  ) : eligible ? (
                       <span className="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-[#A7CFC0] bg-[#E8F3EE] px-3 py-1 text-xs font-medium text-[#1C5542]">
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         Habilitado
@@ -380,7 +390,16 @@ export function AttendeeEventExplorer({
                     </div>
                   )}
 
-                  {eligible ? (
+                  {rsvpRecord?.status === 'pending' || rsvpRecord?.status === 'rejected' ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <RsvpStatusBadge status={rsvpRecord.status} />
+                      <span className="text-[11px] text-ink-muted">
+                        {rsvpRecord.status === 'pending'
+                          ? 'Solicitud en revisión por el organizador'
+                          : 'Inscripción no aprobada'}
+                      </span>
+                    </div>
+                  ) : eligible ? (
                     isConfirmed ? (
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span

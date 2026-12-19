@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowRight,
   Calendar,
   CheckCircle2,
   FileCheck2,
+  Loader2,
   Lock,
   QrCode,
   Scale,
@@ -18,13 +20,25 @@ import type {
   OnChainAttendeeRecord,
   OnChainEventRecord,
 } from '../lib/sorobanClient';
+import type { EventRsvpRecord } from '../lib/supabaseRepository';
+import type { RsvpUiError } from '../hooks/useEventRsvps';
 import { AttendeeQrModal } from './AttendeeQrModal';
+import {
+  AttendeeRsvpDashboard,
+  RsvpStatusBadge,
+  isActiveRsvpStatus,
+} from './AttendeeRsvpDashboard';
 import { TIER_LABELS, TierBadge } from './TierBadge';
 
 interface AttendeePassProps {
   attendees: AttendeeProfile[];
   selectedAttendeeId: string;
   upcomingEvents: UpcomingEvent[];
+  rsvps: Record<string, EventRsvpRecord>;
+  pendingEventId: string | null;
+  rsvpError: RsvpUiError | null;
+  rsvpLoadError?: string | null;
+  onConfirmRsvp: (eventId: string) => Promise<void>;
   dataSource: DataSourceMode;
   liveAttendee: OnChainAttendeeRecord | null;
   liveEvent: OnChainEventRecord | null;
@@ -38,6 +52,11 @@ export function AttendeePass({
   attendees,
   selectedAttendeeId,
   upcomingEvents,
+  rsvps,
+  pendingEventId,
+  rsvpError,
+  rsvpLoadError,
+  onConfirmRsvp,
   liveEvent,
   liveEligible,
   onOpenPrivacy,
@@ -293,6 +312,16 @@ export function AttendeePass({
         </div>
       </section>
 
+      {/* Tier 2.5: Attendee RSVP Dashboard ("Mis Inscripciones") */}
+      <AttendeeRsvpDashboard
+        rsvps={rsvps}
+        upcomingEvents={upcomingEvents}
+        loadError={rsvpLoadError}
+        onExploreUpcoming={() =>
+          upcomingRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }
+      />
+
       {/* Tier 3: Upcoming Events + Personal Verified History */}
       <section ref={upcomingRef} className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="ledger-card-elevated overflow-hidden lg:col-span-6">
@@ -325,32 +354,74 @@ export function AttendeePass({
               const eligible =
                 attendee.tier !== 'Restricted' &&
                 TIER_RANK[attendee.tier] >= TIER_RANK[evt.minTier];
+              const rsvp = rsvps[evt.id];
+              const activeStatus = isActiveRsvpStatus(rsvp?.status) ? rsvp.status : null;
+              const isSubmitting = pendingEventId === evt.id;
+              const rowError = rsvpError?.eventId === evt.id ? rsvpError.message : null;
 
               return (
                 <div
                   key={evt.id}
-                  className="flex flex-col gap-2 px-6 py-4 transition-colors hover:bg-paper/50 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-2.5 px-6 py-4 transition-colors hover:bg-paper/50"
                 >
-                  <div>
-                    <p className="text-sm font-semibold text-ink-primary">{evt.title}</p>
-                    <p className="mt-0.5 text-xs text-ink-secondary">
-                      {evt.organizerName} · {evt.location}
-                    </p>
-                    <p className="mt-1 text-[11px] text-ink-muted">
-                      {evt.date} · Requiere nivel {TIER_LABELS[evt.minTier]}+
-                    </p>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="text-sm font-semibold text-ink-primary">{evt.title}</p>
+                      <p className="mt-0.5 text-xs text-ink-secondary">
+                        {evt.organizerName} · {evt.location}
+                      </p>
+                      <p className="mt-1 text-[11px] text-ink-muted">
+                        {evt.date} · Requiere nivel {TIER_LABELS[evt.minTier]}+
+                      </p>
+                    </div>
+
+                    {activeStatus ? (
+                      <div className="shrink-0 self-start sm:self-center">
+                        <RsvpStatusBadge status={activeStatus} />
+                      </div>
+                    ) : eligible ? (
+                      <button
+                        type="button"
+                        disabled={isSubmitting}
+                        onClick={() => void onConfirmRsvp(evt.id)}
+                        className="inline-flex min-h-[34px] shrink-0 items-center justify-center gap-1.5 self-start sm:self-center rounded-full bg-ink-primary px-4 py-1.5 text-xs font-semibold text-paper shadow-[0_3px_10px_rgba(17,24,39,0.12)] transition hover:bg-ink-secondary disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {isSubmitting ? (
+                          <>
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            <span>Inscribiendo...</span>
+                          </>
+                        ) : (
+                          <span>Inscribirme</span>
+                        )}
+                      </button>
+                    ) : (
+                      <div className="flex flex-col items-start sm:items-end gap-1 shrink-0">
+                        <button
+                          type="button"
+                          disabled
+                          aria-disabled="true"
+                          title={`Requiere nivel ${TIER_LABELS[evt.minTier]}+`}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-[#DFB0B0] bg-[#FBEAEA] px-3 py-1 text-xs font-semibold text-[#8A2222] opacity-85 cursor-not-allowed"
+                        >
+                          <ShieldAlert className="h-3.5 w-3.5" />
+                          <span>Restringido</span>
+                        </button>
+                        <span className="text-[10px] font-medium text-[#8A2222]">
+                          Requiere nivel {TIER_LABELS[evt.minTier]}+
+                        </span>
+                      </div>
+                    )}
                   </div>
 
-                  {eligible ? (
-                    <span className="inline-flex items-center gap-1.5 self-start sm:self-center rounded-full border border-[#A7CFC0] bg-[#E8F3EE] px-3 py-1 text-xs font-medium text-[#1C5542]">
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      Habilitado
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5 self-start sm:self-center rounded-full border border-[#DFB0B0] bg-[#FBEAEA] px-3 py-1 text-xs font-medium text-[#8A2222]">
-                      <ShieldAlert className="h-3.5 w-3.5" />
-                      Sin acceso
-                    </span>
+                  {rowError && (
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2 rounded-xl border border-[#DFB0B0] bg-[#FBEAEA] px-3 py-2 text-[11px] text-[#8A2222]"
+                    >
+                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      <span>{rowError}</span>
+                    </div>
                   )}
                 </div>
               );

@@ -596,6 +596,11 @@ export function App() {
             attendees={attendees}
             selectedAttendeeId={selectedAttendeeId}
             upcomingEvents={publishedEvents}
+            rsvps={rsvps}
+            pendingEventId={pendingEventId}
+            rsvpError={rsvpError}
+            rsvpLoadError={rsvpLoadError}
+            onConfirmRsvp={confirmRsvp}
             dataSource={snapshot.dataSource}
             liveAttendee={snapshot.attendee}
             liveEvent={snapshot.event}
