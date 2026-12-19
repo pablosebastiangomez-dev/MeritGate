@@ -354,13 +354,31 @@ export async function requestUserDataDeletionInSupabase(
   return { ticketRef, persistedOnServer: true };
 }
 
-export type RsvpStatus = 'confirmed' | 'cancelled';
+export type RsvpStatus = 'confirmed' | 'pending' | 'rejected' | 'cancelled';
+
+export interface RsvpEventSnapshot {
+  title: string;
+  date: string;
+  location: string;
+  venue?: string;
+}
 
 export interface EventRsvpRecord {
   eventId: string;
   status: RsvpStatus;
   persistedOnServer: boolean;
   updatedAt: string;
+  eventSnapshot?: RsvpEventSnapshot;
+}
+
+function normalizeRsvpStatus(raw: unknown): RsvpStatus | null {
+  if (typeof raw !== 'string') return null;
+  const normalized = raw.trim().toLowerCase();
+  if (normalized === 'confirmed' || normalized === 'approved') return 'confirmed';
+  if (normalized === 'pending') return 'pending';
+  if (normalized === 'rejected') return 'rejected';
+  if (normalized === 'cancelled' || normalized === 'canceled') return 'cancelled';
+  return null;
 }
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -399,7 +417,7 @@ export async function fetchMyRsvpsFromSupabase(
   if (!session || session.isDevMock || !isSupabaseConfigured()) return [];
 
   const res = await fetch(
-    `${SUPABASE_PUBLIC_CONFIG.url}/rest/v1/event_rsvps?attendee_user_id=eq.${encodeURIComponent(session.userId)}&select=event_id,status,created_at`,
+    `${SUPABASE_PUBLIC_CONFIG.url}/rest/v1/event_rsvps?attendee_user_id=eq.${encodeURIComponent(session.userId)}&select=event_id,status,created_at,events(title,starts_at,location,venue)`,
     { headers: buildAuthHeaders(session) },
   );
 
@@ -411,20 +429,44 @@ export async function fetchMyRsvpsFromSupabase(
     event_id?: string;
     status?: string;
     created_at?: string;
+    events?: {
+      title?: string;
+      starts_at?: string;
+      location?: string;
+      venue?: string;
+    } | null;
   }>;
 
-  return rows
-    .filter(
-      (r): r is { event_id: string; status: RsvpStatus; created_at?: string } =>
-        typeof r.event_id === 'string' &&
-        (r.status === 'confirmed' || r.status === 'cancelled'),
-    )
-    .map((r) => ({
+  const records: EventRsvpRecord[] = [];
+  for (const r of rows) {
+    if (typeof r.event_id !== 'string') continue;
+    const status = normalizeRsvpStatus(r.status);
+    if (!status) continue;
+
+    const evt = r.events;
+    const eventSnapshot: RsvpEventSnapshot | undefined =
+      evt && typeof evt.title === 'string'
+        ? {
+            title: evt.title,
+            date:
+              typeof evt.starts_at === 'string'
+                ? evt.starts_at.slice(0, 16).replace('T', ' · ')
+                : 'Fecha a confirmar',
+            location: typeof evt.location === 'string' ? evt.location : 'Sede a confirmar',
+            venue: typeof evt.venue === 'string' ? evt.venue : undefined,
+          }
+        : undefined;
+
+    records.push({
       eventId: r.event_id,
-      status: r.status,
+      status,
       persistedOnServer: true,
       updatedAt: r.created_at ?? new Date().toISOString(),
-    }));
+      eventSnapshot,
+    });
+  }
+
+  return records;
 }
 
 /**
