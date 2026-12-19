@@ -8,6 +8,7 @@ interface PrivacyTermsModalProps {
   consent?: UserConsentRecord;
   consentSaving?: boolean;
   consentError?: string | null;
+  isAuthenticated?: boolean;
   onGrantConsent?: () => Promise<void>;
   onWithdrawConsent?: (requestDeletion?: boolean) => Promise<void>;
   onClose: () => void;
@@ -18,6 +19,7 @@ export function PrivacyTermsModal({
   consent,
   consentSaving = false,
   consentError = null,
+  isAuthenticated = false,
   onGrantConsent,
   onWithdrawConsent,
   onClose,
@@ -62,40 +64,62 @@ export function PrivacyTermsModal({
 
         {/* Content */}
         <div className="space-y-5 p-6 text-xs leading-relaxed text-ink-secondary">
+          {/* Quick Plain-Spanish Summary Strip */}
+          <section className="rounded-2xl border border-[#A7CFC0] bg-[#E8F3EE]/60 p-4 space-y-1.5 text-[#1C5542]">
+            <p className="font-semibold text-xs">Resumen en lenguaje claro</p>
+            <ul className="list-disc pl-5 space-y-1">
+              <li>
+                <strong>Qué datos usamos:</strong> confirmación de asistencia en puerta y métricas
+                objetivas de participación (puntualidad, conducta y aporte).
+              </li>
+              <li>
+                <strong>Cómo se evalúa:</strong> criterios objetivos y auditables con filtros contra
+                sesgos personales antes de actualizar tu nivel de acceso.
+              </li>
+              <li>
+                <strong>Consentimiento y baja:</strong> podés otorgar o revocar tu consentimiento y
+                solicitar la eliminación de tus datos en cualquier momento desde esta pantalla.
+              </li>
+            </ul>
+          </section>
+
           <section className="rounded-2xl border border-hairline bg-paper p-4 space-y-2">
             <div className="flex items-center gap-2 text-ink-primary font-semibold text-sm">
               <UserCheck className="h-4 w-4 text-[#15803D]" />
-              <h3>1. Datos recopilados y consentimiento previo</h3>
+              <h3>1. Qué datos se usan y principio de minimización</h3>
             </div>
             <p>
-              MeritGate aplica el principio de <strong>minimización de datos</strong>. En encuentros reales, solo se registran confirmaciones de asistencia en puerta y métricas objetivas de participación (puntualidad, conducta y aporte), siempre bajo <strong>aviso previo y consentimiento expreso</strong> del invitado al inscribirse.
+              MeritGate aplica el principio de <strong>minimización de datos</strong>. En encuentros reales, solo se registran confirmaciones de asistencia en puerta y métricas objetivas de participación (puntualidad, conducta y aporte), siempre bajo <strong>aviso previo y consentimiento expreso</strong> del invitado al inscribirse. No comercializamos datos personales ni exponemos puntajes a terceros.
             </p>
             <p>
-              Esta vista de demostración utiliza identificadores pseudonimizados (<em>Invitado #01</em>, <em>Invitado #02</em>, etc.) sin exponer nombres personales reales asociados a puntajes.
+              Las vistas de demostración utilizan identificadores pseudonimizados (<em>Invitado #01</em>, <em>Invitado #02</em>, etc.) sin exponer nombres personales reales asociados a puntajes.
             </p>
           </section>
 
           <section className="rounded-2xl border border-hairline bg-paper p-4 space-y-2">
             <div className="flex items-center gap-2 text-ink-primary font-semibold text-sm">
               <ShieldCheck className="h-4 w-4 text-[#15803D]" />
-              <h3>2. Finalidad y criterios de evaluación</h3>
+              <h3>2. Bajo qué criterio se evalúa la participación</h3>
             </div>
             <p>
-              Las evaluaciones se utilizan exclusivamente para gestionar el acceso a encuentros con cupo limitado y sostener estándares claros de convivencia. Los comentarios subjetivos pasan por filtros objetivos que atenúan lenguaje emotivo o sesgos personales antes de actualizar un nivel (<em>Nuevo</em>, <em>Plata</em>, <em>Oro</em> o <em>Restringido</em>).
+              Las evaluaciones se utilizan exclusivamente para gestionar el acceso a encuentros con cupo limitado y sostener estándares claros de convivencia. Se ponderan únicamente señales objetivas (asistencia confirmada, puntualidad, respeto y aporte) y los comentarios pasan por filtros automáticos que atenúan lenguaje emotivo o sesgos personales antes de actualizar un nivel (<em>Nuevo</em>, <em>Plata</em>, <em>Oro</em> o <em>Restringido</em>).
             </p>
           </section>
 
           <section className="rounded-2xl border border-hairline bg-paper p-4 space-y-2">
             <div className="flex items-center gap-2 text-ink-primary font-semibold text-sm">
               <Lock className="h-4 w-4 text-[#15803D]" />
-              <h3>3. Límites de acceso, confidencialidad y derechos</h3>
+              <h3>3. Confidencialidad, consentimiento y derecho de baja</h3>
             </div>
             <ul className="list-disc pl-5 space-y-1.5">
               <li>
-                <strong>Separación por rol:</strong> cada invitado accede únicamente a su propio pase y estado de ingreso. Ningún invitado puede visualizar evaluaciones o puntajes de terceros.
+                <strong>Separación estricta por rol:</strong> cada invitado accede únicamente a su propio pase y estado de ingreso. Ningún invitado puede visualizar evaluaciones o puntajes de terceros.
               </li>
               <li>
                 <strong>Organizadores verificados:</strong> solo los organizadores autorizados gestionan la nómina de su evento activo y registran asistencia en puerta.
+              </li>
+              <li>
+                <strong>Consentimiento revocable y baja auditada:</strong> podés otorgar o revocar tu consentimiento para evaluaciones en cualquier momento, o iniciar una solicitud de eliminación de datos con registro de ticket.
               </li>
               <li>
                 <strong>Derecho a revisión y rehabilitación:</strong> cualquier asistente con estado <em>Restringido</em> puede solicitar una revisión auditada para restablecer su elegibilidad.
@@ -134,6 +158,12 @@ export function PrivacyTermsModal({
                     : consent.deletionRequestedAt
                       ? `Revocado con solicitud de eliminación registrada el ${consent.deletionRequestedAt.slice(0, 10)}.`
                       : 'Antes de registrar evaluaciones post-evento, podés otorgar o revocar tu consentimiento en cualquier momento.'}
+              </p>
+
+              <p className="text-[11px] leading-relaxed text-ink-muted">
+                {isAuthenticated
+                  ? 'Tu preferencia queda registrada de forma segura en tu cuenta y podés modificarla o solicitar la baja cuando quieras.'
+                  : 'Podés revisar y elegir tu preferencia ahora; al iniciar sesión con tu cuenta verificada, se sincroniza con tu registro personal de consentimiento.'}
               </p>
 
               {consentError && (

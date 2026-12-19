@@ -113,10 +113,10 @@ export function RoleEntryGate({
         <div className="mb-5 inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-hairline bg-white/95 px-4 py-1.5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
           <span className="h-2 w-2 rounded-full bg-[#15803D]" />
           <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-primary">
-            Acceso verificado
+            Acceso separado por rol
           </span>
           <span className="text-hairline" aria-hidden="true">·</span>
-          <span className="text-xs text-ink-secondary">Pases y organización</span>
+          <span className="text-xs text-ink-secondary">Asistentes y Organizadores</span>
         </div>
 
         <h1 className="max-w-3xl font-editorial text-4xl sm:text-5xl md:text-[52px] font-bold leading-[1.08] tracking-tight text-ink-primary">
@@ -126,13 +126,60 @@ export function RoleEntryGate({
           </span>
         </h1>
 
-        <p className="mt-4 max-w-xl text-sm sm:text-base leading-relaxed text-ink-secondary">
-          Iniciá sesión con tu cuenta verificada. Tu rol de acceso (<strong>Organizador</strong> o{' '}
-          <strong>Asistente</strong>) se resuelve de forma segura en el servidor.
+        <p className="mt-4 max-w-2xl text-sm sm:text-base leading-relaxed text-ink-secondary">
+          Un mismo acceso, dos espacios completamente separados. Al iniciar sesión con tu cuenta
+          verificada, ingresás automáticamente a tu <strong>Pase de Asistente</strong> o al{' '}
+          <strong>Panel de Organizador</strong> según el rol asignado en el servidor.
         </p>
 
+        {/* Clear Role Distinction at First Glance (Attendee vs. Organizer) */}
+        <section
+          aria-label="Diferencia de acceso según tu rol"
+          className="mt-7 grid w-full max-w-3xl grid-cols-1 gap-3.5 text-left sm:grid-cols-2"
+        >
+          <div className="rounded-2xl border border-[#D9BE7B]/80 bg-white/95 p-4 shadow-[0_4px_16px_rgba(15,23,42,0.04)]">
+            <div className="flex items-center gap-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FBF3DF] text-[#7A5410]">
+                <IdCard className="h-4 w-4" />
+              </div>
+              <div>
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#7A5410]">
+                  Si venís como invitado
+                </span>
+                <h2 className="font-editorial text-sm font-bold text-ink-primary">
+                  Vista Asistente (confidencial)
+                </h2>
+              </div>
+            </div>
+            <p className="mt-2.5 text-xs leading-relaxed text-ink-secondary">
+              Accedé a tu pase personal y QR de ingreso, consultá a qué encuentros estás habilitado
+              y revisá únicamente tu propio historial. Nunca se muestran datos de otros invitados.
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-hairline bg-white/95 p-4 shadow-[0_4px_16px_rgba(15,23,42,0.04)]">
+            <div className="flex items-center gap-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-muted text-ink-primary">
+                <UserCheck className="h-4 w-4" />
+              </div>
+              <div>
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
+                  Si organizás un encuentro
+                </span>
+                <h2 className="font-editorial text-sm font-bold text-ink-primary">
+                  Panel de Organizador
+                </h2>
+              </div>
+            </div>
+            <p className="mt-2.5 text-xs leading-relaxed text-ink-secondary">
+              Publicá encuentros, acreditá ingresos en puerta y registrá evaluaciones objetivas
+              sobre puntualidad, conducta y aporte bajo aviso previo y consentimiento.
+            </p>
+          </div>
+        </section>
+
         {/* Production Authentication Card */}
-        <section className="mt-8 w-full max-w-md rounded-3xl border border-hairline bg-white/95 p-6 sm:p-7 text-left shadow-[0_12px_32px_rgba(15,23,42,0.06)]">
+        <section className="mt-6 w-full max-w-md rounded-3xl border border-hairline bg-white/95 p-6 sm:p-7 text-left shadow-[0_12px_32px_rgba(15,23,42,0.06)]">
           <div className="flex items-center justify-between gap-2 border-b border-hairline pb-4">
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-[#15803D]" />
@@ -257,6 +304,11 @@ export function RoleEntryGate({
               </div>
             )}
 
+            <p className="text-[11px] leading-relaxed text-ink-muted">
+              Usá el correo de tu invitación o cuenta de organizador. Tu vista se asigna de forma
+              automática al iniciar sesión.
+            </p>
+
             <button
               type="submit"
               disabled={auth.loading || !auth.supabaseConfigured}
@@ -272,6 +324,37 @@ export function RoleEntryGate({
               <ArrowRight className="h-4 w-4" />
             </button>
           </form>
+        </section>
+
+        {/* Simple, Visible Privacy & Terms Summary before Sign-In */}
+        <section
+          aria-label="Aviso resumido de privacidad y términos"
+          className="mt-6 w-full max-w-3xl rounded-2xl border border-hairline bg-surface/95 p-4 sm:p-5 text-left"
+        >
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#15803D]">
+                <Scale className="h-3.5 w-3.5" />
+                <span>Privacidad, criterios y consentimiento</span>
+              </div>
+              <p className="text-xs leading-relaxed text-ink-secondary">
+                <strong className="text-ink-primary">Qué datos usamos:</strong> confirmaciones de
+                asistencia en puerta y participación objetiva (puntualidad, conducta y aporte).{' '}
+                <strong className="text-ink-primary">Cómo se evalúa:</strong> reglas objetivas con
+                filtros contra sesgos para definir el nivel de acceso (<em>Nuevo</em>,{' '}
+                <em>Plata</em>, <em>Oro</em> o <em>Restringido</em>).{' '}
+                <strong className="text-ink-primary">Tu control:</strong> podés otorgar o revocar tu
+                consentimiento y solicitar la baja o eliminación de tus datos en cualquier momento.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenPrivacy}
+              className="shrink-0 self-start rounded-full border border-ink-primary bg-white px-4 py-2 text-xs font-semibold text-ink-primary transition hover:bg-ink-primary hover:text-paper"
+            >
+              Ver Privacidad y gestionar consentimiento
+            </button>
+          </div>
         </section>
 
         {/* Dev-Only Role Switcher: STRICTLY gated by import.meta.env.DEV && VITE_ENABLE_DEV_ROLE_SWITCH === 'true' */}
@@ -316,7 +399,7 @@ export function RoleEntryGate({
       </main>
 
       <footer className="relative z-10 mx-auto w-full max-w-5xl px-6 py-5 text-center text-[11px] text-ink-muted">
-        MeritGate · Control de acceso con RBAC verificado y cero custodia de claves privadas
+        MeritGate · Acceso separado por rol verificado, consentimiento explícito y cero custodia de claves privadas
       </footer>
     </div>
   );
