@@ -162,19 +162,19 @@ export function AttendeeEventExplorer({
 
       {/* Editorial Header */}
       <section className="space-y-3">
-        <div className="inline-flex items-center gap-2 rounded-full border border-brand-gold-border/80 bg-white px-3.5 py-1.5 text-xs font-medium text-ink-secondary shadow-[0_1px_2px_rgba(15,27,45,0.03)]">
+        <div className="inline-flex items-center gap-2 rounded-full border border-hairline bg-surface px-3.5 py-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-ink-secondary">
           <Sparkles className="h-3.5 w-3.5 text-brand-gold" />
           <span>Explorador de encuentros · Vista personal</span>
         </div>
 
-        <h1 className="font-editorial text-3xl sm:text-4xl font-bold leading-[1.1] tracking-tight text-brand-navy">
+        <h1 className="mg-dashboard-h1">
           Buscá y descubrí{' '}
-          <span className="font-accent italic font-normal underline decoration-brand-gold decoration-2 underline-offset-4">
+          <span className="font-accent italic font-normal text-brand-gold underline decoration-brand-gold decoration-2 underline-offset-[6px]">
             próximos encuentros.
           </span>
         </h1>
 
-        <p className="max-w-2xl text-sm sm:text-base leading-relaxed text-ink-secondary">
+        <p className="max-w-[52ch] text-[17px] leading-[1.55] text-ink-secondary">
           Filtrá por nombre, sede, barrio o fecha y confirmá al instante qué encuentros están
           habilitados para tu pase actual.
         </p>
@@ -220,8 +220,8 @@ export function AttendeeEventExplorer({
                   onClick={() => setSelectedChip(chip.id)}
                   className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs transition tabular-nums ${
                     active
-                      ? 'border-brand-gold/60 bg-brand-navy font-medium text-paper'
-                      : 'border-hairline bg-paper text-ink-secondary hover:border-brand-gold-border hover:text-brand-navy'
+                      ? 'border-ink-primary bg-ink-primary font-semibold text-white'
+                      : 'border-ink-primary/80 bg-surface font-medium text-ink-primary hover:bg-muted'
                   }`}
                 >
                   <span>{chip.label}</span>
@@ -435,7 +435,7 @@ export function AttendeeEventExplorer({
                         type="button"
                         disabled={isSaving}
                         onClick={() => void onConfirmRsvp(evt.id)}
-                        className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full border border-brand-gold/45 bg-brand-navy px-4 py-2 text-xs font-semibold text-paper transition hover:bg-brand-navy-hover disabled:opacity-50"
+                        className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-ink-primary px-4 py-2 text-xs font-bold text-white transition hover:bg-brand-navy-hover disabled:opacity-50"
                       >
                         {isSaving ? (
                           <>

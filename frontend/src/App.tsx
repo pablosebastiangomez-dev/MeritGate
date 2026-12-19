@@ -419,10 +419,10 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-paper text-ink-primary pb-28 md:pb-12">
-      {/* Role-Scoped Top Navigation Bar */}
-      <header className="sticky top-0 z-20 border-b border-hairline/80 bg-paper/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+    <div className="min-h-screen flex flex-col bg-paper text-ink-primary pb-20 md:pb-0">
+      {/* Sticky 64px Header sharing the single 1120px container */}
+      <header className="sticky top-0 z-20 flex h-16 items-center border-b border-hairline bg-paper">
+        <div className="mg-shell-container flex items-center justify-between gap-3">
           {/* Brand + Active Role Pill */}
           <div className="flex items-center gap-2.5">
             <button
@@ -434,85 +434,85 @@ export function App() {
               <MeritGateBrand variant="compact" />
             </button>
             <span
-              className={`hidden sm:inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+              className={`hidden lg:inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.06em] ${
                 effectiveRole === 'organizer'
-                  ? 'border-brand-navy/20 bg-muted text-brand-navy'
-                  : 'border-brand-gold-border bg-brand-gold-soft text-brand-gold-deep'
+                  ? 'border-hairline bg-surface text-ink-secondary'
+                  : 'border-brand-gold bg-brand-gold-soft text-brand-gold-deep'
               }`}
             >
-              {effectiveRole === 'organizer' ? 'Vista Organizador' : 'Vista Asistente'}
+              {effectiveRole === 'organizer' ? 'Organizador' : 'Asistente'}
             </span>
           </div>
 
-          {/* Center Navigation: Scoped Strictly to the Server-Resolved Role */}
+          {/* Center Navigation: Pill tabs matching login screen */}
           {effectiveRole === 'organizer' ? (
             <nav
-              className="hidden md:flex items-center gap-1 rounded-full border border-hairline/90 bg-muted/75 p-1"
+              className="hidden md:flex items-center gap-1 rounded-full border border-hairline bg-muted p-1"
               aria-label="Secciones de Organizador"
             >
               <button
                 type="button"
                 onClick={() => setOrganizerView('console')}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs transition ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[13px] font-semibold transition ${
                   organizerView === 'console'
-                    ? 'border-brand-gold-border/80 bg-white font-semibold text-brand-navy shadow-[0_1px_3px_rgba(15,27,45,0.08)]'
-                    : 'border-transparent text-ink-secondary hover:text-brand-navy'
+                    ? 'bg-ink-primary text-white'
+                    : 'text-ink-secondary hover:text-ink-primary'
                 }`}
               >
-                <LayoutDashboard className="h-3.5 w-3.5 text-brand-gold-deep" />
+                <LayoutDashboard className="h-3.5 w-3.5" />
                 Panel de Organizador
               </button>
               <button
                 type="button"
                 onClick={() => setOrganizerView('ledger')}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs transition ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[13px] font-semibold transition ${
                   organizerView === 'ledger'
-                    ? 'border-brand-gold-border/80 bg-white font-semibold text-brand-navy shadow-[0_1px_3px_rgba(15,27,45,0.08)]'
-                    : 'border-transparent text-ink-secondary hover:text-brand-navy'
+                    ? 'bg-ink-primary text-white'
+                    : 'text-ink-secondary hover:text-ink-primary'
                 }`}
               >
-                <BookOpenCheck className="h-3.5 w-3.5 text-brand-gold-deep" />
+                <BookOpenCheck className="h-3.5 w-3.5" />
                 Historial del Evento
               </button>
             </nav>
           ) : (
             <nav
-              className="hidden md:flex items-center gap-1 rounded-full border border-hairline/90 bg-muted/75 p-1"
+              className="hidden md:flex items-center gap-1 rounded-full border border-hairline bg-muted p-1"
               aria-label="Secciones de Asistente"
             >
               <button
                 type="button"
                 onClick={() => handleOpenAttendeeView('pass')}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs transition ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[13px] font-semibold transition ${
                   attendeeView === 'pass'
-                    ? 'border-brand-gold-border/80 bg-white font-semibold text-brand-navy shadow-[0_1px_3px_rgba(15,27,45,0.08)]'
-                    : 'border-transparent text-ink-secondary hover:text-brand-navy'
+                    ? 'bg-ink-primary text-white'
+                    : 'text-ink-secondary hover:text-ink-primary'
                 }`}
               >
-                <IdCard className="h-3.5 w-3.5 text-brand-gold-deep" />
-                <span>Mi Pase de Asistente</span>
+                <IdCard className="h-3.5 w-3.5" />
+                <span>Mi Pase</span>
               </button>
               <button
                 type="button"
                 onClick={() => handleOpenAttendeeView('explore')}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs transition ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[13px] font-semibold transition ${
                   attendeeView === 'explore'
-                    ? 'border-brand-gold-border/80 bg-white font-semibold text-brand-navy shadow-[0_1px_3px_rgba(15,27,45,0.08)]'
-                    : 'border-transparent text-ink-secondary hover:text-brand-navy'
+                    ? 'bg-ink-primary text-white'
+                    : 'text-ink-secondary hover:text-ink-primary'
                 }`}
               >
-                <Search className="h-3.5 w-3.5 text-brand-gold-deep" />
+                <Search className="h-3.5 w-3.5" />
                 <span>Buscar eventos</span>
               </button>
             </nav>
           )}
 
-          {/* Right Actions: Cerrar sesión (or Dev role switch strictly in DEV) + Privacidad + Ayuda */}
+          {/* Right Actions */}
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={handleSignOutOrSwitch}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-ink-primary bg-white px-3.5 py-1.5 text-xs font-semibold text-ink-primary transition hover:bg-ink-primary hover:text-paper"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-ink-primary bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink-primary transition hover:bg-ink-primary hover:text-white"
               title={
                 auth.devRoleSwitchEnabled
                   ? 'Cambiar rol en modo desarrollo local'
@@ -536,7 +536,7 @@ export function App() {
               type="button"
               onClick={() => setPrivacyOpen(true)}
               aria-label="Abrir Privacidad y Términos"
-              className="hidden sm:inline-flex items-center gap-1 rounded-full border border-hairline bg-white px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
+              className="hidden sm:inline-flex min-h-[36px] items-center gap-1 rounded-full border border-hairline bg-surface px-3.5 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
               title="Privacidad y Términos"
             >
               <Scale className="h-3.5 w-3.5" />
@@ -547,7 +547,7 @@ export function App() {
               type="button"
               onClick={() => setHelpOpen(true)}
               aria-label="Abrir centro de ayuda y soporte"
-              className="inline-flex items-center justify-center rounded-full border border-hairline bg-white p-2 text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-surface text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
               title="Ayuda y soporte"
             >
               <HelpCircle className="h-4 w-4" />
@@ -556,8 +556,8 @@ export function App() {
         </div>
       </header>
 
-      {/* Main Content: Strictly Scoped to the Verified Role (fail-closed) */}
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+      {/* Main Content: Strictly Scoped to the Verified Role, aligned to 1120px container */}
+      <main className="mg-shell-container flex-1 py-10 sm:py-12">
         {effectiveRole === 'organizer' && organizerView === 'console' && (
           <OrganizerConsole
             organizer={organizer}
@@ -622,82 +622,83 @@ export function App() {
       </main>
 
       {/* Footer + Collapsed-By-Default Progressive Disclosure for Technical Controls */}
-      <footer className="mx-auto mt-10 max-w-6xl px-4 sm:px-6">
-        {techDrawerOpen && (
-          <div className="mb-6 rounded-2xl border border-hairline bg-white/90 p-4 sm:p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
-            <div className="mb-3 flex items-center justify-between">
-              <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
-                Opciones técnicas · Red Stellar Testnet, Contratos Soroban y Billetera Freighter
-              </span>
-            </div>
-            <TestnetStatusBar
-              snapshot={snapshot}
-              query={query}
-              loading={loading}
-              isCustomContract={isCustomContract}
-              wallet={wallet}
-              onRefresh={refresh}
-              onUpdateQuery={updateQuery}
-              onResetContract={resetContract}
-              onOpenPayment={() => setPaymentOpen(true)}
-            />
-          </div>
-        )}
-
-        <div className="flex flex-col gap-3 border-t border-hairline pt-5 text-xs text-ink-secondary sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-4">
-            <span className="font-editorial font-bold tracking-tight">
-              <span className="text-brand-navy">Merit</span>
-              <span className="text-brand-gold">Gate</span>
-            </span>
-            <button
-              type="button"
-              onClick={handleOpenVault}
-              className="inline-flex items-center gap-1 font-medium text-brand-gold-deep transition hover:text-brand-navy"
-            >
-              <Lock className="h-3.5 w-3.5" />
-              La Bóveda
-            </button>
-            <button
-              type="button"
-              onClick={() => setPrivacyOpen(true)}
-              className="inline-flex items-center gap-1 text-ink-secondary transition hover:text-ink-primary"
-            >
-              <Scale className="h-3.5 w-3.5" />
-              Privacidad y Términos
-            </button>
-            <button
-              type="button"
-              onClick={() => setHelpOpen(true)}
-              className="inline-flex items-center gap-1 text-ink-secondary transition hover:text-ink-primary"
-            >
-              <HelpCircle className="h-3.5 w-3.5" />
-              Ayuda y soporte
-            </button>
-            <button
-              type="button"
-              onClick={() => setTechDrawerOpen((v) => !v)}
-              aria-expanded={techDrawerOpen}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] transition ${
-                techDrawerOpen
-                  ? 'border-ink-primary bg-muted font-medium text-ink-primary'
-                  : 'border-hairline bg-surface text-ink-muted hover:border-ink-primary hover:text-ink-primary'
-              }`}
-            >
-              <SlidersHorizontal className="h-3 w-3" />
-              <span>Opciones técnicas</span>
-              <ChevronDown
-                className={`h-3 w-3 transition-transform ${techDrawerOpen ? 'rotate-180' : ''}`}
+      <footer className="mt-12 border-t border-hairline bg-muted py-8">
+        <div className="mg-shell-container">
+          {techDrawerOpen && (
+            <div className="mb-6 rounded-[16px] border border-hairline bg-surface p-4 sm:p-5 shadow-[0_2px_10px_rgba(17,24,39,0.04)]">
+              <div className="mb-3 flex items-center justify-between">
+                <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
+                  Opciones técnicas · Red Stellar Testnet, Contratos Soroban y Billetera Freighter
+                </span>
+              </div>
+              <TestnetStatusBar
+                snapshot={snapshot}
+                query={query}
+                loading={loading}
+                isCustomContract={isCustomContract}
+                wallet={wallet}
+                onRefresh={refresh}
+                onUpdateQuery={updateQuery}
+                onResetContract={resetContract}
+                onOpenPayment={() => setPaymentOpen(true)}
               />
-            </button>
+            </div>
+          )}
+
+          <div className="flex flex-col gap-4 text-xs text-ink-secondary sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-3.5">
+              <span className="font-semibold text-ink-primary">
+                © Merit<span className="text-brand-gold">Gate</span> · Acceso y reputación
+              </span>
+              <button
+                type="button"
+                onClick={handleOpenVault}
+                className="inline-flex items-center gap-1 rounded-full border border-brand-gold bg-brand-gold-soft px-3 py-1 text-[11px] font-semibold text-brand-gold-deep transition hover:opacity-90"
+              >
+                <Lock className="h-3 w-3" />
+                La Bóveda
+              </button>
+              <button
+                type="button"
+                onClick={() => setPrivacyOpen(true)}
+                className="inline-flex items-center gap-1 text-ink-secondary transition hover:text-ink-primary"
+              >
+                <Scale className="h-3.5 w-3.5" />
+                Privacidad y Términos
+              </button>
+              <button
+                type="button"
+                onClick={() => setHelpOpen(true)}
+                className="inline-flex items-center gap-1 text-ink-secondary transition hover:text-ink-primary"
+              >
+                <HelpCircle className="h-3.5 w-3.5" />
+                Ayuda y soporte
+              </button>
+              <button
+                type="button"
+                onClick={() => setTechDrawerOpen((v) => !v)}
+                aria-expanded={techDrawerOpen}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] transition ${
+                  techDrawerOpen
+                    ? 'border-ink-primary bg-ink-primary font-semibold text-white'
+                    : 'border-hairline bg-surface text-ink-secondary hover:border-ink-primary hover:text-ink-primary'
+                }`}
+              >
+                <SlidersHorizontal className="h-3 w-3" />
+                <span>Opciones técnicas</span>
+                <ChevronDown
+                  className={`h-3 w-3 transition-transform ${techDrawerOpen ? 'rotate-180' : ''}`}
+                />
+              </button>
+            </div>
+            <a
+              href={`mailto:${SUPPORT_EMAIL}?subject=Soporte%20MeritGate`}
+              className="inline-flex items-center gap-1.5 text-ink-secondary transition hover:text-ink-primary"
+            >
+              <Mail className="h-3.5 w-3.5 text-ink-muted" />
+              {SUPPORT_EMAIL}
+            </a>
           </div>
-          <a
-            href={`mailto:${SUPPORT_EMAIL}?subject=Soporte%20MeritGate`}
-            className="inline-flex items-center gap-1.5 text-ink-secondary transition hover:text-ink-primary"
-          >
-            <Mail className="h-3.5 w-3.5 text-ink-muted" />
-            {SUPPORT_EMAIL}
-          </a>
         </div>
       </footer>
 

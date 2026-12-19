@@ -162,13 +162,13 @@ export function AttendeeRsvpDashboard({
       )}
 
       {/* 3 Status Counters: Adentro / Pendiente / Rechazado */}
-      <div className="grid grid-cols-1 gap-3 border-b border-hairline/80 bg-paper/55 px-6 py-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-[#A7CFC0]/80 bg-white px-4 py-3">
+      <div className="grid grid-cols-1 gap-3 border-b border-hairline bg-muted px-6 py-4 sm:grid-cols-3">
+        <div className="rounded-[14px] border border-[#A7CFC0] bg-surface px-4 py-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#1C5542]">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#2f7d4f]">
               Adentro
             </span>
-            <CheckCircle2 className="h-4 w-4 text-[#15803D]" />
+            <CheckCircle2 className="h-4 w-4 text-[#2f7d4f]" />
           </div>
           <p className="mt-1 font-editorial text-2xl font-bold text-ink-primary tabular-nums">
             {confirmedCount}
@@ -176,7 +176,7 @@ export function AttendeeRsvpDashboard({
           <p className="text-[11px] text-ink-muted">Aprobado / confirmado</p>
         </div>
 
-        <div className="rounded-2xl border border-[#F3D18A]/90 bg-white px-4 py-3">
+        <div className="rounded-[14px] border border-[#F3D18A] bg-surface px-4 py-3">
           <div className="flex items-center justify-between gap-2">
             <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#92400E]">
               Pendiente
@@ -189,7 +189,7 @@ export function AttendeeRsvpDashboard({
           <p className="text-[11px] text-ink-muted">En revisión</p>
         </div>
 
-        <div className="rounded-2xl border border-[#DFB0B0]/85 bg-white px-4 py-3">
+        <div className="rounded-[14px] border border-[#DFB0B0] bg-surface px-4 py-3">
           <div className="flex items-center justify-between gap-2">
             <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#8A2222]">
               Rechazado

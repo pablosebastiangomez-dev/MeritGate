@@ -79,8 +79,8 @@ function MeridianEventPoster({
   const featured = attendees.slice(0, 2);
 
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-hairline bg-white p-6 shadow-[0_12px_32px_rgba(15,23,42,0.06)]">
-      {/* Meridian Lisbon-inspired curved golden (#C89D3C) geometric track lines */}
+    <div className="relative overflow-hidden rounded-[16px] border border-brand-gold bg-surface p-6 shadow-[0_8px_24px_rgba(17,24,39,0.055)]">
+      {/* Meridian Lisbon-inspired curved golden (#c9a227) geometric track lines */}
       <svg
         viewBox="0 0 420 360"
         fill="none"
@@ -90,9 +90,9 @@ function MeridianEventPoster({
       >
         <defs>
           <linearGradient id="meridianGold" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#C89D3C" stopOpacity="0.34" />
-            <stop offset="55%" stopColor="#C89D3C" stopOpacity="0.18" />
-            <stop offset="100%" stopColor="#15803D" stopOpacity="0.16" />
+            <stop offset="0%" stopColor="#c9a227" stopOpacity="0.3" />
+            <stop offset="55%" stopColor="#c9a227" stopOpacity="0.16" />
+            <stop offset="100%" stopColor="#111827" stopOpacity="0.08" />
           </linearGradient>
         </defs>
         <path
@@ -103,19 +103,19 @@ function MeridianEventPoster({
         />
         <path
           d="M-20 330 C 125 295, 198 150, 345 98 C 392 80, 428 74, 460 66"
-          stroke="#C89D3C"
-          strokeOpacity="0.32"
+          stroke="#c9a227"
+          strokeOpacity="0.3"
           strokeWidth="2"
         />
         <path
           d="M-10 350 C 145 310, 225 180, 370 130 C 408 116, 438 110, 465 104"
-          stroke="#C89D3C"
+          stroke="#c9a227"
           strokeOpacity="0.22"
           strokeWidth="1.5"
           strokeDasharray="4 6"
         />
-        <circle cx="358" cy="54" r="48" stroke="#C89D3C" strokeOpacity="0.28" strokeWidth="1.5" />
-        <circle cx="358" cy="54" r="28" fill="#C89D3C" fillOpacity="0.12" />
+        <circle cx="358" cy="54" r="48" stroke="#c9a227" strokeOpacity="0.28" strokeWidth="1.5" />
+        <circle cx="358" cy="54" r="28" fill="#f8f0d4" />
       </svg>
 
       {/* Poster Content */}
@@ -332,7 +332,7 @@ export function OrganizerConsole({
       {/* Compact Sub-Navigation only when inside Check-In or Post-Evento */}
       {activeTab !== 'hub' && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-4">
-          <div className="inline-flex rounded-full border border-hairline bg-muted/70 p-0.5">
+          <div className="inline-flex rounded-full border border-hairline bg-muted p-1">
               {(
                 [
                   { id: 'hub', label: 'Inicio', icon: Compass },
@@ -348,9 +348,9 @@ export function OrganizerConsole({
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs transition ${
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                       active
-                        ? 'bg-white font-semibold text-ink-primary shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
+                        ? 'bg-ink-primary text-white'
                         : 'text-ink-secondary hover:text-ink-primary'
                     }`}
                   >
@@ -369,22 +369,22 @@ export function OrganizerConsole({
       {activeTab === 'hub' && (
         <div className="space-y-8">
           {/* Tier 1: Balanced 2-Column Hero (Actionable Left + Live Event Poster Right) */}
-          <section className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center pt-1">
+          <section className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center pt-1">
             {/* Left Column — Breathing Room, Clear Focal Hierarchy */}
             <div className="space-y-6 lg:col-span-6">
-              <div className="inline-flex items-center gap-2 rounded-full border border-hairline bg-white px-3.5 py-1.5 text-xs font-medium text-ink-secondary shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-                <span className="h-2 w-2 rounded-full bg-[#15803D]" />
+              <div className="inline-flex items-center gap-2 rounded-full border border-hairline bg-surface px-3.5 py-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-ink-secondary">
+                <span className="h-2 w-2 rounded-full bg-brand-gold" />
                 <span>Meridian Builders · BA · Panel de Organizador</span>
               </div>
 
-              <h1 className="font-editorial text-4xl sm:text-[46px] font-bold leading-[1.08] tracking-tight text-ink-primary">
+              <h1 className="mg-dashboard-h1">
                 Gestioná tu evento y{' '}
-                <span className="font-accent italic font-normal underline decoration-[#C89D3C] decoration-2 underline-offset-4">
+                <span className="font-accent italic font-normal text-brand-gold underline decoration-brand-gold decoration-2 underline-offset-[6px]">
                   acreditaciones en puerta.
                 </span>
               </h1>
 
-              <p className="max-w-lg text-base leading-relaxed text-ink-secondary">
+              <p className="max-w-[46ch] text-[17px] leading-[1.55] text-ink-secondary">
                 Validá ingresos en tiempo real, definí la regla de acceso y registrá evaluaciones de
                 participación al cierre del encuentro.
               </p>
@@ -394,9 +394,9 @@ export function OrganizerConsole({
                 <button
                   type="button"
                   onClick={() => setActiveTab('checkin')}
-                  className="inline-flex items-center gap-2 rounded-full bg-ink-primary px-6 py-3 text-sm font-medium text-paper shadow-[0_6px_16px_rgba(17,24,39,0.14)] transition hover:bg-ink-secondary"
+                  className="inline-flex h-[48px] items-center gap-2 rounded-full bg-ink-primary px-6 text-sm font-bold text-white transition hover:bg-brand-navy-hover"
                 >
-                  <UserCheck className="h-4 w-4" />
+                  <UserCheck className="h-4 w-4 text-brand-gold" />
                   <span>Abrir control de ingreso</span>
                   <ArrowRight className="h-4 w-4" />
                 </button>
@@ -404,7 +404,7 @@ export function OrganizerConsole({
                 <button
                   type="button"
                   onClick={() => setActiveTab('post_event')}
-                  className="inline-flex items-center gap-2 rounded-full border border-hairline bg-white px-5 py-3 text-sm font-medium text-ink-primary transition hover:border-ink-primary"
+                  className="inline-flex h-[48px] items-center gap-2 rounded-full border border-ink-primary bg-surface px-5 text-sm font-semibold text-ink-primary transition hover:bg-ink-primary hover:text-white"
                 >
                   <MessageSquareText className="h-4 w-4" />
                   <span>Evaluar participación</span>

@@ -94,11 +94,14 @@ export function VerificationLedger({
   return (
     <div className="space-y-7">
       <div>
-        <span className="text-xs font-medium text-ink-muted">
+        <span className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-ink-muted">
           Registro de ingresos y evaluaciones
         </span>
-        <h1 className="mt-1 font-editorial text-2xl sm:text-3xl font-bold text-ink-primary">
-          Historial de Actividad
+        <h1 className="mg-dashboard-h1 mt-1.5">
+          Historial de{' '}
+          <span className="font-accent italic font-normal text-brand-gold underline decoration-brand-gold decoration-2 underline-offset-[6px]">
+            Actividad.
+          </span>
         </h1>
         {dataSource === 'live_rpc' && liveEvent && (
           <div className="mt-2 flex flex-wrap items-center gap-2.5">
@@ -194,14 +197,20 @@ export function VerificationLedger({
                   key={tab.id}
                   type="button"
                   onClick={() => setFilter(tab.id)}
-                  className={`inline-flex items-center gap-1.5 border px-3.5 py-1.5 text-xs transition tabular-nums ${
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs transition tabular-nums ${
                     active
-                      ? 'border-ink-primary bg-muted font-medium text-ink-primary'
-                      : 'border-hairline bg-paper text-ink-secondary hover:border-ink-primary hover:text-ink-primary'
+                      ? 'border-ink-primary bg-ink-primary font-semibold text-white'
+                      : 'border-ink-primary/80 bg-surface font-medium text-ink-primary hover:bg-muted'
                   }`}
                 >
                   <span>{tab.label}</span>
-                  <span className="font-mono text-[11px] text-ink-muted">({count})</span>
+                  <span
+                    className={`font-mono text-[11px] ${
+                      active ? 'text-white/75' : 'text-ink-muted'
+                    }`}
+                  >
+                    ({count})
+                  </span>
                 </button>
               );
             })}
