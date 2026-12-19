@@ -12,6 +12,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import type { AuthState } from '../hooks/useAuthSession';
+import { MeritGateBrand } from './MeritGateBrand';
 
 export type MvpRole = 'organizer' | 'attendee';
 
@@ -57,9 +58,9 @@ export function RoleEntryGate({
       >
         <defs>
           <linearGradient id="gateMeridianGold" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#C89D3C" stopOpacity="0.22" />
-            <stop offset="50%" stopColor="#C89D3C" stopOpacity="0.1" />
-            <stop offset="100%" stopColor="#15803D" stopOpacity="0.08" />
+            <stop offset="0%" stopColor="#D4A12A" stopOpacity="0.22" />
+            <stop offset="50%" stopColor="#D4A12A" stopOpacity="0.1" />
+            <stop offset="100%" stopColor="#0F1B2D" stopOpacity="0.06" />
           </linearGradient>
         </defs>
         <path
@@ -70,29 +71,22 @@ export function RoleEntryGate({
         />
         <path
           d="M-60 670 C 300 580, 520 290, 900 170 C 1040 126, 1150 108, 1290 92"
-          stroke="#C89D3C"
-          strokeOpacity="0.22"
+          stroke="#D4A12A"
+          strokeOpacity="0.24"
           strokeWidth="2"
         />
-        <circle cx="1050" cy="115" r="78" stroke="#C89D3C" strokeOpacity="0.18" strokeWidth="1.5" />
+        <circle cx="1050" cy="115" r="78" stroke="#D4A12A" strokeOpacity="0.2" strokeWidth="1.5" />
       </svg>
 
       {/* Minimal Top Brand Bar */}
       <header className="relative z-10 mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-6">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-ink-primary font-editorial text-sm font-bold text-paper">
-            M
-          </div>
-          <span className="font-editorial text-lg font-bold tracking-tight text-ink-primary">
-            MeritGate
-          </span>
-        </div>
+        <MeritGateBrand variant="compact" />
 
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={onOpenVault}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#D9BE7B] bg-[#FBF3DF] px-3.5 py-1.5 text-xs font-semibold text-[#7A5410] transition hover:border-[#C89D3C] hover:bg-[#F7EAC8]"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-brand-gold-border bg-brand-gold-soft px-3.5 py-1.5 text-xs font-semibold text-brand-gold-deep transition hover:border-brand-gold hover:bg-[#F7EAC8]"
           >
             <Lock className="h-3.5 w-3.5" />
             <span>La Bóveda</span>
@@ -100,7 +94,7 @@ export function RoleEntryGate({
           <button
             type="button"
             onClick={onOpenPrivacy}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-hairline bg-white/90 px-3.5 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-hairline bg-white/90 px-3.5 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-brand-navy hover:text-brand-navy"
           >
             <Scale className="h-3.5 w-3.5" />
             <span>Privacidad y Términos</span>
@@ -109,20 +103,22 @@ export function RoleEntryGate({
       </header>
 
       {/* Centerpiece: Real Authentication + Server-Resolved RBAC (Dev Role Switch strictly gated) */}
-      <main className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-6 py-8 text-center">
-        <div className="mb-5 inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-hairline bg-white/95 px-4 py-1.5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
-          <span className="h-2 w-2 rounded-full bg-[#15803D]" />
-          <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-primary">
+      <main className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-6 py-6 text-center">
+        <MeritGateBrand variant="full" className="mb-5" />
+
+        <div className="mb-4 inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-brand-gold-border/80 bg-white/95 px-4 py-1.5 shadow-[0_2px_10px_rgba(15,27,45,0.04)]">
+          <span className="h-2 w-2 rounded-full bg-brand-gold" />
+          <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-brand-navy">
             Acceso separado por rol
           </span>
           <span className="text-hairline" aria-hidden="true">·</span>
           <span className="text-xs text-ink-secondary">Asistentes y Organizadores</span>
         </div>
 
-        <h1 className="max-w-3xl font-editorial text-4xl sm:text-5xl md:text-[52px] font-bold leading-[1.08] tracking-tight text-ink-primary">
+        <h1 className="max-w-3xl font-editorial text-4xl sm:text-5xl md:text-[50px] font-bold leading-[1.08] tracking-tight text-brand-navy">
           Bienvenido a{' '}
-          <span className="font-accent italic font-normal underline decoration-[#C89D3C] decoration-2 underline-offset-4">
-            MeritGate.
+          <span className="font-accent italic font-normal underline decoration-brand-gold decoration-2 underline-offset-4">
+            Merit<span className="text-brand-gold">Gate.</span>
           </span>
         </h1>
 
@@ -312,7 +308,7 @@ export function RoleEntryGate({
             <button
               type="submit"
               disabled={auth.loading || !auth.supabaseConfigured}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-ink-primary px-5 py-2.5 text-xs font-semibold text-paper transition hover:bg-ink-secondary disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-brand-gold/45 bg-brand-navy px-5 py-2.5 text-xs font-semibold text-paper shadow-[0_6px_16px_rgba(15,27,45,0.16)] transition hover:bg-brand-navy-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               <span>
                 {auth.loading
@@ -321,7 +317,7 @@ export function RoleEntryGate({
                     ? 'Ingresar a MeritGate'
                     : 'Enviar enlace mágico'}
               </span>
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4 text-brand-gold" />
             </button>
           </form>
         </section>

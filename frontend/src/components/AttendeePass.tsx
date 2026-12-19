@@ -68,7 +68,7 @@ export function AttendeePass({
 
   const trustBarColor =
     attendee.tier === 'Gold'
-      ? 'bg-[#C89D3C]'
+      ? 'bg-brand-gold'
       : attendee.tier === 'Silver'
         ? 'bg-[#566779]'
         : attendee.tier === 'New'
@@ -96,9 +96,9 @@ export function AttendeePass({
             <span>Vista personal y confidencial · Mi Pase</span>
           </div>
 
-          <h1 className="font-editorial text-4xl sm:text-[46px] font-bold leading-[1.08] tracking-tight text-ink-primary">
+          <h1 className="font-editorial text-4xl sm:text-[46px] font-bold leading-[1.08] tracking-tight text-brand-navy">
             Tu pase personal y{' '}
-            <span className="font-accent italic font-normal underline decoration-[#C89D3C] decoration-2 underline-offset-4">
+            <span className="font-accent italic font-normal underline decoration-brand-gold decoration-2 underline-offset-4">
               acceso a encuentros.
             </span>
           </h1>
@@ -112,9 +112,9 @@ export function AttendeePass({
             <button
               type="button"
               onClick={() => setQrOpen(true)}
-              className="inline-flex items-center gap-2 rounded-full bg-ink-primary px-6 py-3 text-sm font-medium text-paper shadow-[0_6px_16px_rgba(17,24,39,0.14)] transition hover:bg-ink-secondary"
+              className="inline-flex items-center gap-2 rounded-full border border-brand-gold/45 bg-brand-navy px-6 py-3 text-sm font-medium text-paper shadow-[0_6px_16px_rgba(15,27,45,0.16)] transition hover:bg-brand-navy-hover"
             >
-              <QrCode className="h-4 w-4" />
+              <QrCode className="h-4 w-4 text-brand-gold" />
               <span>Mostrar mi QR</span>
             </button>
 
@@ -122,7 +122,7 @@ export function AttendeePass({
               <button
                 type="button"
                 onClick={onOpenEventExplorer}
-                className="inline-flex items-center gap-2 rounded-full border border-ink-primary bg-white px-5 py-3 text-sm font-medium text-ink-primary transition hover:bg-ink-primary hover:text-paper"
+                className="inline-flex items-center gap-2 rounded-full border border-brand-navy bg-white px-5 py-3 text-sm font-medium text-brand-navy transition hover:bg-brand-navy hover:text-paper"
               >
                 <Search className="h-4 w-4" />
                 <span>Buscar eventos</span>
@@ -135,9 +135,9 @@ export function AttendeePass({
               onClick={() =>
                 upcomingRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
               }
-              className="inline-flex items-center gap-2 rounded-full border border-hairline bg-white px-5 py-3 text-sm font-medium text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
+              className="inline-flex items-center gap-2 rounded-full border border-hairline bg-white px-5 py-3 text-sm font-medium text-ink-secondary transition hover:border-brand-gold-border hover:text-brand-navy"
             >
-              <Calendar className="h-4 w-4" />
+              <Calendar className="h-4 w-4 text-brand-gold-deep" />
               <span>Ver próximos eventos</span>
             </button>
           </div>
@@ -145,7 +145,7 @@ export function AttendeePass({
 
         {/* Right Column — Personal Visual Pass Card with Meridian Golden Linework */}
         <div className="lg:col-span-6">
-          <div className="relative overflow-hidden rounded-3xl border border-hairline bg-white p-6 shadow-[0_12px_32px_rgba(15,23,42,0.06)]">
+          <div className="relative overflow-hidden rounded-3xl border border-brand-gold-border/80 bg-white p-6 shadow-[0_12px_32px_rgba(15,27,45,0.065)]">
             <svg
               viewBox="0 0 420 340"
               fill="none"
@@ -155,9 +155,9 @@ export function AttendeePass({
             >
               <defs>
                 <linearGradient id="passMeridianGold" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="#C89D3C" stopOpacity="0.32" />
-                  <stop offset="55%" stopColor="#C89D3C" stopOpacity="0.16" />
-                  <stop offset="100%" stopColor="#15803D" stopOpacity="0.14" />
+                  <stop offset="0%" stopColor="#D4A12A" stopOpacity="0.32" />
+                  <stop offset="55%" stopColor="#D4A12A" stopOpacity="0.16" />
+                  <stop offset="100%" stopColor="#0F1B2D" stopOpacity="0.1" />
                 </linearGradient>
               </defs>
               <path
@@ -168,19 +168,19 @@ export function AttendeePass({
               />
               <path
                 d="M-20 320 C 125 285, 198 145, 345 94 C 392 76, 428 70, 460 62"
-                stroke="#C89D3C"
-                strokeOpacity="0.3"
+                stroke="#D4A12A"
+                strokeOpacity="0.32"
                 strokeWidth="2"
               />
-              <circle cx="358" cy="52" r="46" stroke="#C89D3C" strokeOpacity="0.25" strokeWidth="1.5" />
-              <circle cx="358" cy="52" r="26" fill="#C89D3C" fillOpacity="0.1" />
+              <circle cx="358" cy="52" r="46" stroke="#D4A12A" strokeOpacity="0.28" strokeWidth="1.5" />
+              <circle cx="358" cy="52" r="26" fill="#D4A12A" fillOpacity="0.12" />
             </svg>
 
             <div className="relative z-10 space-y-5">
               {/* Pass Header */}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-ink-primary px-3 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-paper">
+                  <span className="rounded-full border border-brand-gold/40 bg-brand-navy px-3 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-paper">
                     PASE PERSONAL
                   </span>
                   <span className="rounded-full border border-hairline bg-paper/90 px-2.5 py-1 text-[11px] font-medium text-ink-secondary">
@@ -384,7 +384,7 @@ export function AttendeePass({
                         type="button"
                         disabled={isSubmitting}
                         onClick={() => void onConfirmRsvp(evt.id)}
-                        className="inline-flex min-h-[34px] shrink-0 items-center justify-center gap-1.5 self-start sm:self-center rounded-full bg-ink-primary px-4 py-1.5 text-xs font-semibold text-paper shadow-[0_3px_10px_rgba(17,24,39,0.12)] transition hover:bg-ink-secondary disabled:cursor-not-allowed disabled:opacity-60"
+                        className="inline-flex min-h-[34px] shrink-0 items-center justify-center gap-1.5 self-start sm:self-center rounded-full border border-brand-gold/45 bg-brand-navy px-4 py-1.5 text-xs font-semibold text-paper shadow-[0_3px_10px_rgba(15,27,45,0.14)] transition hover:bg-brand-navy-hover disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {isSubmitting ? (
                           <>

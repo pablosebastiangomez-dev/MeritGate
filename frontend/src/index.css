@@ -2,11 +2,23 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --mg-paper: #F6F4EE;
+  --mg-surface: #FDFCF9;
+  --mg-hairline: #E4DFD3;
+  --mg-navy: #0F1B2D;
+  --mg-navy-hover: #1B2D47;
+  --mg-gold: #D4A12A;
+  --mg-gold-deep: #A87B14;
+  --mg-gold-soft: #FBF3DF;
+  --mg-gold-border: #E4C982;
+}
+
 @layer base {
   html {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    background-color: #F7F6F1;
-    color: #111827;
+    background-color: var(--mg-paper);
+    color: var(--mg-navy);
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -30,17 +42,17 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid #111827;
+    outline: 2px solid var(--mg-gold);
     outline-offset: 2px;
   }
 }
 
 .ledger-card {
-  @apply rounded-2xl bg-surface border border-hairline/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)];
+  @apply rounded-2xl bg-surface border border-hairline/90 shadow-[0_1px_3px_rgba(15,27,45,0.04)];
 }
 
 .ledger-card-elevated {
-  @apply rounded-2xl bg-white border border-hairline/80 shadow-[0_4px_16px_rgba(15,23,42,0.045)];
+  @apply rounded-2xl bg-white border border-hairline/90 shadow-[0_6px_20px_rgba(15,27,45,0.055)];
 }
 
 .ledger-rule {

@@ -38,13 +38,13 @@ export function PrivacyTermsModal({
         {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b border-hairline px-6 py-5">
           <div>
-            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-[#15803D]">
-              <Scale className="h-3.5 w-3.5" />
+            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-brand-gold-deep">
+              <Scale className="h-3.5 w-3.5 text-brand-gold" />
               Transparencia y Protección de Datos
             </span>
             <h2
               id="privacy-terms-title"
-              className="mt-1 font-editorial text-2xl font-bold text-ink-primary"
+              className="mt-1 font-editorial text-2xl font-bold text-brand-navy"
             >
               Privacidad y Términos de Uso
             </h2>
@@ -181,7 +181,7 @@ export function PrivacyTermsModal({
                     type="button"
                     disabled={consentSaving}
                     onClick={() => void onGrantConsent()}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-ink-primary px-4 py-1.5 text-xs font-semibold text-paper transition hover:bg-ink-secondary disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-brand-gold/45 bg-brand-navy px-4 py-1.5 text-xs font-semibold text-paper transition hover:bg-brand-navy-hover disabled:opacity-50"
                   >
                     Otorgar consentimiento
                   </button>
@@ -224,7 +224,7 @@ export function PrivacyTermsModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-full bg-ink-primary px-5 py-2 text-xs font-medium text-paper transition hover:bg-ink-secondary"
+              className="rounded-full border border-brand-gold/45 bg-brand-navy px-5 py-2 text-xs font-medium text-paper transition hover:bg-brand-navy-hover"
             >
               Entendido
             </button>

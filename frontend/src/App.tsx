@@ -50,6 +50,7 @@ import { AttendeePass } from './components/AttendeePass';
 import { AttendeeEventExplorer } from './components/AttendeeEventExplorer';
 import { VerificationLedger } from './components/VerificationLedger';
 import { HelpSupportModal, SUPPORT_EMAIL } from './components/HelpSupportModal';
+import { MeritGateBrand } from './components/MeritGateBrand';
 import { PrivacyTermsModal } from './components/PrivacyTermsModal';
 import { TestnetPaymentModal } from './components/TestnetPaymentModal';
 import { TestnetStatusBar } from './components/TestnetStatusBar';
@@ -430,18 +431,13 @@ export function App() {
               className="flex items-center gap-2.5 text-left"
               title={auth.devRoleSwitchEnabled ? 'Cambiar rol (Dev)' : 'Cerrar sesión'}
             >
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-ink-primary font-editorial text-sm font-bold text-paper">
-                M
-              </div>
-              <span className="font-editorial text-lg font-bold tracking-tight text-ink-primary">
-                MeritGate
-              </span>
+              <MeritGateBrand variant="compact" />
             </button>
             <span
               className={`hidden sm:inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
                 effectiveRole === 'organizer'
-                  ? 'border-ink-primary/20 bg-muted text-ink-primary'
-                  : 'border-[#D9BE7B] bg-[#FBF3DF] text-[#7A5410]'
+                  ? 'border-brand-navy/20 bg-muted text-brand-navy'
+                  : 'border-brand-gold-border bg-brand-gold-soft text-brand-gold-deep'
               }`}
             >
               {effectiveRole === 'organizer' ? 'Vista Organizador' : 'Vista Asistente'}
@@ -457,25 +453,25 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setOrganizerView('console')}
-                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs transition ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs transition ${
                   organizerView === 'console'
-                    ? 'bg-white font-semibold text-ink-primary shadow-[0_1px_3px_rgba(15,23,42,0.08)]'
-                    : 'text-ink-secondary hover:text-ink-primary'
+                    ? 'border-brand-gold-border/80 bg-white font-semibold text-brand-navy shadow-[0_1px_3px_rgba(15,27,45,0.08)]'
+                    : 'border-transparent text-ink-secondary hover:text-brand-navy'
                 }`}
               >
-                <LayoutDashboard className="h-3.5 w-3.5" />
+                <LayoutDashboard className="h-3.5 w-3.5 text-brand-gold-deep" />
                 Panel de Organizador
               </button>
               <button
                 type="button"
                 onClick={() => setOrganizerView('ledger')}
-                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs transition ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs transition ${
                   organizerView === 'ledger'
-                    ? 'bg-white font-semibold text-ink-primary shadow-[0_1px_3px_rgba(15,23,42,0.08)]'
-                    : 'text-ink-secondary hover:text-ink-primary'
+                    ? 'border-brand-gold-border/80 bg-white font-semibold text-brand-navy shadow-[0_1px_3px_rgba(15,27,45,0.08)]'
+                    : 'border-transparent text-ink-secondary hover:text-brand-navy'
                 }`}
               >
-                <BookOpenCheck className="h-3.5 w-3.5" />
+                <BookOpenCheck className="h-3.5 w-3.5 text-brand-gold-deep" />
                 Historial del Evento
               </button>
             </nav>
@@ -487,25 +483,25 @@ export function App() {
               <button
                 type="button"
                 onClick={() => handleOpenAttendeeView('pass')}
-                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs transition ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs transition ${
                   attendeeView === 'pass'
-                    ? 'bg-white font-semibold text-ink-primary shadow-[0_1px_3px_rgba(15,23,42,0.08)]'
-                    : 'text-ink-secondary hover:text-ink-primary'
+                    ? 'border-brand-gold-border/80 bg-white font-semibold text-brand-navy shadow-[0_1px_3px_rgba(15,27,45,0.08)]'
+                    : 'border-transparent text-ink-secondary hover:text-brand-navy'
                 }`}
               >
-                <IdCard className="h-3.5 w-3.5 text-[#7A5410]" />
+                <IdCard className="h-3.5 w-3.5 text-brand-gold-deep" />
                 <span>Mi Pase de Asistente</span>
               </button>
               <button
                 type="button"
                 onClick={() => handleOpenAttendeeView('explore')}
-                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs transition ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs transition ${
                   attendeeView === 'explore'
-                    ? 'bg-white font-semibold text-ink-primary shadow-[0_1px_3px_rgba(15,23,42,0.08)]'
-                    : 'text-ink-secondary hover:text-ink-primary'
+                    ? 'border-brand-gold-border/80 bg-white font-semibold text-brand-navy shadow-[0_1px_3px_rgba(15,27,45,0.08)]'
+                    : 'border-transparent text-ink-secondary hover:text-brand-navy'
                 }`}
               >
-                <Search className="h-3.5 w-3.5" />
+                <Search className="h-3.5 w-3.5 text-brand-gold-deep" />
                 <span>Buscar eventos</span>
               </button>
             </nav>
@@ -650,11 +646,14 @@ export function App() {
 
         <div className="flex flex-col gap-3 border-t border-hairline pt-5 text-xs text-ink-secondary sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-4">
-            <span className="font-medium text-ink-primary">MeritGate</span>
+            <span className="font-editorial font-bold tracking-tight">
+              <span className="text-brand-navy">Merit</span>
+              <span className="text-brand-gold">Gate</span>
+            </span>
             <button
               type="button"
               onClick={handleOpenVault}
-              className="inline-flex items-center gap-1 font-medium text-[#7A5410] transition hover:text-ink-primary"
+              className="inline-flex items-center gap-1 font-medium text-brand-gold-deep transition hover:text-brand-navy"
             >
               <Lock className="h-3.5 w-3.5" />
               La Bóveda
