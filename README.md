@@ -14,10 +14,19 @@
 
 ## 1. ¿Qué es MeritGate?
 
+- **Demo en vivo (Vercel):** https://frontend-roan-one-69.vercel.app
+- **Repositorio:** https://github.com/pablosebastiangomez-dev/MeritGate
+
 **MeritGate** es un protocolo sobre **Stellar Soroban** y una aplicación web de acceso, reputación verificable y **dashboard de inscripciones** que permite a organizadores de eventos curados aplicar reglas de reputación portable (`Oro`, `Plata`, `Nuevo`, `Restringido`) en puerta, gestionar inscripciones de asistentes (`Adentro`, `Pendiente`, `Rechazado`), ejecutar evaluaciones post-evento auditadas con IA ancladas mediante hashes SHA-256, y liquidar micro-comisiones por asistente validado en **Stellar Testnet** una vez agotado el cupo gratuito inicial del organizador (`5 → 3`).
 
 - **Acceso separado por rol y cero jerga cripto en pantallas principales:** Interfaz en español claro y cotidiano (`Bienvenido a MeritGate.`), autenticación real con RBAC fail-closed resuelto en servidor (Supabase Auth + `user_roles` con RLS intacta), dashboard **Mis Inscripciones** para asistentes y cajón `Opciones técnicas` colapsado por defecto en el pie de página.
 - **Alcance Testnet y cero custodia de claves privadas:** Todas las operaciones on-chain corren en **Stellar Testnet**. Las simulaciones de solo lectura contra Soroban RPC se ejecutan sin comisiones y sin claves; la conexión de billetera y los pagos en Testnet (`memo: SHIP-S97KF8`) delegan la firma estrictamente a **Freighter**.
+
+### ¿Cómo se usa?
+
+1. **Acceso por rol:** Entrá a [https://frontend-roan-one-69.vercel.app](https://frontend-roan-one-69.vercel.app) e iniciá sesión con contraseña o enlace mágico; el servidor resuelve tu rol y te lleva automáticamente a la **Vista Asistente** o al **Panel de Organizador**.
+2. **Asistente:** Consultá tu pase personal y código QR efímero, seguí tus solicitudes en el dashboard **Mis Inscripciones** (*Adentro*, *Pendiente*, *Rechazado*) e inscribite desde **Próximos Encuentros** (*Inscribirme* si cumplís el nivel requerido o *Restringido* en caso contrario).
+3. **Organizador:** Creá y gestioná eventos, acreditá asistentes en puerta con el escáner QR, ejecutá evaluaciones post-evento auditadas con IA y desplegá el cajón **Opciones técnicas** en el pie de página para inspeccionar Soroban Testnet o firmar pagos con **Freighter**.
 
 ---
 
