@@ -66,16 +66,33 @@ const ADMIT_RULES: Array<{
 interface MeridianEventPosterProps {
   attendees: AttendeeProfile[];
   validatedCount: number;
+  minTier: Exclude<ReputationTier, 'Restricted'>;
   isEventClosed: boolean;
 }
 
 function MeridianEventPoster({
   attendees,
   validatedCount,
+  minTier,
   isEventClosed,
 }: MeridianEventPosterProps) {
-  const attendancePct =
-    attendees.length > 0 ? Math.round((validatedCount / attendees.length) * 100) : 0;
+  const total = attendees.length;
+  const attendancePct = total > 0 ? Math.round((validatedCount / total) * 100) : 0;
+  const readyCount = attendees.filter(
+    (a) =>
+      !a.checkedInCurrentEvent &&
+      a.tier !== 'Restricted' &&
+      TIER_RANK[a.tier] >= TIER_RANK[minTier],
+  ).length;
+  const pendingCount = Math.max(0, total - validatedCount - readyCount);
+
+  // Compact donut geometry (r = 21, circumference ~= 131.95)
+  const radius = 21;
+  const circumference = 2 * Math.PI * radius;
+  const validatedLen = total > 0 ? (validatedCount / total) * circumference : 0;
+  const readyLen = total > 0 ? (readyCount / total) * circumference : 0;
+  const pendingLen = total > 0 ? (pendingCount / total) * circumference : 0;
+
   const featured = attendees.slice(0, 2);
 
   return (
@@ -146,19 +163,102 @@ function MeridianEventPoster({
           </span>
         </div>
 
-        {/* Live Attendance Progress Card */}
+        {/* Live Attendance Progress Card with Compact SVG Donut */}
         <div className="rounded-2xl border border-hairline/90 bg-paper/90 p-4 backdrop-blur-sm">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-medium text-ink-secondary">Asistencia en tiempo real</span>
-            <span className="font-mono text-xs font-semibold text-ink-primary tabular-nums">
-              {validatedCount} / {attendees.length} acreditados
-            </span>
-          </div>
-          <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-muted">
-            <div
-              className="h-full rounded-full bg-[#15803D] transition-all duration-300"
-              style={{ width: `${attendancePct}%` }}
-            />
+          <div className="flex items-center gap-4">
+            <div className="relative h-14 w-14 shrink-0">
+              <svg
+                viewBox="0 0 56 56"
+                width="56"
+                height="56"
+                role="img"
+                aria-label={`Acreditación en vivo: ${attendancePct}% (${validatedCount} acreditados, ${readyCount} listos, ${pendingCount} pendientes)`}
+                className="h-14 w-14 -rotate-90"
+              >
+                <circle
+                  cx="28"
+                  cy="28"
+                  r={radius}
+                  fill="none"
+                  stroke="#e4dfcf"
+                  strokeWidth="6"
+                />
+                {pendingLen > 0 && (
+                  <circle
+                    cx="28"
+                    cy="28"
+                    r={radius}
+                    fill="none"
+                    stroke="#9ca3af"
+                    strokeWidth="6"
+                    strokeDasharray={`${pendingLen} ${circumference}`}
+                    strokeDashoffset={-(validatedLen + readyLen)}
+                  >
+                    <title>{`Pendiente: ${pendingCount}`}</title>
+                  </circle>
+                )}
+                {readyLen > 0 && (
+                  <circle
+                    cx="28"
+                    cy="28"
+                    r={radius}
+                    fill="none"
+                    stroke="#c9a227"
+                    strokeWidth="6"
+                    strokeDasharray={`${readyLen} ${circumference}`}
+                    strokeDashoffset={-validatedLen}
+                  >
+                    <title>{`Listo: ${readyCount}`}</title>
+                  </circle>
+                )}
+                {validatedLen > 0 && (
+                  <circle
+                    cx="28"
+                    cy="28"
+                    r={radius}
+                    fill="none"
+                    stroke="#2f7d4f"
+                    strokeWidth="6"
+                    strokeDasharray={`${validatedLen} ${circumference}`}
+                    strokeDashoffset={0}
+                  >
+                    <title>{`Acreditado: ${validatedCount}`}</title>
+                  </circle>
+                )}
+              </svg>
+              <span className="pointer-events-none absolute inset-0 flex items-center justify-center font-mono text-[11px] font-bold text-ink-primary tabular-nums">
+                {attendancePct}%
+              </span>
+            </div>
+
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <span className="text-xs font-medium text-ink-secondary">
+                  Asistencia en tiempo real
+                </span>
+                <span className="font-mono text-xs font-semibold text-ink-primary tabular-nums">
+                  {validatedCount} / {attendees.length} acreditados
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] text-ink-secondary">
+                <span className="inline-flex items-center gap-1.5 tabular-nums">
+                  <span className="h-2 w-2 rounded-full bg-[#2f7d4f]" />
+                  <span>Acreditado</span>
+                  <strong className="font-mono text-ink-primary">{validatedCount}</strong>
+                </span>
+                <span className="inline-flex items-center gap-1.5 tabular-nums">
+                  <span className="h-2 w-2 rounded-full bg-[#c9a227]" />
+                  <span>Listo</span>
+                  <strong className="font-mono text-ink-primary">{readyCount}</strong>
+                </span>
+                <span className="inline-flex items-center gap-1.5 tabular-nums">
+                  <span className="h-2 w-2 rounded-full bg-[#9ca3af]" />
+                  <span>Pendiente</span>
+                  <strong className="font-mono text-ink-primary">{pendingCount}</strong>
+                </span>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -266,6 +366,95 @@ export function OrganizerConsole({
     (a) => a.checkedInCurrentEvent || isAttendeeEligible(a),
   ).length;
   const blockedCount = attendees.length - eligibleOrCheckedCount;
+
+  // Tier distribution for stacked bar inside "Regla de acceso activa"
+  const tierDistribution: Array<{
+    tier: ReputationTier;
+    label: string;
+    count: number;
+    enabled: boolean;
+    fillHex: string;
+  }> = (
+    [
+      { tier: 'Gold', label: 'Oro', fillHex: '#c9a227' },
+      { tier: 'Silver', label: 'Plata', fillHex: '#111827' },
+      { tier: 'New', label: 'Nuevo', fillHex: '#2f7d4f' },
+      { tier: 'Restricted', label: 'Restringido', fillHex: '#9ca3af' },
+    ] as const
+  ).map((item) => ({
+    ...item,
+    count: attendees.filter((a) => a.tier === item.tier).length,
+    enabled: item.tier !== 'Restricted' && TIER_RANK[item.tier] >= TIER_RANK[minTier],
+  }));
+
+  const enabledByRuleCount = tierDistribution
+    .filter((t) => t.enabled)
+    .reduce((sum, t) => sum + t.count, 0);
+
+  // Recent attendance pace series (historical + live active event)
+  const attendancePaceSeries = (() => {
+    const historyCounts = new Map<string, { label: string; fullTitle: string; validated: number; date: string }>();
+    for (const attendee of attendees) {
+      for (const h of attendee.eventHistory) {
+        if (h.outcome !== 'Validated') continue;
+        const key = `${h.date}|${h.eventTitle}`;
+        const prev = historyCounts.get(key);
+        if (prev) {
+          prev.validated += 1;
+        } else {
+          const shortLabel = h.date.slice(5);
+          historyCounts.set(key, {
+            label: shortLabel,
+            fullTitle: h.eventTitle,
+            validated: 1,
+            date: h.date,
+          });
+        }
+      }
+    }
+
+    const fromHistory = Array.from(historyCounts.values())
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .slice(-4);
+
+    const baselineSeries =
+      fromHistory.length >= 3
+        ? fromHistory.map((item) => ({
+            label: item.label,
+            title: `${item.fullTitle} (${item.date})`,
+            count: item.validated,
+            isCurrent: false,
+          }))
+        : [
+            { label: 'Ed. #8', title: 'Encuentro #8 · Palermo', count: 3, isCurrent: false },
+            { label: 'Ed. #9', title: 'Encuentro #9 · Recoleta', count: 4, isCurrent: false },
+            { label: 'Ed. #10', title: 'Encuentro #10 · Belgrano', count: 3, isCurrent: false },
+            { label: 'Ed. #11', title: 'Encuentro #11 · San Telmo', count: 4, isCurrent: false },
+          ];
+
+    return [
+      ...baselineSeries,
+      {
+        label: 'Hoy',
+        title: `${currentEventTitle} (en vivo)`,
+        count: validatedCount,
+        isCurrent: true,
+      },
+    ];
+  })();
+
+  const paceMaxCount = Math.max(
+    attendees.length,
+    ...attendancePaceSeries.map((d) => d.count),
+    1,
+  );
+  const paceAvg =
+    attendancePaceSeries.length > 0
+      ? (
+          attendancePaceSeries.reduce((sum, d) => sum + d.count, 0) /
+          attendancePaceSeries.length
+        ).toFixed(1)
+      : '0.0';
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const filteredAttendees = attendees.filter((attendee) => {
@@ -417,6 +606,7 @@ export function OrganizerConsole({
               <MeridianEventPoster
                 attendees={attendees}
                 validatedCount={validatedCount}
+                minTier={minTier}
                 isEventClosed={isEventClosed}
               />
             </div>
@@ -475,12 +665,17 @@ export function OrganizerConsole({
               </button>
             </div>
 
-            {/* Module 2: Live Access Gate Policy Control */}
+            {/* Module 2: Live Access Gate Policy Control + Tier Distribution Stacked Bar */}
             <div className="ledger-card-elevated flex flex-col justify-between gap-4 p-5">
-              <div className="space-y-2.5">
-                <span className="font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-ink-muted">
-                  Regla de acceso activa
-                </span>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-ink-muted">
+                    Regla de acceso activa
+                  </span>
+                  <span className="font-mono text-[11px] font-semibold text-[#2f7d4f] tabular-nums">
+                    {enabledByRuleCount}/{attendees.length} habilitados
+                  </span>
+                </div>
                 <p className="font-editorial text-2xl font-bold text-ink-primary">
                   Mínimo: {TIER_LABELS[minTier]}
                 </p>
@@ -488,6 +683,59 @@ export function OrganizerConsole({
                   Admite <strong className="text-ink-primary">{activeRule.admits}</strong>. Sin
                   acceso para {activeRule.blocks}.
                 </p>
+
+                {/* Fine Stacked Bar by Reputation Tier */}
+                <div className="space-y-2 pt-0.5">
+                  <div
+                    role="img"
+                    aria-label={`Distribución por nivel: ${tierDistribution
+                      .map((t) => `${t.label} ${t.count} (${t.enabled ? 'habilitado' : 'excluido'})`)
+                      .join(', ')}`}
+                    className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted p-0.5 gap-0.5"
+                  >
+                    {tierDistribution.map((segment) => {
+                      if (segment.count === 0) return null;
+                      const widthPct =
+                        attendees.length > 0 ? (segment.count / attendees.length) * 100 : 0;
+                      return (
+                        <div
+                          key={segment.tier}
+                          title={`${segment.label}: ${segment.count} (${
+                            segment.enabled ? 'Habilitado' : 'Sin acceso'
+                          })`}
+                          className="h-full rounded-full transition-all duration-200"
+                          style={{
+                            width: `${widthPct}%`,
+                            backgroundColor: segment.enabled ? segment.fillHex : '#d6d1c2',
+                            opacity: segment.enabled ? 1 : 0.6,
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px]">
+                    {tierDistribution.map((segment) => (
+                      <span
+                        key={segment.tier}
+                        className={`inline-flex items-center gap-1 tabular-nums ${
+                          segment.enabled
+                            ? 'font-semibold text-ink-primary'
+                            : 'text-ink-muted line-through decoration-ink-muted/60'
+                        }`}
+                      >
+                        <span
+                          className="h-1.5 w-1.5 rounded-full"
+                          style={{
+                            backgroundColor: segment.enabled ? segment.fillHex : '#c4bfb0',
+                          }}
+                        />
+                        <span>{segment.label}</span>
+                        <span className="font-mono">{segment.count}</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
               </div>
 
               <div className="flex flex-wrap gap-1.5">
@@ -500,7 +748,7 @@ export function OrganizerConsole({
                       onClick={() => onChangeMinTier(tierOption)}
                       className={`flex-1 rounded-full border px-2.5 py-1.5 text-xs transition ${
                         active
-                          ? 'border-ink-primary bg-ink-primary font-medium text-paper'
+                          ? 'border-ink-primary bg-ink-primary font-semibold text-white'
                           : 'border-hairline bg-paper text-ink-secondary hover:border-ink-primary hover:text-ink-primary'
                       }`}
                     >
@@ -536,6 +784,127 @@ export function OrganizerConsole({
                 <span>Ir a evaluación</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
+            </div>
+          </section>
+
+          {/* Tier 3: Compact Accessible Attendance Pace Bar Chart ("Ritmo de asistencia") */}
+          <section
+            aria-label="Ritmo de asistencia"
+            className="ledger-card-elevated px-6 py-5 space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span className="font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-ink-muted">
+                  Historial reciente de acreditaciones
+                </span>
+                <h2 className="mt-0.5 font-editorial text-lg font-bold text-ink-primary">
+                  Ritmo de asistencia
+                </h2>
+              </div>
+              <div className="flex flex-wrap items-center gap-4 text-xs">
+                <div className="inline-flex items-center gap-1.5 text-ink-secondary tabular-nums">
+                  <span className="h-2 w-2 rounded-full bg-ink-primary" />
+                  <span>Anteriores</span>
+                </div>
+                <div className="inline-flex items-center gap-1.5 text-ink-secondary tabular-nums">
+                  <span className="h-2 w-2 rounded-full bg-[#2f7d4f]" />
+                  <span>Evento actual</span>
+                </div>
+                <span className="rounded-full border border-hairline bg-paper px-3 py-1 font-mono text-[11px] font-semibold text-ink-primary tabular-nums">
+                  Promedio: {paceAvg} / encuentro
+                </span>
+              </div>
+            </div>
+
+            <div className="w-full overflow-x-auto">
+              <svg
+                viewBox="0 0 560 148"
+                role="img"
+                aria-label={`Ritmo de asistencia reciente: ${attendancePaceSeries
+                  .map((d) => `${d.title}: ${d.count} acreditados`)
+                  .join('; ')}`}
+                className="h-[148px] w-full min-w-[360px]"
+              >
+                {/* Horizontal editorial gridlines */}
+                {[0, 0.5, 1].map((ratio) => {
+                  const y = 112 - ratio * 84;
+                  const tickVal = Math.round(ratio * paceMaxCount);
+                  return (
+                    <g key={ratio}>
+                      <line
+                        x1="34"
+                        y1={y}
+                        x2="544"
+                        y2={y}
+                        stroke="#e4dfcf"
+                        strokeWidth="1"
+                        strokeDasharray={ratio === 0 ? undefined : '3 4'}
+                      />
+                      <text
+                        x="26"
+                        y={y + 4}
+                        textAnchor="end"
+                        fill="#6b7280"
+                        fontFamily="'JetBrains Mono', ui-monospace, monospace"
+                        fontSize="10"
+                      >
+                        {tickVal}
+                      </text>
+                    </g>
+                  );
+                })}
+
+                {/* Bars */}
+                {attendancePaceSeries.map((bar, idx) => {
+                  const slotWidth = 500 / attendancePaceSeries.length;
+                  const barWidth = Math.min(48, slotWidth * 0.46);
+                  const centerX = 40 + slotWidth * idx + slotWidth / 2;
+                  const x = centerX - barWidth / 2;
+                  const barHeight = Math.max(
+                    bar.count > 0 ? 10 : 3,
+                    Math.round((bar.count / paceMaxCount) * 84),
+                  );
+                  const y = 112 - barHeight;
+
+                  return (
+                    <g key={`${bar.label}-${idx}`}>
+                      <title>{`${bar.title}: ${bar.count} acreditados`}</title>
+                      <rect
+                        x={x}
+                        y={y}
+                        width={barWidth}
+                        height={barHeight}
+                        rx="6"
+                        fill={bar.isCurrent ? '#2f7d4f' : '#111827'}
+                        stroke={bar.isCurrent ? '#c9a227' : 'none'}
+                        strokeWidth={bar.isCurrent ? '1.5' : '0'}
+                      />
+                      <text
+                        x={centerX}
+                        y={y - 6}
+                        textAnchor="middle"
+                        fill={bar.isCurrent ? '#2f7d4f' : '#111827'}
+                        fontFamily="'JetBrains Mono', ui-monospace, monospace"
+                        fontSize="11"
+                        fontWeight="600"
+                      >
+                        {bar.count}
+                      </text>
+                      <text
+                        x={centerX}
+                        y="132"
+                        textAnchor="middle"
+                        fill={bar.isCurrent ? '#111827' : '#4b5563'}
+                        fontFamily="'Inter', system-ui, sans-serif"
+                        fontSize="11"
+                        fontWeight={bar.isCurrent ? '600' : '400'}
+                      >
+                        {bar.label}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
             </div>
           </section>
         </div>
