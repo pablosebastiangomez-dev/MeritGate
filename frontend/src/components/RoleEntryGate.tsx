@@ -7,11 +7,18 @@ import {
   UserCheck,
 } from 'lucide-react';
 import type { AuthState } from '../hooks/useAuthSession';
+import type { UserConsentRecord } from '../types/meritgate';
+import { PrivacyTermsModal } from './PrivacyTermsModal';
 
 export type MvpRole = 'organizer' | 'attendee';
 
 interface RoleEntryGateProps {
   auth: AuthState;
+  consent: UserConsentRecord;
+  consentSaving: boolean;
+  consentError: string | null;
+  hasAcceptedCurrentPolicy: (email: string) => boolean;
+  onAcceptPolicyForLogin: (email: string) => Promise<void>;
   onSelectDevRole: (role: MvpRole) => void;
   onOpenPrivacy: () => void;
   onOpenVault: () => void;
@@ -233,6 +240,11 @@ function HeroPortalIllustration() {
 
 export function RoleEntryGate({
   auth,
+  consent,
+  consentSaving,
+  consentError,
+  hasAcceptedCurrentPolicy,
+  onAcceptPolicyForLogin,
   onSelectDevRole,
   onOpenPrivacy,
   onOpenVault,
@@ -241,11 +253,33 @@ export function RoleEntryGate({
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
   const [validationMessage, setValidationMessage] = useState<string | null>(null);
+  const [pendingAuthAction, setPendingAuthAction] = useState<{
+    mode: 'password' | 'magic_link';
+    email: string;
+    password: string;
+  } | null>(null);
+  const [acceptingPolicy, setAcceptingPolicy] = useState<boolean>(false);
 
   const handleSwitchMode = (mode: 'password' | 'magic_link') => {
     setAuthMode(mode);
     setValidationMessage(null);
     auth.clearError();
+  };
+
+  const executeAuth = async (
+    mode: 'password' | 'magic_link',
+    trimmedEmail: string,
+    rawPassword: string,
+  ) => {
+    try {
+      if (mode === 'password') {
+        await auth.signIn(trimmedEmail, rawPassword);
+      } else {
+        await auth.requestMagicLink(trimmedEmail);
+      }
+    } catch {
+      // Error surfaced via auth.authError
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -263,14 +297,29 @@ export function RoleEntryGate({
       return;
     }
 
+    // Mandatory first-entry Terms & Privacy consent gate
+    if (!hasAcceptedCurrentPolicy(trimmedEmail)) {
+      setPendingAuthAction({
+        mode: authMode,
+        email: trimmedEmail,
+        password,
+      });
+      return;
+    }
+
+    await executeAuth(authMode, trimmedEmail, password);
+  };
+
+  const handleConfirmRequiredPolicy = async () => {
+    if (!pendingAuthAction) return;
+    setAcceptingPolicy(true);
     try {
-      if (authMode === 'password') {
-        await auth.signIn(trimmedEmail, password);
-      } else {
-        await auth.requestMagicLink(trimmedEmail);
-      }
-    } catch {
-      // Error surfaced via auth.authError
+      await onAcceptPolicyForLogin(pendingAuthAction.email);
+      const actionToRun = pendingAuthAction;
+      setPendingAuthAction(null);
+      await executeAuth(actionToRun.mode, actionToRun.email, actionToRun.password);
+    } finally {
+      setAcceptingPolicy(false);
     }
   };
 
@@ -663,6 +712,24 @@ export function RoleEntryGate({
           © MeritGate · Acceso y reputación
         </div>
       </footer>
+
+      {/* Blocking First-Entry Terms & Privacy Consent Gate */}
+      <PrivacyTermsModal
+        open={pendingAuthAction !== null}
+        mode="required"
+        pendingEmail={pendingAuthAction?.email}
+        accepting={acceptingPolicy}
+        consent={consent}
+        consentSaving={consentSaving}
+        consentError={consentError}
+        isAuthenticated={false}
+        onAcceptRequired={handleConfirmRequiredPolicy}
+        onClose={() => {
+          if (!acceptingPolicy) {
+            setPendingAuthAction(null);
+          }
+        }}
+      />
     </div>
   );
 }

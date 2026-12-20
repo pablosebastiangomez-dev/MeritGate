@@ -1,14 +1,20 @@
+import { useEffect, useState } from 'react';
 import { CheckCircle2, Lock, Scale, ShieldCheck, Trash2, UserCheck, X } from 'lucide-react';
 import type { UserConsentRecord } from '../types/meritgate';
 import { useModalBehavior } from '../hooks/useModalBehavior';
+import { POLICY_VERSION } from '../hooks/useUserConsent';
 import { SUPPORT_EMAIL } from './HelpSupportModal';
 
 interface PrivacyTermsModalProps {
   open: boolean;
+  mode?: 'informational' | 'required';
+  pendingEmail?: string;
+  accepting?: boolean;
   consent?: UserConsentRecord;
   consentSaving?: boolean;
   consentError?: string | null;
   isAuthenticated?: boolean;
+  onAcceptRequired?: () => Promise<void> | void;
   onGrantConsent?: () => Promise<void>;
   onWithdrawConsent?: (requestDeletion?: boolean) => Promise<void>;
   onClose: () => void;
@@ -16,16 +22,31 @@ interface PrivacyTermsModalProps {
 
 export function PrivacyTermsModal({
   open,
+  mode = 'informational',
+  pendingEmail,
+  accepting = false,
   consent,
   consentSaving = false,
   consentError = null,
   isAuthenticated = false,
+  onAcceptRequired,
   onGrantConsent,
   onWithdrawConsent,
   onClose,
 }: PrivacyTermsModalProps) {
+  const [acceptedCheckbox, setAcceptedCheckbox] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (open) {
+      setAcceptedCheckbox(false);
+    }
+  }, [open, mode]);
+
   useModalBehavior(open, onClose);
   if (!open) return null;
+
+  const isRequiredMode = mode === 'required';
+  const effectiveVersion = consent?.version ?? POLICY_VERSION;
 
   return (
     <div
@@ -40,22 +61,32 @@ export function PrivacyTermsModal({
           <div>
             <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-brand-gold-deep">
               <Scale className="h-3.5 w-3.5 text-brand-gold" />
-              Transparencia y Protección de Datos
+              {isRequiredMode
+                ? `Paso obligatorio antes de ingresar · Versión ${effectiveVersion}`
+                : 'Transparencia y Protección de Datos'}
             </span>
             <h2
               id="privacy-terms-title"
               className="mt-1 font-editorial text-2xl font-bold text-brand-navy"
             >
-              Privacidad y Términos de Uso
+              {isRequiredMode
+                ? 'Aceptá Términos y Privacidad para continuar'
+                : 'Privacidad y Términos de Uso'}
             </h2>
             <p className="mt-1 text-xs text-ink-secondary">
-              Principios claros sobre qué datos se recopilan, cómo se utilizan y quién puede verlos en MeritGate.
+              {isRequiredMode
+                ? `Para completar tu primer ingreso${pendingEmail ? ` con ${pendingEmail}` : ''}, revisá y confirmá la versión vigente (${effectiveVersion}).`
+                : 'Principios claros sobre qué datos se recopilan, cómo se utilizan y quién puede verlos en MeritGate.'}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Cerrar Privacidad y Términos"
+            aria-label={
+              isRequiredMode
+                ? 'Cancelar y volver al formulario de ingreso'
+                : 'Cerrar Privacidad y Términos'
+            }
             className="rounded-full border border-hairline bg-paper p-2 text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary"
           >
             <X className="h-4 w-4" />
@@ -130,41 +161,26 @@ export function PrivacyTermsModal({
             </ul>
           </section>
 
-          {consent && (
-            <section className="rounded-2xl border border-hairline bg-surface p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-ink-primary font-semibold">
-                  <CheckCircle2
-                    className={`h-4 w-4 ${consent.granted ? 'text-[#15803D]' : 'text-ink-muted'}`}
-                  />
-                  <h3>Consentimiento para evaluaciones ({consent.version})</h3>
-                </div>
-                <span
-                  className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold ${
-                    consent.granted
-                      ? 'border-[#A7CFC0] bg-[#E8F3EE] text-[#1C5542]'
-                      : 'border-hairline bg-white text-ink-muted'
-                  }`}
-                >
-                  {consent.granted ? 'CONSENTIMIENTO ACTIVO' : 'SIN CONSENTIMIENTO'}
+          {isRequiredMode ? (
+            <section className="rounded-2xl border border-brand-gold bg-brand-gold-soft/50 p-4 space-y-3">
+              <label
+                htmlFor="required-policy-checkbox"
+                className="flex cursor-pointer items-start gap-3 text-xs leading-relaxed text-ink-primary"
+              >
+                <input
+                  id="required-policy-checkbox"
+                  type="checkbox"
+                  checked={acceptedCheckbox}
+                  onChange={(e) => setAcceptedCheckbox(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-primary accent-[#111827]"
+                />
+                <span>
+                  Leí y acepto los <strong>Términos de Uso</strong> y la{' '}
+                  <strong>Política de Privacidad</strong> vigentes (<code>{effectiveVersion}</code>),
+                  incluyendo el registro objetivo de asistencia y participación. Sé que puedo revocar
+                  este consentimiento o solicitar la baja en cualquier momento.
                 </span>
-              </div>
-
-              <p className="text-xs leading-relaxed text-ink-secondary">
-                {consent.granted && consent.grantedAt
-                  ? `Otorgado el ${consent.grantedAt.slice(0, 10)} para evaluaciones de asistencia y reputación.`
-                  : consent.deletionTicketRef
-                    ? `Baja y solicitud de eliminación auditada registrada · Ticket: ${consent.deletionTicketRef}`
-                    : consent.deletionRequestedAt
-                      ? `Revocado con solicitud de eliminación registrada el ${consent.deletionRequestedAt.slice(0, 10)}.`
-                      : 'Antes de registrar evaluaciones post-evento, podés otorgar o revocar tu consentimiento en cualquier momento.'}
-              </p>
-
-              <p className="text-[11px] leading-relaxed text-ink-muted">
-                {isAuthenticated
-                  ? 'Tu preferencia queda registrada de forma segura en tu cuenta y podés modificarla o solicitar la baja cuando quieras.'
-                  : 'Podés revisar y elegir tu preferencia ahora; al iniciar sesión con tu cuenta verificada, se sincroniza con tu registro personal de consentimiento.'}
-              </p>
+              </label>
 
               {consentError && (
                 <div
@@ -174,41 +190,88 @@ export function PrivacyTermsModal({
                   {consentError}
                 </div>
               )}
-
-              <div className="flex flex-wrap items-center gap-2">
-                {!consent.granted && onGrantConsent && (
-                  <button
-                    type="button"
-                    disabled={consentSaving}
-                    onClick={() => void onGrantConsent()}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-brand-gold/45 bg-brand-navy px-4 py-1.5 text-xs font-semibold text-paper transition hover:bg-brand-navy-hover disabled:opacity-50"
-                  >
-                    Otorgar consentimiento
-                  </button>
-                )}
-                {consent.granted && onWithdrawConsent && (
-                  <button
-                    type="button"
-                    disabled={consentSaving}
-                    onClick={() => void onWithdrawConsent(false)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-3.5 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary disabled:opacity-50"
-                  >
-                    Revocar consentimiento
-                  </button>
-                )}
-                {onWithdrawConsent && (
-                  <button
-                    type="button"
-                    disabled={consentSaving}
-                    onClick={() => void onWithdrawConsent(true)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#DFB0B0] bg-[#FBEAEA] px-3.5 py-1.5 text-xs font-medium text-[#8A2222] transition hover:border-[#8A2222] disabled:opacity-50"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    Solicitar eliminación de datos
-                  </button>
-                )}
-              </div>
             </section>
+          ) : (
+            consent && (
+              <section className="rounded-2xl border border-hairline bg-surface p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-ink-primary font-semibold">
+                    <CheckCircle2
+                      className={`h-4 w-4 ${consent.granted ? 'text-[#15803D]' : 'text-ink-muted'}`}
+                    />
+                    <h3>Consentimiento para evaluaciones ({consent.version})</h3>
+                  </div>
+                  <span
+                    className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold ${
+                      consent.granted
+                        ? 'border-[#A7CFC0] bg-[#E8F3EE] text-[#1C5542]'
+                        : 'border-hairline bg-white text-ink-muted'
+                    }`}
+                  >
+                    {consent.granted ? 'CONSENTIMIENTO ACTIVO' : 'SIN CONSENTIMIENTO'}
+                  </span>
+                </div>
+
+                <p className="text-xs leading-relaxed text-ink-secondary">
+                  {consent.granted && consent.grantedAt
+                    ? `Otorgado el ${consent.grantedAt.slice(0, 10)} para evaluaciones de asistencia y reputación.`
+                    : consent.deletionTicketRef
+                      ? `Baja y solicitud de eliminación auditada registrada · Ticket: ${consent.deletionTicketRef}`
+                      : consent.deletionRequestedAt
+                        ? `Revocado con solicitud de eliminación registrada el ${consent.deletionRequestedAt.slice(0, 10)}.`
+                        : 'Antes de registrar evaluaciones post-evento, podés otorgar o revocar tu consentimiento en cualquier momento.'}
+                </p>
+
+                <p className="text-[11px] leading-relaxed text-ink-muted">
+                  {isAuthenticated
+                    ? 'Tu preferencia queda registrada de forma segura en tu cuenta y podés modificarla o solicitar la baja cuando quieras.'
+                    : 'Podés revisar y elegir tu preferencia ahora; al iniciar sesión con tu cuenta verificada, se sincroniza con tu registro personal de consentimiento.'}
+                </p>
+
+                {consentError && (
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-[#DFB0B0] bg-[#FBEAEA] px-3 py-2 text-[11px] text-[#8A2222]"
+                  >
+                    {consentError}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {!consent.granted && onGrantConsent && (
+                    <button
+                      type="button"
+                      disabled={consentSaving}
+                      onClick={() => void onGrantConsent()}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-brand-gold/45 bg-brand-navy px-4 py-1.5 text-xs font-semibold text-paper transition hover:bg-brand-navy-hover disabled:opacity-50"
+                    >
+                      Otorgar consentimiento
+                    </button>
+                  )}
+                  {consent.granted && onWithdrawConsent && (
+                    <button
+                      type="button"
+                      disabled={consentSaving}
+                      onClick={() => void onWithdrawConsent(false)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-3.5 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary disabled:opacity-50"
+                    >
+                      Revocar consentimiento
+                    </button>
+                  )}
+                  {onWithdrawConsent && (
+                    <button
+                      type="button"
+                      disabled={consentSaving}
+                      onClick={() => void onWithdrawConsent(true)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#DFB0B0] bg-[#FBEAEA] px-3.5 py-1.5 text-xs font-medium text-[#8A2222] transition hover:border-[#8A2222] disabled:opacity-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Solicitar eliminación de datos
+                    </button>
+                  )}
+                </div>
+              </section>
+            )
           )}
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-t border-hairline pt-4">
@@ -221,13 +284,38 @@ export function PrivacyTermsModal({
                 {SUPPORT_EMAIL}
               </a>
             </p>
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-full border border-brand-gold/45 bg-brand-navy px-5 py-2 text-xs font-medium text-paper transition hover:bg-brand-navy-hover"
-            >
-              Entendido
-            </button>
+            {isRequiredMode ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={accepting || consentSaving}
+                  onClick={onClose}
+                  className="rounded-full border border-hairline bg-white px-4 py-2 text-xs font-semibold text-ink-secondary transition hover:border-ink-primary hover:text-ink-primary disabled:opacity-50"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  disabled={!acceptedCheckbox || accepting || consentSaving}
+                  onClick={() => {
+                    if (acceptedCheckbox && onAcceptRequired) {
+                      void onAcceptRequired();
+                    }
+                  }}
+                  className="rounded-full bg-ink-primary px-5 py-2 text-xs font-bold text-white transition hover:bg-brand-navy-hover disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  {accepting || consentSaving ? 'Continuando...' : 'Aceptar y continuar'}
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-full border border-brand-gold/45 bg-brand-navy px-5 py-2 text-xs font-medium text-paper transition hover:bg-brand-navy-hover"
+              >
+                Entendido
+              </button>
+            )}
           </div>
         </div>
       </div>

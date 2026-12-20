@@ -74,6 +74,8 @@ export function App() {
     consent,
     saving: consentSaving,
     consentError,
+    hasAcceptedCurrentPolicy,
+    acceptPolicyForLogin,
     grantConsent,
     withdrawConsent,
   } = useUserConsent(auth.session);
@@ -400,6 +402,11 @@ export function App() {
       <>
         <RoleEntryGate
           auth={auth}
+          consent={consent}
+          consentSaving={consentSaving}
+          consentError={consentError}
+          hasAcceptedCurrentPolicy={hasAcceptedCurrentPolicy}
+          onAcceptPolicyForLogin={acceptPolicyForLogin}
           onSelectDevRole={handleSelectDevRole}
           onOpenPrivacy={() => setPrivacyOpen(true)}
           onOpenVault={handleOpenVault}
