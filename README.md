@@ -14,10 +14,10 @@
 
 ## 1. ¿Qué es MeritGate?
 
-**MeritGate** es un protocolo sobre **Stellar Soroban** y una aplicación web de diseño editorial cálido que permite a organizadores de eventos curados aplicar reglas de reputación verificable y portable (`Oro`, `Plata`, `Nuevo`, `Restringido`) en puerta, ejecutar evaluaciones post-evento auditadas con IA ancladas mediante hashes SHA-256, y liquidar micro-comisiones por asistente validado en **Stellar Testnet** una vez agotado el cupo gratuito inicial del organizador (`5 → 3`).
+**MeritGate** es un protocolo sobre **Stellar Soroban** y una aplicación web de acceso, reputación verificable y **dashboard de inscripciones** que permite a organizadores de eventos curados aplicar reglas de reputación portable (`Oro`, `Plata`, `Nuevo`, `Restringido`) en puerta, gestionar inscripciones de asistentes (`Adentro`, `Pendiente`, `Rechazado`), ejecutar evaluaciones post-evento auditadas con IA ancladas mediante hashes SHA-256, y liquidar micro-comisiones por asistente validado en **Stellar Testnet** una vez agotado el cupo gratuito inicial del organizador (`5 → 3`).
 
-- **Cero jerga cripto en las pantallas principales:** Interfaz en español claro y cotidiano (`Bienvenido a MeritGate.`), separación estricta de roles (`Soy organizador` vs. `Soy asistente`), invitados de demostración pseudonimizados y cajón `Opciones técnicas` colapsado por defecto en el pie de página.
-- **Cero custodia de claves privadas:** Las simulaciones de solo lectura contra Soroban RPC se ejecutan sin comisiones y sin claves; la conexión de billetera y los pagos en Testnet (`memo: SHIP-S97KF8`) delegan la firma estrictamente a **Freighter**.
+- **Acceso separado por rol y cero jerga cripto en pantallas principales:** Interfaz en español claro y cotidiano (`Bienvenido a MeritGate.`), autenticación real con RBAC fail-closed resuelto en servidor (Supabase Auth + `user_roles` con RLS intacta), dashboard **Mis Inscripciones** para asistentes y cajón `Opciones técnicas` colapsado por defecto en el pie de página.
+- **Alcance Testnet y cero custodia de claves privadas:** Todas las operaciones on-chain corren en **Stellar Testnet**. Las simulaciones de solo lectura contra Soroban RPC se ejecutan sin comisiones y sin claves; la conexión de billetera y los pagos en Testnet (`memo: SHIP-S97KF8`) delegan la firma estrictamente a **Freighter**.
 
 ---
 
