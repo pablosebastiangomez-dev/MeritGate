@@ -20,11 +20,16 @@ import type { ReconciliationReport } from '../lib/ledgerReconciliation';
 
 type LedgerFilter = 'all' | LedgerCategory;
 
-const FILTER_TABS: Array<{ id: LedgerFilter; label: string }> = [
+const FILTER_TABS: Array<{
+  id: LedgerFilter;
+  label: string;
+  dotColor?: string;
+  activeDotColor?: string;
+}> = [
   { id: 'all', label: 'Toda la actividad' },
-  { id: 'checkin', label: 'Check-ins' },
-  { id: 'tier_update', label: 'Cambios de nivel' },
-  { id: 'fee', label: 'Comisiones' },
+  { id: 'checkin', label: 'Check-ins', dotColor: '#2f7d4f', activeDotColor: '#4fb87a' },
+  { id: 'tier_update', label: 'Cambios de nivel', dotColor: '#111827', activeDotColor: '#e4dfcf' },
+  { id: 'fee', label: 'Comisiones', dotColor: '#c9a227', activeDotColor: '#c9a227' },
 ];
 
 const STATUS_LABELS: Record<LedgerEntry['status'], string> = {
@@ -53,7 +58,56 @@ export function VerificationLedger({
 
   const validatedCount = entries.filter((e) => e.status === 'Validated').length;
   const excludedCount = entries.filter((e) => e.status === 'Excluded').length;
+  const tierCommittedCount = entries.filter((e) => e.status === 'Tier Committed').length;
+  const feeSettledCount = entries.filter((e) => e.status === 'Fee Settled').length;
   const totalFeesXlm = entries.reduce((sum, e) => sum + e.feeXlm, 0);
+
+  const activitySegments: Array<{
+    status: LedgerEntry['status'];
+    label: string;
+    count: number;
+    pct: number;
+    color: string;
+  }> = (
+    [
+      { status: 'Validated', label: 'VALIDADO', count: validatedCount, color: '#2f7d4f' },
+      { status: 'Excluded', label: 'EXCLUIDO', count: excludedCount, color: '#9f2c2c' },
+      { status: 'Tier Committed', label: 'NIVEL CONFIRMADO', count: tierCommittedCount, color: '#111827' },
+      { status: 'Fee Settled', label: 'COMISIÓN LIQUIDADA', count: feeSettledCount, color: '#c9a227' },
+    ] as const
+  ).map((seg) => ({
+    ...seg,
+    pct: entries.length > 0 ? Math.round((seg.count / entries.length) * 100) : 0,
+  }));
+
+  // Group entries chronologically by date (YYYY-MM-DD) + cumulative XLM fees
+  const dailyTimeline = (() => {
+    const byDate = new Map<string, { date: string; count: number; feesXlm: number }>();
+    for (const entry of entries) {
+      const date = entry.timestamp.slice(0, 10) || 'Sin fecha';
+      const existing = byDate.get(date);
+      if (existing) {
+        existing.count += 1;
+        existing.feesXlm += entry.feeXlm;
+      } else {
+        byDate.set(date, { date, count: 1, feesXlm: entry.feeXlm });
+      }
+    }
+
+    const sorted = Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+    let runningFees = 0;
+    return sorted.map((point) => {
+      runningFees += point.feesXlm;
+      return {
+        ...point,
+        shortLabel: point.date.length >= 10 ? point.date.slice(5) : point.date,
+        cumulativeFeesXlm: Number(runningFees.toFixed(4)),
+      };
+    });
+  })();
+
+  const maxDailyCount = Math.max(...dailyTimeline.map((d) => d.count), 1);
+  const maxCumulativeFees = Math.max(...dailyTimeline.map((d) => d.cumulativeFeesXlm), 0.1);
 
   const countByTab = (tabId: LedgerFilter) =>
     tabId === 'all' ? entries.length : entries.filter((e) => e.category === tabId).length;
@@ -142,6 +196,57 @@ export function VerificationLedger({
         )}
       </div>
 
+      {/* Activity Balance Segmented Bar */}
+      <section aria-label="Balance de actividad" className="ledger-card px-5 py-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-ink-muted">
+            Balance de actividad
+          </span>
+          <span className="font-mono text-[11px] font-semibold text-ink-primary tabular-nums">
+            {entries.length} {entries.length === 1 ? 'registro total' : 'registros totales'}
+          </span>
+        </div>
+
+        <div
+          role="img"
+          aria-label={`Balance de actividad: ${activitySegments
+            .map((s) => `${s.label} ${s.count} (${s.pct}%)`)
+            .join(', ')}`}
+          className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted p-0.5 gap-0.5"
+        >
+          {entries.length === 0 ? (
+            <div className="h-full w-full rounded-full bg-hairline" />
+          ) : (
+            activitySegments.map((seg) => {
+              if (seg.count === 0) return null;
+              const widthPct = (seg.count / entries.length) * 100;
+              return (
+                <div
+                  key={seg.status}
+                  title={`${seg.label}: ${seg.count} (${seg.pct}%)`}
+                  className="h-full rounded-full transition-all duration-200"
+                  style={{ width: `${widthPct}%`, backgroundColor: seg.color }}
+                />
+              );
+            })
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[11px] text-ink-secondary">
+          {activitySegments.map((seg) => (
+            <span key={seg.status} className="inline-flex items-center gap-1.5 tabular-nums">
+              <span
+                className="h-2 w-2 rounded-full shrink-0"
+                style={{ backgroundColor: seg.color }}
+              />
+              <span className="font-mono text-[10px] tracking-[0.04em]">{seg.label}</span>
+              <strong className="font-mono text-ink-primary">{seg.count}</strong>
+              <span className="text-ink-muted">({seg.pct}%)</span>
+            </span>
+          ))}
+        </div>
+      </section>
+
       {/* KPI Metric Strip */}
       <section className="grid grid-cols-1 gap-5 sm:grid-cols-3">
         <div className="ledger-card p-6">
@@ -185,6 +290,195 @@ export function VerificationLedger({
         </div>
       </section>
 
+      {/* Mini Accessible SVG Chart: Daily Activity Pace + Cumulative XLM Fees */}
+      {dailyTimeline.length > 0 && (
+        <section
+          aria-label="Ritmo por fecha y comisiones acumuladas"
+          className="ledger-card px-6 py-5 space-y-3.5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span className="font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-ink-muted">
+                Evolución cronológica
+              </span>
+              <h2 className="mt-0.5 font-editorial text-base font-bold text-ink-primary">
+                Ritmo por fecha y comisiones acumuladas
+              </h2>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4 text-[11px] text-ink-secondary">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-ink-primary" />
+                <span>Registros / fecha</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-brand-gold" />
+                <span>Acumulado XLM</span>
+              </span>
+              <span className="rounded-full border border-hairline bg-paper px-2.5 py-0.5 font-mono text-[11px] font-semibold text-ink-primary tabular-nums">
+                Total: {totalFeesXlm.toFixed(2)} XLM
+              </span>
+            </div>
+          </div>
+
+          <div className="w-full overflow-x-auto">
+            <svg
+              viewBox="0 0 560 144"
+              role="img"
+              aria-label={`Actividad por fecha y comisiones acumuladas: ${dailyTimeline
+                .map(
+                  (d) =>
+                    `${d.date}: ${d.count} registros, acumulado ${d.cumulativeFeesXlm.toFixed(2)} XLM`,
+                )
+                .join('; ')}`}
+              className="h-[144px] w-full min-w-[340px]"
+            >
+              {/* Horizontal reference lines */}
+              {[0, 0.5, 1].map((ratio) => {
+                const y = 108 - ratio * 78;
+                const countTick = Math.round(ratio * maxDailyCount);
+                return (
+                  <g key={ratio}>
+                    <line
+                      x1="34"
+                      y1={y}
+                      x2="512"
+                      y2={y}
+                      stroke="#e4dfcf"
+                      strokeWidth="1"
+                      strokeDasharray={ratio === 0 ? undefined : '3 4'}
+                    />
+                    <text
+                      x="26"
+                      y={y + 4}
+                      textAnchor="end"
+                      fill="#6b7280"
+                      fontFamily="'JetBrains Mono', ui-monospace, monospace"
+                      fontSize="10"
+                    >
+                      {countTick}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Right-axis cumulative XLM max indicator */}
+              <text
+                x="552"
+                y="34"
+                textAnchor="end"
+                fill="#9a7b12"
+                fontFamily="'JetBrains Mono', ui-monospace, monospace"
+                fontSize="10"
+              >
+                {`${totalFeesXlm.toFixed(2)}`}
+              </text>
+              <text
+                x="552"
+                y="45"
+                textAnchor="end"
+                fill="#9a7b12"
+                fontFamily="'JetBrains Mono', ui-monospace, monospace"
+                fontSize="9"
+              >
+                XLM
+              </text>
+
+              {/* Daily activity bars */}
+              {dailyTimeline.map((point, idx) => {
+                const slotWidth = 468 / dailyTimeline.length;
+                const barWidth = Math.min(40, slotWidth * 0.42);
+                const centerX = 40 + slotWidth * idx + slotWidth / 2;
+                const x = centerX - barWidth / 2;
+                const barHeight = Math.max(8, Math.round((point.count / maxDailyCount) * 78));
+                const y = 108 - barHeight;
+
+                return (
+                  <g key={point.date}>
+                    <title>
+                      {`${point.date} · ${point.count} ${
+                        point.count === 1 ? 'registro' : 'registros'
+                      } · Comisiones del día: ${point.feesXlm.toFixed(
+                        2,
+                      )} XLM · Acumulado: ${point.cumulativeFeesXlm.toFixed(2)} XLM`}
+                    </title>
+                    <rect
+                      x={x}
+                      y={y}
+                      width={barWidth}
+                      height={barHeight}
+                      rx="5"
+                      fill="#111827"
+                      fillOpacity="0.88"
+                    />
+                    <text
+                      x={centerX}
+                      y={y - 6}
+                      textAnchor="middle"
+                      fill="#111827"
+                      fontFamily="'JetBrains Mono', ui-monospace, monospace"
+                      fontSize="10"
+                      fontWeight="600"
+                    >
+                      {point.count}
+                    </text>
+                    <text
+                      x={centerX}
+                      y="128"
+                      textAnchor="middle"
+                      fill="#4b5563"
+                      fontFamily="'JetBrains Mono', ui-monospace, monospace"
+                      fontSize="10"
+                    >
+                      {point.shortLabel}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Cumulative XLM fees gold line + nodes */}
+              {dailyTimeline.length > 1 && (
+                <polyline
+                  fill="none"
+                  stroke="#c9a227"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  points={dailyTimeline
+                    .map((point, idx) => {
+                      const slotWidth = 468 / dailyTimeline.length;
+                      const cx = 40 + slotWidth * idx + slotWidth / 2;
+                      const cy =
+                        108 - Math.round((point.cumulativeFeesXlm / maxCumulativeFees) * 72);
+                      return `${cx},${cy}`;
+                    })
+                    .join(' ')}
+                />
+              )}
+
+              {dailyTimeline.map((point, idx) => {
+                const slotWidth = 468 / dailyTimeline.length;
+                const cx = 40 + slotWidth * idx + slotWidth / 2;
+                const cy = 108 - Math.round((point.cumulativeFeesXlm / maxCumulativeFees) * 72);
+                return (
+                  <circle
+                    key={`fee-${point.date}`}
+                    cx={cx}
+                    cy={cy}
+                    r="4"
+                    fill="#fdfcf8"
+                    stroke="#c9a227"
+                    strokeWidth="2.2"
+                  >
+                    <title>{`${point.date} · Acumulado: ${point.cumulativeFeesXlm.toFixed(2)} XLM`}</title>
+                  </circle>
+                );
+              })}
+            </svg>
+          </div>
+        </section>
+      )}
+
       {/* Filter Tabs + Ledger Table */}
       <section className="ledger-card-elevated">
         <div className="flex flex-col gap-3 border-b border-hairline/70 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -203,6 +497,13 @@ export function VerificationLedger({
                       : 'border-ink-primary/80 bg-surface font-medium text-ink-primary hover:bg-muted'
                   }`}
                 >
+                  {tab.dotColor && (
+                    <span
+                      aria-hidden="true"
+                      className="h-2 w-2 rounded-full shrink-0"
+                      style={{ backgroundColor: active ? tab.activeDotColor : tab.dotColor }}
+                    />
+                  )}
                   <span>{tab.label}</span>
                   <span
                     className={`font-mono text-[11px] ${
